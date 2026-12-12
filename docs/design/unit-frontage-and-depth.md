@@ -46,7 +46,9 @@ All values are recorded in the workbook `data/unit-stats-1866-1870-v0.4.xlsx`, S
 | Saxony | Battalion (about 860) | All | as Prussia, scaled |  | Guess |
 | France | Battalion (about 700) | Line, 2 ranks | 220 to 250 | 4 | Derived |
 | France | Battalion | Column of divisions | 80 to 90 | 25 | Derived |
-| Denmark | Battalion (about 800) | Line, 2 ranks | 240 to 280 | 4 | Guess |
+| Denmark | Battalion (800) | Line, 2 ranks | 250 to 270 | 4 | Derived |
+| Denmark | Company (200) | Company column, 4 sections of 25 files, 8 ranks deep | 16 to 17 | 12 to 18 | Derived |
+| Denmark | Battalion (800) | Battalion column of 4 company columns | 80 closed up, to 260 at deploying intervals | 15 | Guess |
 
 ## Cavalry and artillery
 
@@ -57,7 +59,9 @@ All values are recorded in the workbook `data/unit-stats-1866-1870-v0.4.xlsx`, S
 | Prussia, Saxony, France | Regiment (4 to 5 squadrons) | Line | 300 to 400 | 8 | Derived |
 | Austria | Regiment (6 squadrons) | Line | about 420 | 8 | Sourced |
 | All | Regiment | Column of squadrons | 70 | 60 to 300 | Derived |
-| Prussia, Saxony, France, Denmark | Battery (6 guns) | In action, guns and limbers | 75 to 100 | 20 to 25 | Derived |
+| Prussia, Saxony, France | Battery (6 guns) | In action, guns and limbers | 75 to 100 | 20 to 25 | Derived |
+| Denmark | Battery (8 guns) | In action, guns and limbers | 105 to 125 | 20 to 25 | Derived |
+| Denmark | Squadron (90 to 115) | Line, 2 ranks | 43 to 55 | 8 | Derived |
 | Austria | Battery (8 guns) | In action, guns and limbers | 105 to 150 | 20 to 25 | Derived |
 | All | Battery | Including first-line wagons |  | 40 to 60 | Derived |
 | All | Battery (6 guns) | Column of route |  | 200 to 300 long | Derived |
@@ -72,5 +76,5 @@ The prototype's current footprints are close for batteries and cavalry. Its batt
 
 - The per-man and cavalry figures agree across several independent sources, so I treat them as solid.
 - The Prussian 1847 drill book (1876 printing, S28) is online, but its OCR could only be read in part. It confirmed the 150-pace support distance but not the regulation file width or company column distances. Balck's *Tactics* (1911) has a table of front per file for every army but could not be read past its introduction here. Both are the best next checks.
-- Danish (1864) and Saxon formations are assumptions until the 1864 research.
+- Danish 1864 formations follow the 1863 Danish drill regulations as described in [S46, Krigsvidenskab.dk](https://krigsvidenskab.dk/emne/omkring-eksercerreglementet-af-1863-en-efterrationalisering): a company of 200 in four sections, each 25 files in two ranks, and a battalion of four companies. Batteries had 8 guns. The Danish regulation file width, pace length and the intervals between sections and companies were not found, so those use the general constants. Saxon formations are still assumptions. The Danish rows are in workbook v0.5.
 - Sources: [S25 Schritt](<https://de.wikipedia.org/wiki/Schritt_(Einheit)>), [S26 pace lengths](https://www.miniatures.de/pace.html), [S27 Austrian cavalry formations](https://www.cavallerie.at/exkurs-zum-verst%C3%A4ndnis-der-kavallerie/klassische-formationen-und-ver%C3%A4nderung-der-taktik/), [S28 Prussian Exerzier-Reglement](https://archive.org/details/exerzierregleme02kriegoog), [S29 Reisswitz 1824 blocks](https://kriegsspielorg.wordpress.com/articles-2/equipment-for-kriegsspiel/), [S30 Reisswitz tables](https://github.com/exterkamp/kriegsspiel/pull/93), [S31 NPS artillery manual](https://www.nps.gov/gett/getinvolved/upload/19th-Century-Artillery-Manual-v2.pdf), [S32 Limbers and caissons](https://en.wikipedia.org/wiki/Limbers_and_caissons), [S33 TMP frontage thread](http://theminiaturespage.com/boards/msg.mv?id=469336&page=2).
