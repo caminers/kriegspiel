@@ -20,7 +20,7 @@ leading, reasoning, planning and predicting.
 |---|---|
 | `project.godot`, `main.tscn`, `scripts/`, `assets/`, `data/` | The Godot prototype (open `project.godot`) |
 | `tools/` | Python tools that rebuild the map and scenario |
-| `research/` | Unit stats workbook (weapons, organisation, formations, spacing, Königgrätz order of battle, sources) |
+| `research/` | Unit stats workbook for 1864, 1866 and 1870 (weapons, organisation, formations, spacing, game ratings, Königgrätz and 1864 orders of battle, 1864 commanders, sources) |
 | `docs/design/` | Design documents: orders and command, combat, unit spacing, engine choice |
 | `docs/images/` | Screenshots |
 
