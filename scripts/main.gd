@@ -23,6 +23,7 @@ const BRIGADE_LABELS_BELOW := 80.0
 const BATTALION_LABELS_BELOW := 30.0
 const COURIER_SPEED := 12.0 * 10.0 / 3600.0   # mounted orderly, 12 km/h, in map units per second
 const LOG_LINES := 9
+const SUCCESSION_DELAY := 600.0   # seconds before a fallen commander's successor acts on his orders
 
 var scenario := {}
 var terrain: Terrain
@@ -70,6 +71,7 @@ var order_title: Label
 var order_task: OptionButton
 var order_level: OptionButton
 var order_intent: CheckBox
+var order_estimate: Label
 
 
 func _ready() -> void:
@@ -107,7 +109,7 @@ func _build_world() -> void:
 	terrain.exaggeration = EXAGGERATIONS[exaggeration_index]
 	add_child(terrain)
 	terrain.setup(scenario["map"], HEIGHTS, _load_texture(TOPO))
-	combat = Combat.new(scenario, terrain.size)
+	combat = Combat.new(scenario, terrain)
 
 	for place in scenario["places"]:
 		var l := _make_label(place["name"], 26, Color(0.12, 0.1, 0.08), Color(1, 1, 1, 0.85))
@@ -523,17 +525,30 @@ func _break_down(brigade: Counter) -> void:
 		var spacing := maxf(brigade.frontage / row_count, float(foot[0]) / 100.0 * 1.15)
 		var u := (index - (row_count - 1) / 2.0) * spacing
 		var v := brigade.depth * (0.25 if in_front else -0.25)
-		var c := _add_counter({
+		# Each battalion fights with its own regiment's rating where the scenario has one.
+		# The brigade's battery, if it has one, goes with the first battalion.
+		var own: Array = brigade.info.get("battalion_ratings", [])
+		var unit := {
 			"side": brigade.info["side"], "kind": "infantry", "echelon": "II", "name": names[i],
-			"type": "Infantry battalion", "commander": "", "composition": "",
-			"men": brigade.men / n, "battalion_count": 1, "squadrons": 0, "guns": 0,
+			"type": "Infantry battalion", "commander": brigade.info["commander"], "composition": "",
+			"men": brigade.men / n, "battalion_count": 1, "squadrons": 0,
+			"guns": brigade.guns if i == 0 else 0,
 			"path": brigade.path + [brigade.info["name"]],
 			"bearing": brigade.bearing, "frontage_m": foot[0], "depth_m": foot[1],
-		})
+			"rating": own[i] if own.size() == n else brigade.rating,
+			"gun_rating": brigade.gun_rating,
+		}
+		var c := _add_counter(unit)
 		c.center = brigade.from_uv(u, v)
 		c.men_start = maxi(1, brigade.men_start / n)
 		c.morale_state = brigade.morale_state
 		c.disordered = brigade.disordered
+		c.fatigue = brigade.fatigue
+		c.rounds = brigade.rounds
+		c.reserve_rounds = brigade.reserve_rounds
+		c.shells = brigade.shells
+		c.reserve_shells = brigade.reserve_shells
+		c.gun_damage = brigade.gun_damage if i == 0 else 0.0
 		c.parent_counter = brigade
 		c.rebuild()
 		brigade.sub_counters.append(c)
@@ -553,16 +568,33 @@ func _regroup(brigade: Counter) -> void:
 	var mid := Vector2.ZERO
 	var facing := brigade.bearing
 	brigade.men = 0
+	brigade.guns = 0
+	brigade.fatigue = 0.0
+	brigade.rounds = 0.0
+	brigade.reserve_rounds = 0.0
 	brigade.morale_state = Combat.STEADY
 	brigade.disordered = false
+	brigade.broken = false
+	brigade.break_tested = false
 	for c in brigade.sub_counters:
 		mid += c.center
 		facing = c.bearing
 		brigade.men += c.men
+		brigade.guns += c.guns
+		brigade.guns_taken += c.guns_taken
+		brigade.fatigue = maxf(brigade.fatigue, c.fatigue)
+		brigade.rounds += c.rounds * c.men
+		brigade.reserve_rounds += c.reserve_rounds * c.men
+		if c.guns > 0:
+			brigade.shells = c.shells
+			brigade.reserve_shells = c.reserve_shells
+			brigade.gun_damage = c.gun_damage
 		brigade.missing += c.missing
 		brigade.prisoners += c.prisoners
 		brigade.morale_state = maxi(brigade.morale_state, c.morale_state)
 		brigade.disordered = brigade.disordered or c.disordered
+	brigade.rounds /= float(maxi(1, brigade.men))       # what is left in the pouches, shared out
+	brigade.reserve_rounds /= float(maxi(1, brigade.men))
 	if brigade.morale_state >= Combat.RETREATING:
 		brigade.morale_state = Combat.SHAKEN        # re-formed under its officers
 	mid /= float(brigade.sub_counters.size())
@@ -639,7 +671,7 @@ func _update_hud() -> void:
 				chain.append(str(part))
 		lines.append(" / ".join(chain))
 		if str(u["commander"]) != "":
-			lines.append("Commander: %s" % u["commander"])
+			lines.append("Commander: %s%s" % [u["commander"], _leader_note(selected)])
 		if str(u["composition"]) != "":
 			lines.append(str(u["composition"]))
 		lines.append("%d of %d men   %d battalions   %d squadrons   %d guns   %s%s" % [
@@ -647,9 +679,26 @@ func _update_hud() -> void:
 			Combat.STATE_NAMES[selected.morale_state], ", disordered" if selected.disordered else ""])
 		if selected.kind != "hq":
 			var rt: Dictionary = selected.rating
-			lines.append("Fire %d to %d m (long %d m)   Mêlée %d   Morale %d   %s, %s" % [
-				int(rt["fire"]), int(rt["effective_m"]), int(rt["long_m"]), int(rt["melee"]), int(rt["morale"]),
-				combat.formation(selected)["name"],
+			lines.append("%s: Fire %.1f to %d m (long %d m)   Mêlée %.1f   Morale %.1f" % [
+				rt["label"], float(rt["fire"]), int(rt["effective_m"]), int(rt["long_m"]), float(rt["melee"]),
+				float(rt["morale"])])
+			if selected.guns > 0:
+				var gr: Dictionary = selected.gun_rating
+				lines.append("Guns: %s, Fire %.1f to %d m (long %d m), %d rounds a gun" % [
+					gr["label"], float(gr["fire"]), int(gr["effective_m"]), int(gr["long_m"]), int(selected.shells)])
+			var state := PackedStringArray([Combat.FATIGUE_NAMES[combat.fatigue_state(selected)]])
+			if selected.blown > 0:
+				state.append("horses blown")
+			if selected.kind == "infantry":
+				state.append("%d rounds a man" % int(selected.rounds))
+			state.append(Combat.AMMO_NAMES[combat.ammo_of(selected)])
+			if selected.guns_taken > 0:
+				state.append("%d guns taken" % selected.guns_taken)
+			var brigade: Counter = combat.brigade_of(selected)
+			if brigade.broken:
+				state.append("BRIGADE BROKEN")
+			lines.append("%s   %s, %s" % [
+				", ".join(state), combat.formation(selected)["name"],
 				"ordered to attack" if selected.stance == "attack" else "will halt and fire on contact"])
 		lines.append("Frontage %d m   Depth %d m   Facing %03d°   Ground %d m   %s" % [
 			int(round(selected.frontage * 100.0)), int(round(selected.depth * 100.0)),
@@ -677,13 +726,27 @@ func _update_hud() -> void:
 		lines.append("  " + line)
 	lines.append("")
 	lines.append("Left-click: select   Tab: address the brigade, division, corps or army")
-	lines.append("Right-click the map: write an order (it travels by courier)   B: show battalions")
+	lines.append("Right-click the map: write an order (it travels by courier; the panel also gives")
+	lines.append("   a staff estimate of an attack)   B: show battalions")
 	lines.append("Space: run / pause   [ ]: slower / faster   T: umpire's notes   P: change sides")
 	lines.append("U: umpire mode (drag, stretch, turn, 1 2 3 formations, H halt, instant orders,")
 	lines.append("   right-click = advance, Shift + right-click = attack)")
 	lines.append("WASD or right-drag: pan   Wheel: zoom   Q/E: rotate   V: relief x%d" % int(
 		EXAGGERATIONS[exaggeration_index]))
 	hud.text = "\n".join(lines)
+
+
+## Leadership of the commander shown for the selected counter, and how far it steadies the men.
+func _leader_note(c: Counter) -> String:
+	if c.kind == "hq":
+		var key := str(c.info["hq_of"])
+		if scenario["commanders"].has(key):
+			var cmd := command.commander_for(Array(key.split("|")), c.info["side"])
+			return "   Leadership %d, Staff %d" % [int(cmd["leadership"]), int(cmd["staff"])]
+		return ""
+	var bonus := combat.leadership_bonus(c)
+	return "   Best Leadership within 400 m: %d (%s)" % [
+		combat.leadership_near(c), "+%d to morale tests" % bonus if bonus > 0 else "no morale bonus below 7"]
 
 
 # ---------------------------------------------------------------- command ----
@@ -704,7 +767,7 @@ func _recipient() -> Dictionary:
 		var unit: Counter = selected if selected.parent_counter == null else selected.parent_counter
 		return {
 			"key": "unit:%d" % unit.get_instance_id(), "unit": unit, "prefix": unit.path,
-			"to": command.unit_commander(unit.info), "dest": selected, "label": unit.info["name"]}
+			"to": command.unit_commander(unit.info, unit.leader), "dest": selected, "label": unit.info["name"]}
 	var cmd := command.commander_for(prefix, selected.info["side"])
 	var dest: Counter = hq_by_key.get(cmd["key"], null)
 	if dest == null:
@@ -743,6 +806,7 @@ func _right_click(screen: Vector2, shift: bool) -> void:
 	order_title.text = "Order to %s, %s\nComfortable with freedom levels %d to %d\n%.1f km by courier from your headquarters" % [
 		cmd["name"], r["label"], band[0], band[1], seat.center.distance_to(r["dest"].center) / 10.0]
 	order_level.select(clampi(int(band[1]), 1, 5) - 1)
+	order_estimate.text = ""
 	var view := get_viewport().get_visible_rect().size
 	order_panel.position = Vector2(minf(screen.x + 16.0, view.x - 380.0), minf(screen.y + 16.0, view.y - 240.0))
 	order_panel.visible = true
@@ -776,8 +840,17 @@ func _build_order_panel() -> void:
 	order_intent.button_pressed = true
 	order_intent.focus_mode = Control.FOCUS_NONE
 	box.add_child(order_intent)
+	order_estimate = Label.new()
+	order_estimate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	order_estimate.custom_minimum_size = Vector2(460.0, 0.0)
+	box.add_child(order_estimate)
 	var row := HBoxContainer.new()
 	box.add_child(row)
+	var ask := Button.new()
+	ask.text = "Staff estimate of an attack"
+	ask.focus_mode = Control.FOCUS_NONE
+	ask.pressed.connect(_staff_estimate)
+	row.add_child(ask)
 	var send := Button.new()
 	send.text = "Send by courier"
 	send.focus_mode = Control.FOCUS_NONE
@@ -788,6 +861,23 @@ func _build_order_panel() -> void:
 	cancel.focus_mode = Control.FOCUS_NONE
 	cancel.pressed.connect(_close_order_panel)
 	row.add_child(cancel)
+
+
+## Ask the staff what an attack on the point clicked is likely to cost and achieve. The
+## answer is only as good as the player's own staff, and counts only the enemy in sight.
+func _staff_estimate() -> void:
+	if pending_order.is_empty():
+		return
+	var seat: Counter = seat_hq[player_side]
+	var chief := command.commander_for(Array(str(seat.info["hq_of"]).split("|")), seat.info["side"])
+	var result := combat.estimate(
+		_order_units(pending_order), pending_order["target"], counters, int(chief["staff"]),
+		"%s's staff" % chief["name"])
+	order_estimate.text = result["text"]
+	_say(result["text"])
+	if str(result["truth"]) != "":
+		_say(result["truth"], INF)
+	_update_hud()
 
 
 func _close_order_panel() -> void:
@@ -890,8 +980,8 @@ func _order_units(o: Dictionary) -> Array:
 func _execute(o: Dictionary, result: Dictionary) -> void:
 	var units: Array = []
 	for c in _order_units(o):
-		if c.morale_state < Combat.RETREATING:      # broken troops are past obeying
-			units.append(c)
+		if c.morale_state < Combat.RETREATING and not combat.brigade_of(c).broken:
+			units.append(c)                         # broken troops are past obeying
 	var response: String = result["response"]
 	if units.is_empty() or response == "query" or response == "ignore":
 		return
@@ -932,7 +1022,9 @@ func _check_contacts() -> void:
 		if c.morale_state >= Combat.RETREATING:
 			continue
 		var e = combat.nearest_enemy(c, counters, false)
-		if e == null or combat.gap(c, e) > 1.0:
+		# Cavalry ordered to attack pulls up 250 m off so that it has room to charge.
+		var halt_at := 2.5 if c.kind == "cavalry" and c.stance == "attack" else 1.0
+		if e == null or combat.gap(c, e) > halt_at:
 			continue
 		if (c.order_target - c.center).dot(e.center - c.center) > 0.0:    # only when heading for him
 			c.blocked = true
@@ -947,5 +1039,15 @@ func _collect_combat_reports() -> void:
 			_say(e["text"], game_seconds + unit.center.distance_to(seat.center) / COURIER_SPEED)
 		else:
 			_say(e["text"], INF)
+		if e.has("leader_lost"):
+			# Orders he was weighing pass to his successor, who needs time to pick them up.
+			for ex in pending:
+				if str(ex["order"]["key"]) == str(e["leader_lost"]):
+					ex["at"] = float(ex["at"]) + SUCCESSION_DELAY
+		if e.has("order_dead"):
+			# A broken brigade's order is dead, and so is any order still on its way down to it.
+			for ex in pending.duplicate():
+				if ex["order"].get("unit", null) == e["order_dead"]:
+					pending.erase(ex)
 	combat.events.clear()
 	_update_hud()

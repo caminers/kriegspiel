@@ -71,25 +71,29 @@ ARMY_HQS = [
 ]
 
 # Commander ratings from the rules design doc (v0.1). Numbers are that doc's judgement, not sourced facts.
-# key: (name, Skill, Initiative, Aggression, Caution, Loyalty, Energy, Staff, traits)
+# key: (name, Skill, Initiative, Aggression, Caution, Loyalty, Energy, Staff, Leadership, traits)
 RATED = {
-    "Royal Headquarters": ("Moltke", 9, 8, 7, 5, 9, 7, 10, ["Directive style"]),
-    "First Army": ("Prince Friedrich Karl", 7, 8, 7, 5, 6, 7, 7, ["Royal blood"]),
-    "Second Army": ("Crown Prince Friedrich Wilhelm", 7, 7, 6, 5, 7, 7, 9, ["Royal blood"]),
-    "Elbe Army": ("Herwarth von Bittenfeld", 5, 3, 4, 8, 8, 3, 5, ["By the book"]),
-    "First Army|IV Corps (no corps HQ)|7th Division": ("Fransecky", 8, 8, 8, 4, 8, 9, 7, ["Lion", "Beloved by the troops"]),
-    "Second Army|Guard Corps (Prince August of Württemberg)|1st Guard Division": ("Hiller von Gärtringen", 7, 9, 8, 3, 7, 8, 6, ["Marches to the guns"]),
-    "Second Army|I Corps (Bonin)": ("Bonin", 4, 2, 3, 8, 8, 3, 5, ["By the book"]),
-    "Second Army|V Corps (Steinmetz)": ("Steinmetz", 7, 9, 10, 2, 5, 9, 6, ["Lion"]),
-    "Second Army|VI Corps (Mutius)": ("Mutius", 6, 6, 6, 5, 8, 6, 6, []),
-    "North Army": ("Benedek", 5, 4, 5, 8, 9, 5, 4, ["Beloved by the troops", "Shaken"]),
-    "North Army|IV Corps": ("Festetics", 5, 7, 6, 4, 5, 6, 5, ["Substitutes own judgement"]),
-    "North Army|II Corps": ("Thun und Hohenstein", 4, 5, 6, 4, 6, 5, 4, ["Follows a neighbour"]),
-    "North Army|X Corps": ("Gablenz", 8, 7, 7, 5, 8, 8, 6, []),
-    "North Army|VI Corps": ("Ramming", 7, 6, 7, 5, 8, 7, 6, []),
-    "North Army|III Corps": ("Archduke Ernst", 4, 3, 4, 7, 8, 4, 4, ["Royal blood", "By the book"]),
-    "North Army|I Corps": ("Gondrecourt", 5, 5, 6, 5, 7, 6, 4, []),
-    "North Army|Saxon Corps (Crown Prince Albert)": ("Crown Prince Albert of Saxony", 8, 7, 6, 6, 7, 7, 7, ["Royal blood"]),
+    "Royal Headquarters": ("Moltke", 9, 8, 7, 5, 9, 7, 10, 6, ["Directive style"]),
+    "First Army": ("Prince Friedrich Karl", 7, 8, 7, 5, 6, 7, 7, 7, ["Royal blood"]),
+    "Second Army": ("Crown Prince Friedrich Wilhelm", 7, 7, 6, 5, 7, 7, 9, 8, ["Royal blood"]),
+    "Elbe Army": ("Herwarth von Bittenfeld", 5, 3, 4, 8, 8, 3, 5, 5, ["By the book"]),
+    "First Army|IV Corps (no corps HQ)|7th Division": ("Fransecky", 8, 8, 8, 4, 8, 9, 7, 9, ["Lion", "Beloved by the troops"]),
+    "Second Army|Guard Corps (Prince August of Württemberg)|1st Guard Division": ("Hiller von Gärtringen", 7, 9, 8, 3, 7, 8, 6, 8, ["Marches to the guns"]),
+    "Second Army|I Corps (Bonin)": ("Bonin", 4, 2, 3, 8, 8, 3, 5, 4, ["By the book"]),
+    "Second Army|V Corps (Steinmetz)": ("Steinmetz", 7, 9, 10, 2, 5, 9, 6, 8, ["Lion"]),
+    "Second Army|VI Corps (Mutius)": ("Mutius", 6, 6, 6, 5, 8, 6, 6, 6, []),
+    "North Army": ("Benedek", 5, 4, 5, 8, 9, 5, 4, 7, ["Beloved by the troops", "Shaken"]),
+    "North Army|IV Corps": ("Festetics", 5, 7, 6, 4, 5, 6, 5, 7, ["Substitutes own judgement"]),
+    "North Army|II Corps": ("Thun und Hohenstein", 4, 5, 6, 4, 6, 5, 4, 5, ["Follows a neighbour"]),
+    "North Army|X Corps": ("Gablenz", 8, 7, 7, 5, 8, 8, 6, 8, []),
+    "North Army|VI Corps": ("Ramming", 7, 6, 7, 5, 8, 7, 6, 7, []),
+    "North Army|III Corps": ("Archduke Ernst", 4, 3, 4, 7, 8, 4, 4, 4, ["Royal blood", "By the book"]),
+    "North Army|I Corps": ("Gondrecourt", 5, 5, 6, 5, 7, 6, 4, 6, []),
+    "North Army|Saxon Corps (Crown Prince Albert)": ("Crown Prince Albert of Saxony", 8, 7, 6, 6, 7, 7, 7, 8, ["Royal blood"]),
+}
+# Who takes over if a rated commander falls, where the rules design doc rates him too.
+SUCCESSORS = {
+    "North Army|IV Corps": ("Mollinary", 6, 8, 8, 3, 5, 8, 5, 7, ["Substitutes own judgement"]),
 }
 # Named but not yet rated: they use their nation's default ratings.
 NAMED = {
@@ -115,7 +119,7 @@ NATIONS = {
         "weights": {"judgement": 2.0, "exceed": 1.5, "query": -1.0, "substitute": 0.5},
         "skip_query": 0.3, "levels_to_brigade": {"1": 3, "2": 2, "3": 1, "4": 0},
         "initiative": "high",
-        "defaults": {"skill": 6, "initiative": 6, "aggression": 6, "caution": 5, "loyalty": 7, "energy": 6, "staff": 6},
+        "defaults": {"skill": 6, "initiative": 6, "aggression": 6, "caution": 5, "loyalty": 7, "energy": 6, "staff": 6, "leadership": 6},
     },
     "austria": {
         "name": "Austria",
@@ -125,7 +129,7 @@ NATIONS = {
         "weights": {"judgement": -1.0, "exceed": -0.5, "query": 2.0, "substitute": 0.0},
         "skip_query": 1.0, "levels_to_brigade": {"1": 2, "2": 1, "3": 1, "4": 0},
         "initiative": "low",
-        "defaults": {"skill": 5, "initiative": 4, "aggression": 6, "caution": 5, "loyalty": 7, "energy": 5, "staff": 5},
+        "defaults": {"skill": 5, "initiative": 4, "aggression": 6, "caution": 5, "loyalty": 7, "energy": 5, "staff": 5, "leadership": 6},
     },
     "saxony": {
         "name": "Saxony",
@@ -135,7 +139,7 @@ NATIONS = {
         "weights": {"judgement": 0.5, "exceed": 0.0, "query": 0.5, "substitute": 0.0},
         "skip_query": 0.6, "levels_to_brigade": {"1": 3, "2": 2, "3": 1, "4": 0},
         "initiative": "medium",
-        "defaults": {"skill": 6, "initiative": 5, "aggression": 6, "caution": 5, "loyalty": 7, "energy": 6, "staff": 6},
+        "defaults": {"skill": 6, "initiative": 5, "aggression": 6, "caution": 5, "loyalty": 7, "energy": 6, "staff": 6, "leadership": 6},
     },
 }
 # Formation numbers from the combat rules doc (fire fraction, density as a small arms
@@ -154,19 +158,169 @@ RATING_ROWS = {
 }
 
 
-def ratings_from(wb):
-    rows = [r for r in wb["Game ratings"].iter_rows(values_only=True) if str(r[0]) == "1866"]
+# Ammunition. Every figure is a guess for playtesting: rounds a man in the pouches and in
+# the battalion carts, rounds a minute by the men actually firing (battle rate, well under
+# the weapon's best), rounds a gun in the limbers and in the wagons, rounds a gun a minute.
+SUPPLY = {
+    "prussia": {"rounds": 80, "reserve": 40, "rpm": 3.0, "gun_rounds": 120, "gun_reserve": 60, "gun_rpm": 0.5},
+    "austria": {"rounds": 60, "reserve": 40, "rpm": 1.0, "gun_rounds": 120, "gun_reserve": 60, "gun_rpm": 0.5},
+    "saxony": {"rounds": 60, "reserve": 40, "rpm": 1.2, "gun_rounds": 120, "gun_reserve": 60, "gun_rpm": 0.5},
+}
+# The workbook's Artillery tab notes percussion fuzes only for Prussian rifled guns in 1866.
+SHRAPNEL = {"prussia": False, "austria": True, "saxony": True}
+
+
+def rating_rows(wb):
+    """(side, unit type) -> rating, from the 1866 rows of the Game ratings sheet."""
     out = {}
-    for side, wanted in RATING_ROWS.items():
-        out[side] = {"formation": FORMATION[side]}
-        for slot, label in wanted.items():
-            r = next(r for r in rows if r[1].lower() == side and str(r[2]).startswith(label))
-            out[side][slot] = {"label": r[2], "fire": r[3], "effective_m": r[4], "long_m": r[5],
-                               "melee": r[6], "morale": r[7]}
+    for r in wb["Game ratings"].iter_rows(values_only=True):
+        if str(r[0]) == "1866":
+            out[(r[1].lower(), str(r[2]))] = {"label": r[2], "fire": r[3], "effective_m": r[4], "long_m": r[5],
+                                              "melee": r[6], "morale": r[7]}
     return out
 
 
-ATTRS = ["skill", "initiative", "aggression", "caution", "loyalty", "energy", "staff"]
+def row_for(rows, side, label):
+    return next(v for (s, name), v in rows.items() if s == side and name.startswith(label))
+
+
+def ratings_from(wb):
+    rows = rating_rows(wb)
+    out = {}
+    for side, wanted in RATING_ROWS.items():
+        out[side] = {"formation": FORMATION[side], "supply": SUPPLY[side]}
+        for slot, label in wanted.items():
+            out[side][slot] = dict(row_for(rows, side, label))
+        out[side]["guns"]["shrapnel"] = SHRAPNEL[side]
+    return out
+
+
+def austrian_regiments(wb):
+    """IR number -> (nationality, melee modifier, morale modifier) from the Austrian regiments sheet."""
+    out = {}
+    for r in list(wb["Austrian regiments"].iter_rows(values_only=True))[1:]:
+        if r[0]:
+            out[int(r[0])] = (str(r[3]), int(r[5] or 0), int(r[6] or 0))
+    return out
+
+
+def blend(parts, label):
+    """Average several (rating, weight) pairs. Ranges are those of the heaviest part."""
+    total = sum(w for _, w in parts)
+    main = max(parts, key=lambda p: p[1])[0]
+    out = {"label": label, "effective_m": main["effective_m"], "long_m": main["long_m"]}
+    for k in ("fire", "melee", "morale"):
+        out[k] = round(sum(r[k] * w for r, w in parts) / total, 1)
+    return out
+
+
+def infantry_rating(rows, regiments, side, path, comp, names):
+    """Rating of an infantry brigade and of each of its battalions, regiment by regiment."""
+    comp = comp or ""
+    if side == "prussia":
+        guard = "Guard" in path[1] or "Guard" in comp
+        r = dict(row_for(rows, side, "Guard infantry" if guard else "Line and fusilier infantry"))
+        return r, [dict(r) for _ in names]
+    if side == "saxony":
+        line, jager = row_for(rows, side, "Line infantry"), row_for(rows, side, "Jäger")
+        each = [dict(jager) if i == len(names) - 1 and "Jäger" in comp else dict(line) for i in range(len(names))]
+    else:
+        base = row_for(rows, side, "Line infantry (German")
+        each = []
+        for name in names:
+            m = re.search(r"IR (\d+)", name)
+            if name.startswith("FJB"):
+                r = dict(row_for(rows, side, "Feldjäger"))
+                r["label"] = "Feldjäger"
+            elif m:
+                nation, melee, morale = regiments.get(int(m.group(1)), ("nationality not listed", 0, 0))
+                r = dict(base, melee=base["melee"] + melee, morale=base["morale"] + morale)
+                r["label"] = "Line infantry, IR %s (%s)" % (m.group(1), nation)
+            else:
+                r = None
+            each.append(r)
+        if any(r is None for r in each):
+            # A mixed brigade whose battalions the composition text does not name one by one.
+            if "Grenzer" in comp:
+                kinds = ([row_for(rows, side, "Fourth battalions")] * 2 + [row_for(rows, side, "Feldjäger")]
+                         + [row_for(rows, side, "Grenzer")] * max(0, len(names) - 3))
+                each = [dict(k) for k in kinds[:len(names)]]
+            else:
+                each = [dict(base) for _ in names]
+    kinds = sorted({re.split(r",| and | \(", r["label"])[0] for r in each})
+    return blend([(r, 1) for r in each], " and ".join(kinds)), each
+
+
+CAVALRY_KINDS = [
+    ("uirass", "Cuirassiers"), ("Garde du Corps", "Cuirassiers"), ("hlan", "Uhlans"),
+    ("ragoon", "Dragoons"), ("ussar", "Hussars"), ("Reiter", "Reiter"),
+]
+CAVALRY_ROWS = {
+    "prussia": {"Cuirassiers": "Cuirassiers", "Uhlans": "Uhlans", "Dragoons": "Dragoons and hussars",
+                "Hussars": "Dragoons and hussars", "Reiter": "Dragoons and hussars"},
+    "austria": {"Cuirassiers": "Cuirassiers", "Uhlans": "Hussars, dragoons, uhlans",
+                "Dragoons": "Hussars, dragoons, uhlans", "Hussars": "Hussars, dragoons, uhlans",
+                "Reiter": "Hussars, dragoons, uhlans"},
+    "saxony": {k: "Reiter regiments" for k in ("Cuirassiers", "Uhlans", "Dragoons", "Hussars", "Reiter")},
+}
+
+
+def cavalry_regiments(comp):
+    """Regiment types named in a composition text, one entry per regiment."""
+    found = []
+    text = re.sub(r"\([^)]*\)", "", (comp or "").split("artillery:")[0])
+    for chunk in re.split(r"[;,]", text):
+        if "batter" in chunk:
+            continue
+        kind = next((k for mark, k in CAVALRY_KINDS if mark in chunk), None)
+        count = 2 if re.search(r"\d\w* and \d", chunk) else 1
+        found.append([kind, count])
+    for i, (kind, _) in enumerate(found):               # "Cuirassiers 4, 6" and "6th, 7th Cuirassiers"
+        if kind is None:
+            earlier = [k for k, _ in found[:i] if k]
+            later = [k for k, _ in found[i:] if k]
+            found[i][0] = (earlier[-1:] or later[:1] or [None])[0]
+    return [(k, n) for k, n in found if k]
+
+
+def cavalry_rating(rows, side, comp):
+    regs = cavalry_regiments(comp)
+    if not regs:
+        return None, 0.0
+    parts = [(row_for(rows, side, CAVALRY_ROWS[side][k]), n) for k, n in regs]
+    total = sum(n for _, n in regs)
+    lance = sum(n for k, n in regs if k == "Uhlans") / total
+    return blend(parts, " and ".join(sorted({k for k, _ in regs}))), round(lance, 2)
+
+
+def gun_rating(rows, side, comp):
+    """Fire and ranges of a unit's guns, from the battery types its composition names."""
+    comp = comp or ""
+    parts = []
+    if side == "austria":
+        for pattern, label in ((r"(\d+) 4-pdr", "4-pdr battery"), (r"(\d+) horse", "4-pdr battery"),
+                               (r"(\d+) 8-pdr", "8-pdr battery"), (r"(\d+) rocket", "Rocket battery")):
+            for n in re.findall(pattern, comp):
+                parts.append((row_for(rows, side, label), int(n)))
+        if not parts:
+            parts = [(row_for(rows, side, "4-pdr battery"), 1)]
+    elif side == "saxony":
+        for pattern, label in ((r"(\d+) rifled 6-pdr", "Rifled 6-pdr battery"), (r"(\d+) 12-pdr", "12-pdr shell gun battery")):
+            for n in re.findall(pattern, comp):
+                parts.append((row_for(rows, side, label), int(n)))
+        if not parts:
+            parts = [(row_for(rows, side, "12-pdr shell gun battery"), 1)]
+    else:
+        parts = [(row_for(rows, side, "Rifled battery"), 1)]     # rifled or smoothbore is not known battery by battery
+    names = sorted({r["label"].split(" (")[0] for r, _ in parts})
+    main = max(parts, key=lambda p: p[1])[0]
+    out = blend(parts, ", ".join(names))
+    out["effective_m"], out["long_m"] = main["effective_m"], main["long_m"]
+    out["shrapnel"] = SHRAPNEL[side]
+    return out
+
+
+ATTRS = ["skill", "initiative", "aggression", "caution", "loyalty", "energy", "staff", "leadership"]
 
 # Battalion footprints (frontage m, depth m), from the workbook's Formations sheet.
 BATTALION = {"prussia": (250, 200), "austria": (170, 40), "saxony": (200, 100)}
@@ -210,6 +364,7 @@ def main():
     wb = openpyxl.load_workbook(sys.argv[1], data_only=True)
     ws = wb["Koniggratz OOB"]
     rows = list(ws.iter_rows(values_only=True))
+    rated, regiments = rating_rows(wb), austrian_regiments(wb)
     head = [str(h) for h in rows[0]]
     groups = {}
     for r in rows[1:]:
@@ -237,6 +392,15 @@ def main():
             "battalions": battalion_names(side, d["Composition"], bns) if typ == "Infantry brigade" else [],
             "battalion_footprint_m": list(BATTALION[side]),
         }
+        if typ == "Infantry brigade":
+            unit["rating"], unit["battalion_ratings"] = infantry_rating(
+                rated, regiments, side, path, d["Composition"], unit["battalions"])
+        elif kind == "cavalry":
+            own, lance = cavalry_rating(rated, side, d["Composition"])
+            if own:
+                unit["rating"], unit["lance"] = own, lance
+        if guns:
+            unit["gun_rating"] = gun_rating(rated, side, d["Composition"])
         prefix, a = anchor_for(path)
         groups.setdefault(prefix, (a, []))[1].append(unit)
 
@@ -269,6 +433,8 @@ def main():
     commanders = {}
     for key, (name, *nums, traits) in RATED.items():
         commanders[key] = dict(zip(ATTRS, nums), name=name, traits=traits, rated=True)
+    for key, (name, *nums, traits) in SUCCESSORS.items():
+        commanders[key]["successor"] = dict(zip(ATTRS, nums), name=name, traits=traits, rated=True)
     for key, name in NAMED.items():
         commanders[key] = {"name": name, "traits": [], "rated": False}
     for u in units:                                     # division commanders ride with the divisional troops

@@ -1,0 +1,185 @@
+extends SceneTree
+## Headless checks of the combat rules, one staged situation per rule. Prints what happened
+## so the numbers can be read; exits with an error line if a rule plainly did not work.
+##   godot --headless --path . --script res://tests/combat_checks.gd
+
+var game = null
+var frame := 0
+var failures := 0
+
+
+func _initialize() -> void:
+	game = load("res://main.tscn").instantiate()
+	root.add_child(game)
+
+
+func _unit(name: String, side: String):
+	for c in game.counters:
+		if c.info["name"] == name and c.info["side"] == side:
+			return c
+	push_error("no unit %s" % name)
+	return null
+
+
+func _check(ok: bool, what: String) -> void:
+	print("  %s  %s" % ["ok  " if ok else "FAIL", what])
+	if not ok:
+		failures += 1
+
+
+func _pulse(times: int = 1) -> Array:
+	var out: Array = []
+	for i in times:
+		game.combat.resolve(game.counters)
+		for c in game.counters:
+			if c.active:
+				c.advance(game.combat.PULSE_MIN * 60.0)
+		for e in game.combat.events:
+			out.append(e["text"])
+		game.combat.events.clear()
+	return out
+
+
+func _show(lines: Array) -> void:
+	for l in lines:
+		print("      ", l)
+
+
+## Put `a` at a distance in front of `d`, facing it, away from everyone else.
+func _stage(a, d, metres: float, spot: Vector2, flank: bool = false) -> void:
+	d.center = spot
+	d.bearing = 270.0
+	d.halt()
+	var dir: Vector2 = d.right() if flank else d.forward()
+	a.center = spot + dir * (metres / 100.0 + (minf(a.frontage, a.depth) + minf(d.frontage, d.depth)) * 0.5)
+	a.bearing = 180.0 if flank else 90.0
+	a.stance = "attack"
+	a.blocked = true
+	a.has_order = true
+	a.order_target = d.center
+
+
+func _process(_delta: float) -> bool:
+	frame += 1
+	if frame < 3:
+		return false
+	var cb = game.combat
+	# Five spots in the empty south-east corner of the map, 2.5 km or more apart.
+	var spots := [Vector2(265.0, 228.0), Vector2(235.0, 228.0), Vector2(205.0, 228.0), Vector2(265.0, 203.0), Vector2(235.0, 203.0)]
+
+	print("Line of sight")
+	var w := Vector2(160.0, game.terrain.size.y - 115.0)
+	var e := Vector2(180.0, game.terrain.size.y - 115.0)
+	_check(not cb.line_of_sight(w, e), "Chlum hill hides troops 1 km east of it from troops 1 km west")
+	_check(cb.line_of_sight(spots[0], spots[0] - Vector2(6.0, 0.0)), "open ground at 600 m is in view")
+	var wood := Vector2(145.0, game.terrain.size.y - 120.0)      # the Holawald
+	print("      across the Holawald, 800 m either side: in view = %s (depends on the slope)" % cb.line_of_sight(
+		wood + Vector2(-8.0, 0.0), wood + Vector2(8.0, 0.0)))
+	_check(cb.line_of_sight(wood, wood + Vector2(2.0, 0.0)), "inside a wood men see each other at 200 m")
+	cb.visibility_m = 400.0
+	_check(not cb.line_of_sight(spots[0], spots[0] - Vector2(6.0, 0.0)), "in mist with 400 m visibility the same open ground is hidden")
+	cb.visibility_m = 5000.0
+
+	print("Cavalry against steady needle-gun infantry, from the front")
+	var cav = _unit("Brigade Solms", "austria")
+	var inf = _unit("5th Brigade", "prussia")
+	_stage(cav, inf, 250.0, spots[0])
+	var before: int = cav.men
+	_show(_pulse())
+	_check(cav.men < before, "the cavalry lost men to the volley (%d)" % (before - cav.men))
+	_check(cav.blown > 0 and cav.disordered, "the cavalry is blown and disordered afterwards")
+	_check(inf.morale_state == cb.STEADY, "the infantry stood")
+
+	print("Cavalry against a battery in flank")
+	var cav2 = _unit("Brigade Boxberg", "austria")
+	var guns = _unit("Corps reserve artillery", "prussia")
+	_stage(cav2, guns, 250.0, spots[1], true)
+	_show(_pulse())
+	_check(cav2.guns_taken > 0 or guns.morale_state >= cb.RETREATING or cav2.blown > 0, "the charge went in (guns taken: %d)" % cav2.guns_taken)
+
+	print("Cavalry against cavalry")
+	var cav3 = _unit("Brigade Mengen", "austria")
+	var pcav = _unit("1st Cavalry Division: 2nd Heavy Brigade", "prussia")
+	_stage(cav3, pcav, 250.0, spots[2])
+	_show(_pulse())
+	_check(cav3.blown > 0 and pcav.blown > 0, "both sides are blown: the defender countercharged")
+
+	print("Staff estimate: a brigade against Chlum")
+	var att = _unit("1st Guard Brigade", "prussia")
+	var chlum := Vector2(170.0, game.terrain.size.y - 115.0)
+	att.center = chlum + Vector2(-2.0, -14.0)
+	att.bearing = 180.0
+	for staff in [10, 3]:
+		var est: Dictionary = cb.estimate([att], chlum, game.counters, staff, "The staff")
+		print("      ", est["text"])
+		if staff == 10:
+			print("      ", est["truth"])
+			_check(str(est["text"]).contains("expect to lose"), "an estimate was given")
+
+	print("Ammunition and fatigue: a long fire fight")
+	var p = _unit("6th Brigade", "prussia")
+	var a = _unit("Brigade Poschacher", "austria")
+	p.center = spots[3]
+	p.bearing = 90.0
+	p.halt()
+	a.center = p.center + Vector2(4.0 + (minf(p.frontage, p.depth) + minf(a.frontage, a.depth)) * 0.5, 0.0)
+	a.bearing = 270.0
+	a.halt()
+	var start: float = p.rounds
+	var said := _pulse(5)
+	var after_15_min: float = p.rounds
+	said.append_array(_pulse(25))
+	print("      after 90 minutes: Prussians %d of %d men, %.0f rounds a man (from %.0f), %s; Austrians %d of %d men, %s, %s" % [
+		p.men, p.men_start, p.rounds, start, cb.FATIGUE_NAMES[cb.fatigue_state(p)], a.men, a.men_start,
+		cb.STATE_NAMES[a.morale_state], cb.FATIGUE_NAMES[cb.fatigue_state(a)]])
+	_show(said.slice(0, 12))
+	_check(after_15_min < start, "cartridges were spent (%.1f a man in the first 15 minutes)" % (start - after_15_min))
+	_check(p.fatigue > 0.0 or a.fatigue > 0.0, "the firing lines tired")
+
+	print("Brigade break: half the battalions of a split brigade run")
+	var b = _unit("7th Brigade", "prussia")
+	b.center = spots[4]
+	game._select(b)
+	game._break_down(b)
+	for i in b.sub_counters.size():
+		if i < 3:
+			cb._fall_back(b.sub_counters[i], b.center + Vector2(10.0, 0.0), true)
+	cb.events.clear()
+	_show(_pulse())
+	_check(b.break_tested, "the brigadier tested")
+	var tries := 0
+	while not b.broken and tries < 40:              # other pulses, other dice, until he fails
+		tries += 1
+		b.break_tested = false
+		cb.pulse += 1
+		cb._brigade_break(b.sub_counters)
+	_show(cb.events.map(func(ev): return ev["text"]).slice(-1))
+	cb.events.clear()
+	var back := 0
+	for sub in b.sub_counters:
+		if sub.morale_state >= cb.RETREATING:
+			back += 1
+	_check(b.broken and back == b.sub_counters.size(), "on a failed test the whole brigade goes back (%d of %d)" % [back, b.sub_counters.size()])
+
+	print("Commanders under fire: 400 pulses of a brigade being shot at")
+	var hits := 0
+	for i in 400:
+		cb.pulse += 1
+		p.lost_pulse = 5
+		cb._commanders_under_fire([p])
+		for ev in cb.events:
+			hits += 1
+			if hits <= 4:
+				print("      ", ev["text"])
+		cb.events.clear()
+	_check(hits >= 1 and hits <= 20, "about 1 in 100 pulses hits the brigadier (%d events in 400)" % hits)
+
+	print("Per-regiment ratings")
+	var wim = _unit("Brigade Wimpffen", "austria")
+	var gri = _unit("Brigade Grivicic", "austria")
+	print("      Wimpffen (Italian and Ruthenian regiments): morale %.1f; Grivicic (Magyar): melee %.1f" % [
+		float(wim.rating["morale"]), float(gri.rating["melee"])])
+	_check(float(wim.rating["morale"]) < float(gri.rating["morale"]), "Wimpffen's brigade is shakier than Grivicic's")
+
+	print("FAILURES: %d" % failures)
+	return true

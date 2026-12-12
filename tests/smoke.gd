@@ -28,6 +28,29 @@ func _process(_delta: float) -> bool:
 	game.rate_index = 3
 	for i in 240:
 		game._process(0.1)
+	# Exercise the screens and buttons that only run when a player touches them.
+	game.umpire_mode = false
+	for c in game.counters:
+		if c.kind == "infantry" and c.info["side"] == "prussia" and c.morale_state == 0:
+			game._select(c)
+			break
+	game._update_hud()
+	game.pending_order = game._recipient()
+	game.pending_order["target"] = Vector2(170.0, game.terrain.size.y - 115.0)      # Chlum
+	game._staff_estimate()
+	print(game.order_estimate.text)
+	var brigade = game.selected
+	game._toggle_breakdown()
+	game._update_hud()
+	for i in 20:
+		game._process(0.1)
+	game._select(brigade.sub_counters[0])
+	game._toggle_breakdown()
+	game._update_hud()
+	for c in game.counters:
+		game._select(c)
+		game._update_hud()
+	print(game.hud.text.split("\n").slice(2, 12))
 	var lost := {}
 	for c in game.counters:
 		if c.kind != "hq":
