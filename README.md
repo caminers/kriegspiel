@@ -31,11 +31,12 @@ Every row in the workbook carries a confidence marker: Sourced, Recalled, Derive
 
 ## The prototype
 
-Built with Godot 4 (GDScript). Written for Godot 4.4 or newer.
+Built with Godot 4 (GDScript). The target version is **Godot 4.8 stable**, the current release; every change is
+loaded and run in 4.8 before it is merged.
 
 ### Run it
 
-1. Install Godot 4 (standard build, not .NET) from godotengine.org.
+1. Install Godot 4.8 (standard build, not .NET) from godotengine.org.
 2. Open Godot, choose Import, and pick `project.godot` in this folder.
 3. Press F5.
 

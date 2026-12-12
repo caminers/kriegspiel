@@ -218,7 +218,7 @@ func morale_test(u, roll_name: String, modifier: int = 0) -> int:
 
 
 func _away(u, from: Vector2, distance: float) -> Vector2:
-	var dir := (u.center - from).normalized()
+	var dir: Vector2 = (u.center - from).normalized()
 	if dir == Vector2.ZERO:
 		dir = -u.forward()
 	var p: Vector2 = u.center + dir * distance
