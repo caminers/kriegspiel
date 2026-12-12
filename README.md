@@ -40,6 +40,10 @@ loaded and run in 4.8 before it is merged.
 2. Open Godot, choose Import, and pick `project.godot` in this folder.
 3. Press F5.
 
+To check a change without opening the editor, run the headless smoke test, which plays two hours of battle
+and prints any script errors:
+`godot --headless --path . --import` once, then `godot --headless --path . --script res://tests/smoke.gd`.
+
 ### How orders work
 
 You sit at a headquarters: Moltke at the Royal Headquarters, or Benedek at HQ North Army
