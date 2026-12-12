@@ -354,8 +354,8 @@ def footprint(kind, typ, bns, sqs, guns):
     # True footprints from the workbook's Spacing tab (v0.4); the counter draws
     # anything shallower than 25 m at 25 m, but combat uses these values.
     if kind == "cavalry":
-        return (max(300, min(900, sqs * 82)), 10)       # 70 m squadron line + 12 m interval, 2 ranks
-    return (max(200, min(1200, guns * 15)), 25)         # guns 15 m apart, limbers and teams behind
+        return (max(1, sqs) * 82, 10)                   # 70 m squadron line + 12 m interval, 2 ranks
+    return (max(1, guns) * 15, 25)                      # guns 15 m apart, limbers and teams behind
 
 
 def main():
