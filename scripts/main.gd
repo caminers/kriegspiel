@@ -1041,8 +1041,12 @@ func _collect_combat_reports() -> void:
 			_say(e["text"], INF)
 		if e.has("leader_lost"):
 			# Orders he was weighing pass to his successor, who needs time to pick them up.
+			# A general is known by his formation's key; a brigadier (empty key) by his brigade.
 			for ex in pending:
-				if str(ex["order"]["key"]) == str(e["leader_lost"]):
+				var his: bool = str(ex["order"]["key"]) == str(e["leader_lost"])
+				if str(e["leader_lost"]) == "":
+					his = ex["order"].get("unit", null) == unit
+				if his:
 					ex["at"] = float(ex["at"]) + SUCCESSION_DELAY
 		if e.has("order_dead"):
 			# A broken brigade's order is dead, and so is any order still on its way down to it.

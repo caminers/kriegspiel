@@ -434,6 +434,8 @@ def main():
     for key, (name, *nums, traits) in RATED.items():
         commanders[key] = dict(zip(ATTRS, nums), name=name, traits=traits, rated=True)
     for key, (name, *nums, traits) in SUCCESSORS.items():
+        if key not in commanders:
+            raise SystemExit("SUCCESSORS names %r, which has no entry in RATED" % key)
         commanders[key]["successor"] = dict(zip(ATTRS, nums), name=name, traits=traits, rated=True)
     for key, name in NAMED.items():
         commanders[key] = {"name": name, "traits": [], "rated": False}
