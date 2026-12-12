@@ -1,0 +1,363 @@
+# Kriegspiel combat rules v0.1
+
+Dec 8, 2026 · Chris
+
+## Purpose and design principles
+
+Combat is resolved by the computer umpire in pulses of 2 to 5 minutes, from simple published formulas and visible dice, so the player can predict outcomes and learn why the needle gun beat the bayonet. Every number in this v0.1 is a first guess for testing unless marked otherwise.
+
+- **Scale.** Map units are battalions, batteries and cavalry regiments; brigades are the smallest commanded unit. Combat happens between map units; brigades decide who fights.
+- **Physical first.** Fire depends on how many men can actually shoot (frontage and formation), range, rate of fire and how dense the target is. The elastic counters already carry frontage and depth, so the rules use them directly.
+- **Mêlée is mostly a morale contest.** In 1866 and 1870 one side usually broke before bayonets crossed. Assaults are decided by fire on the approach and a closing test; true hand-to-hand is the rarer outcome.
+- **Transparent luck.** Reisswitz-style dice: before an assault the player gets a staff estimate of the likely outcome, the full dice tables are in the manual, and a fixed seed means reloading never changes a result.
+- **Teaching through reports.** Every combat result produces a short report that names the causes (range, formation, cover, rating), so a lost attack explains itself.
+- **Data driven.** All ratings come from the unit stats workbook (Game ratings, Formations, Small arms, Artillery tabs), so balancing is a spreadsheet job, not a code change.
+
+## Core mechanics: dice, seed, tick order and unit state
+
+All combat uses six-sided dice with printed faces, rolled from one fixed scenario seed, and is resolved in the same order every minute.
+
+### Reisswitz-style dice
+
+Reisswitz's 1824 Kriegspiel used special dice whose faces showed results rather than numbers, with a different die for each range or each force ratio (recalled, to be checked against the Leeson translation). We copy the idea:
+
+- **Fire die**: faces ×0.25, ×0.5, ×1, ×1, ×1.5, ×2 (average ×1.04). Multiplies a fire result.
+- **Odds dice**: one die per force ratio band for mêlée, each face a named result (see Mêlée). The player does not see the die before an assault, only a staff estimate (see Mêlée).
+- **Morale test**: two ordinary dice (2d6) against a target number, so ratings 1 to 10 give a smooth spread from 3% to 100% pass.
+
+### Fixed seed
+
+- Each battle has one seed, stored in the scenario and the save file.
+- Each roll is drawn from a hash of (seed, tick, unit id, roll type), not from a running sequence. Results do not depend on the order the code checks units, which keeps multiplayer clients and replays identical.
+- Reloading a save replays the same luck, so there is no save-scumming. A "new luck" option changes the seed for a fresh replay.
+
+### Order of a combat pulse
+
+Movement and orders run every minute. Combat resolves in pulses of 2 to 5 minutes (3 by default), using the per-minute rates in this doc multiplied by the pulse length. Longer pulses play faster; shorter ones give finer control in close fights.
+
+1. Movement and formation changes complete (from the orders system).
+2. All fire is calculated at once from start-of-pulse positions, so both sides shoot simultaneously.
+3. Casualties are applied.
+4. Morale tests for units that crossed a trigger.
+5. Assaults: closing tests, then mêlée for units that made contact.
+6. Routs, retreats and pursuit move.
+7. Rally and reform attempts.
+8. Reports go up the chain (delayed by the orders system's courier rules).
+
+### Unit state carried by every map unit
+
+| Field | Values | Notes |
+| --- | --- | --- |
+| Strength | men or guns now, and at start | Drives firers and mêlée weight |
+| Formation | from the Formations tab | Sets frontage, depth, fire fraction, target density |
+| Order | Formed, Disordered | Disorder is a formation problem, not fear |
+| Morale state | Steady, Shaken, Retreating, Routed | Fear and will to fight |
+| Ammunition | Full, Low, Out | Logistics hook |
+| Fatigue | Fresh, Tired, Exhausted | Cavalry also Blown after a charge |
+| Losses this battle | killed and wounded, missing, prisoners | Split kept for campaign mode |
+
+## Small arms fire
+
+A firing battalion inflicts casualties per minute equal to firers in hundreds × Fire rating × range factor × target density × cover × firer state × fire die. With the v0.3 ratings this gives a Prussian battalion about 7 times the Austrian fire at 200 m, which sits near the 1866 infantry loss ratios (recalled, needs checking).
+
+```latex
+\text{Casualties per minute} = \frac{\text{Strength} \times \text{Fire fraction}}{100} \times \text{Fire} \times R \times D \times C \times S \times \text{die}
+```
+
+### Firers come from the formation
+
+The elastic counter's frontage decides how many men can shoot. Each formation in the Formations tab gets two new numbers: the fire fraction (share of men able to fire) and target density (how easy it is to hit). \[GUESS\] on every value.
+
+| Formation | Fire fraction | Density as small arms target | Density as artillery target | Mêlée modifier |
+| --- | --- | --- | --- | --- |
+| Line, 2 or 3 ranks | 0.9 | 1.0 | 0.6 | 0 |
+| Prussian line of company columns with skirmishers | 0.35 | 0.8 | 0.8 | 0 |
+| Skirmish line alone | 1.0 | 0.4 | 0.3 | −3 |
+| Austrian line of division masses | 0.2 | 1.3 | 1.3 | +1 attacking |
+| Attack column, battalion mass | 0.1 | 1.5 | 1.5 | +1 attacking |
+| Square or rallying square | 0.25 | 1.5 | 2.0 | +3 against cavalry |
+| March column, limbered battery | 0.05 | 1.5 | 2.0 | −3 |
+| Cavalry in line | 0 | 1.2 | 1.0 | charge rules |
+| Cavalry in column | 0 | 1.5 | 1.5 | charge rules |
+
+### Range factor R
+
+Ranges come from each unit's Effective and Long fire range in the Game ratings tab (Dreyse 250 m and 600 m, Lorenz 300 m and 650 m, Chassepot 500 m and 1,200 m).
+
+| Band | Distance | R |
+| --- | --- | --- |
+| Close | up to 100 m | 1.5 |
+| Effective | 100 m to Effective range | 1.0 |
+| Long | Effective to Long range | 0.3 |
+| Beyond | past Long range | no fire |
+
+The Lorenz's extra 50 m matters: between 250 m and 300 m Austrians fire at full effect while Prussians are at 0.3. The Chassepot's 500 m effective range is what made 1870 attacks so costly for the Germans.
+
+### Cover C and firer state S
+
+| Target cover | C | Firer state | S |
+| --- | --- | --- | --- |
+| Open ground, standing | 1.0 | Formed and Steady | 1.0 |
+| Lying down (breech-loaders only, they can reload prone) | 0.6 | Moved this tick | 0.5 |
+| Woods, orchards, standing crops | 0.6 | Shaken | 0.75 |
+| Village buildings, walls | 0.4 | Disordered | 0.5 |
+| Shelter trench or field works | 0.3 | Low ammunition | 0.5 |
+| Out of sight (reverse slope, dead ground) | no fire | Rain, mist or heavy smoke | 0.75 |
+
+Muzzle-loaders such as the Lorenz cannot lie down and fire, so Austrians who go to ground stop shooting. That is a real 1866 difference the game should teach.
+
+### Worked example at 200 m
+
+A Prussian line battalion (1,000 men, Fire 8, line of company columns) and an Austrian line battalion (1,000 men, Fire 3, line of division masses) exchange fire in the open for one minute. Fire die shows ×1 for both.
+
+| Firer | Firers | Fire | R | D | C | Casualties per minute |
+| --- | --- | --- | --- | --- | --- | --- |
+| Prussian | 350 | 8 | 1.0 | 1.3 | 1.0 | 36 |
+| Austrian | 200 | 3 | 1.0 | 0.8 | 1.0 | 5 |
+| Austrian, Prussians lying down | 200 | 3 | 1.0 | 0.8 | 0.6 | 3 |
+
+An Austrian assault that spends 5 minutes crossing from 400 m to contact would lose roughly 150 to 200 men to one battalion's fire before any bayonet work, and fail its closing test long before it arrives if two battalions are firing. That matches the pattern of the Swiepwald and Chlum fighting in outline (recalled, not yet checked against unit loss returns).
+
+### Ammunition
+
+Each unit tracks rounds per man \[GUESS: Prussian about 80 carried, Austrian about 60\]. Every minute of fire spends rounds at the weapon's rate times fire fraction. Below a quarter the unit is Low; at zero it is Out and cannot fire until resupplied from battalion carts or ammunition columns. Prussian officers feared the needle gun would waste ammunition, so national doctrine can add a fire discipline rule.
+
+## Artillery fire: gun types and ammunition
+
+A battery inflicts casualties per minute equal to guns × Fire rating ÷ 16 × range factor × ammunition factor × target density × cover × state × fire die. An 8-gun Austrian 4-pdr battery (Fire 8) firing shrapnel at Prussian company columns 1,500 m away causes about 4 to 6 casualties a minute, enough to wreck a battalion in an hour and to force morale tests much sooner.
+
+```latex
+\text{Casualties per minute} = \frac{\text{Guns} \times \text{Fire}}{16} \times R \times A \times D \times C \times S \times \text{die}
+```
+
+### Gun types
+
+Gun type sets range, rate, battery size and which ammunition can be fired. Values come from the Artillery and Game ratings tabs.
+
+| Gun | Nation, war | Loading | Effective / max range m | Canister range m | Guns per battery | Ammunition available |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4-pdr C/64 rifled | Prussia 1866, 1870 | Breech | 2,000–2,500 / 3,500 | 400 | 6 | Shell (percussion), shrapnel, canister |
+| 6-pdr C/61 rifled | Prussia, Saxony 1866, 1870 | Breech | 2,500 / 3,800 | 400 | 6 | Shell (percussion), shrapnel, canister |
+| 12-pdr smoothbore | Prussia, Saxony 1866 | Muzzle | 900–1,100 / 1,800 | 450 | 6 | Round shot, shell, shrapnel, canister |
+| 4-pdr M1863 rifled | Austria 1866 | Muzzle | 2,000–2,500 / 3,375 | 400 | 8 | Shell, shrapnel (to 1,500 m), canister, incendiary |
+| 8-pdr M1863 rifled | Austria 1866 | Muzzle | 2,500 / 3,750 | 450 | 8 | Shell, shrapnel, canister |
+| Rockets | Austria 1866 | Frames | 600 / 1,500 | none | 8 | Explosive, incendiary |
+| Canon de 4 and de 12 La Hitte | France 1870 | Muzzle | 1,000–1,500 / 3,000 | 400–500 | 6 | Shell with 2-zone time fuze, shrapnel, canister |
+| Mitrailleuse | France 1870 | Breech, volley gun | 1,000–1,800 / 3,400 | none | 6 | 25-round plates |
+| Krupp 4-pdr and 6-pdr C/67 | German states 1870 | Breech | 2,500 / 3,500–3,800 | 400 | 6 | Shell (percussion), shrapnel, canister |
+
+Breech-loading Krupp guns get +10% rate and can serve from behind cover more easily. The workbook shows sources split on how much of the Prussian artillery was still smoothbore in 1866 (25% to 75%); the Königgrätz order of battle should fix this per battery.
+
+### Ammunition types
+
+Each battery fires one ammunition type per tick. The battery commander picks it automatically by range and target unless the player or brigade order says otherwise. Note that "case" or "case shot" is the same thing as canister, while "spherical case" is the British name for shrapnel.
+
+| Ammunition | Usable range | A against troops in the open | A against troops in villages or woods | A against a battery | Special effect |
+| --- | --- | --- | --- | --- | --- |
+| Common shell, percussion fuze | full range | 0.8 | 1.0 | 1.2 | Best for counter-battery and buildings. Soft or wet ground halves A (shells bury). |
+| Common shell, time fuze | full range | 1.0 | 0.8 | 1.0 | French La Hitte only bursts inside its fuze zones (1,400–1,600 m and 2,750–2,950 m for the 4-pdr); elsewhere A = 0.3 |
+| Shrapnel | 500 m to 1,500–2,000 m | 1.3 | 0.6 | 0.8 | Strongest against men in the open; needs a correct fuze setting, so green batteries get A −0.3 |
+| Round shot (smoothbore) | to 1,800 m | 0.6 | 0.5 | 1.0 | Bounces: double effect on targets deeper than 50 m (columns, masses) |
+| Canister | up to canister range | 3.0 | 1.0 | 1.5 | Point-blank defence; the main way guns stop a charge |
+| Incendiary | to 1,500 m | 0.3 | 0.5 | 0.3 | Sets villages on fire (fire spreads, defenders must leave) |
+| Rockets | to 1,500 m | 0.3 | 0.3 | 0.2 | Morale test for green troops and horses even when casualties are low |
+| Mitrailleuse plates | to 1,800 m | 2.0 vs targets deeper than 30 m, else 0.7 | 0.4 | 0.3 | Very narrow beaten zone (3.75 m wide at 500 m) |
+
+Range factor R for artillery: 1.2 from canister range out to 1,000 m, 1.0 to Effective range, 0.3 to Max range.
+
+### Counter-battery, deployment and massing
+
+- Fire against a battery is split: half the result is crew lost, and every 10 points knocks out one gun (a gun with too few crew also stops). A battery that loses a third of its guns tests morale.
+- Unlimbering takes 2 minutes, limbering 1 minute; a battery limbered or moving is a column target (density 2.0).
+- A battery cannot fire at what it cannot see; topography and the reported versus true view both apply. Observing from heights such as Chlum is a real advantage.
+- Several batteries under one artillery commander get +1 Fire when firing at the same target (grand battery). This rewards the Austrian massed gun line of 1866 and the German artillery mass of 1870.
+- Artillery casualties count 1.5 times toward morale triggers for troops rated Morale 5 or below.
+
+### Data the unit stats workbook should add
+
+- Ammunition carried per gun in the limber and the battery wagons, by type, for each gun.
+- Which fuzes each gun really had in 1866 (the v0.3 note says Prussian rifled guns had percussion fuzes only; check whether Prussian shrapnel was issued at Königgrätz).
+- Shrapnel effective range per gun, and canister range for the smoothbores.
+- Fire fraction and density for each formation (the table above), as two new columns in the Formations tab.
+- Rounds per man carried and in battalion carts, per nation.
+
+## Mêlée and assault
+
+An assault is decided in three steps: fire on the approach, a closing test for each side, and only if both stand, a mêlée on the odds die. Most assaults end at the closing test, as they did historically.
+
+### Infantry assault sequence
+
+1. **Order.** A battalion assaults only under a brigade order to attack that position, or on its own when its brigade commander's Initiative and Aggression allow (orders doc rules).
+2. **Approach.** The battalion moves at assault pace (about 100 m a minute \[GUESS\]) and takes fire every tick, including the defender's Close band at ×1.5 in the last 100 m.
+3. **Attacker closing test** at 100 m: 2d6 morale test with −1 for every 5% of strength lost during this approach, +1 in attack column, +1 if the brigade commander leads it in person and has Leadership 7 or more.
+   - Fail by 1 or 2: the attack stalls and goes to ground or exchanges fire at 100 m.
+   - Fail by 3 or more: the battalion falls back Disordered and Shaken.
+4. **Defender closing test**: −1 if the attacker has at least twice its mêlée value, −2 if attacked in flank, +2 in a village, wood edge or works, +1 if it has a breech-loader and is Steady.
+   - Fail: the defender falls back before contact. The attacker takes the ground, Disordered.
+5. **Mêlée** if both pass: roll the odds die for the force ratio.
+
+### Mêlée value
+
+```latex
+\text{Mêlée value} = \frac{\text{Strength}}{100} \times \text{Mêlée rating} \times \text{modifiers}
+```
+
+| Situation | Multiplier |
+| --- | --- |
+| Attacking a flank | ×1.5 |
+| Attacking the rear | ×2 |
+| Defender in village, walled farm or field works | ×1.5 (works ×2) |
+| Attacking uphill or across a stream | ×0.8 |
+| Disordered | ×0.5 |
+| Shaken | ×0.75 |
+| Tired / Exhausted | ×0.9 / ×0.7 |
+| Formation mêlée modifier (Small arms fire table) | +10% per point |
+
+### Odds dice
+
+Divide the attacker's value by the defender's, pick the die for that band and roll it. A = attacker, D = defender.
+
+| Odds band | Face 1 | Face 2 | Face 3 | Face 4 | Face 5 | Face 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Below 1:2 | A routs | A routs | A repulsed | A repulsed | A repulsed | Stand-off |
+| 1:2 to 2:3 | A routs | A repulsed | A repulsed | Stand-off | Stand-off | D driven back |
+| 2:3 to 1:1 | A repulsed | A repulsed | Stand-off | Stand-off | D driven back | D driven back |
+| 1:1 to 3:2 | A repulsed | Stand-off | Stand-off | D driven back | D driven back | D routs |
+| 3:2 to 2:1 | Stand-off | D driven back | D driven back | D driven back | D routs | D routs |
+| 2:1 to 3:1 | D driven back | D driven back | D routs | D routs | D routs | D routs |
+| 3:1 or more | D driven back | D routs | D routs | D routs | D routs | D surrenders |
+
+| Result | Attacker loses | Defender loses | Afterwards |
+| --- | --- | --- | --- |
+| A routs | 15% | 3% | Attacker Routed |
+| A repulsed | 10% | 5% | Attacker falls back 200 m, Disordered, Shaken |
+| Stand-off | 5% | 5% | Both Disordered; mêlée continues next tick unless one side breaks off |
+| D driven back | 3% | 10% | Defender falls back 200 m, Disordered; attacker takes the ground, Disordered |
+| D routs | 5% | 15% | Defender Routed; attacker Disordered, may pursue |
+| D surrenders | 3% | 10% killed and wounded, 40% prisoners | Rest of defender Routed; upgraded from D routs whenever the defender is surrounded or its retreat is blocked |
+
+### Staff estimate before an assault
+
+The player never sees the dice in play. Before ordering an assault the player can ask for a staff estimate: the likely result in words ("should carry the village at heavy cost", "likely to be repulsed") and an expected loss range. The estimate is worked out from the real odds, then blurred by the Staff rating of the officer making it: Staff 9 or more is almost always right, Staff 4 or less can be badly wrong. It uses the reported view, so enemy reserves nobody has seen are left out. Comparing estimates with results is how the player learns to predict.
+
+### Cavalry charges
+
+- **Pace.** Cavalry approaches at walk or trot and charges the last 200 m at the gallop in one tick. Only a Formed, Steady, unblown regiment can charge.
+- **Momentum.** A regiment that galloped at least 150 m gets ×1.5. Cavalry receiving a charge at the halt gets ×0.5, so cavalry should always countercharge.
+- **Lances** add +1 Mêlée rating in the first mêlée tick only.
+- **Cavalry against cavalry** uses the odds dice. The winner is Disordered and Blown, so the side with the last formed reserve to throw into the flank usually wins, as in the great cavalry fight around Stresetitz late in Königgrätz (recalled).
+- **Cavalry against infantry.** The infantry gets a reaction volley at Close range (×1.5, and ×1.5 again for breech-loaders). The cavalry then takes a closing test. Steady formed infantry adds +2 to its own closing test (+3 in square); Disordered, flanked or march column infantry takes −3. Formed breech-loader infantry was almost never ridden down in 1866 or 1870, and the rules should show that.
+- **Cavalry against artillery.** A battery that can fire canister at the cavalry does so at ×3. A battery limbered, firing elsewhere or charged in the flank cannot, and on D routs its guns are captured (von Bredow's charge at Mars-la-Tour in 1870 is the model, recalled).
+- **After any charge** the regiment is Blown for 10 minutes: no charging, ×0.5 in mêlée, and it must rally before charging again.
+
+### Pursuit and prisoners
+
+- Formed cavalry within 500 m of a routing unit may pursue: each tick of pursuit takes 10% of the routers as prisoners and 5% as casualties \[GUESS\].
+- Infantry pursues for one tick only, then halts Disordered.
+- Routers who must cross a river, bridge or defile lose an extra 10% a tick as prisoners. This is how most of the 22,000 Austrian prisoners at Königgrätz (recalled figure) should arise, with the Elbe at their backs.
+
+## Morale, disorder, rout and rally
+
+A unit passes a morale test when 2d6 is at or under its Morale rating + 2 + modifiers; Morale 7 passes 83% of the time unmodified, Morale 4 passes 42%. Disorder is tracked separately: a brave battalion can still be a jumble after a wood fight.
+
+### When a unit tests
+
+- It loses 10% or more of its current strength in one combat pulse.
+- Its total losses first pass 25%, then 50%.
+- It is charged, or makes a closing test in an assault.
+- It is attacked in flank or rear, or its retreat route is cut.
+- A friendly unit within 300 m routs.
+- Its brigade commander is killed or wounded.
+
+### Modifiers
+
+| Situation | Modifier |
+| --- | --- |
+| Each 10% of starting strength already lost | −1 |
+| Shaken already | −1 |
+| Disordered | −1 |
+| Flank or rear threatened | −2 |
+| In a village, wood edge or works | +1 |
+| Brigade commander within 400 m with Leadership 7 or more (+2 at 9 or more) | +1 |
+| Friendly formed unit in support within 300 m behind | +1 |
+| Exhausted | −1 |
+| National trait (from the orders doc), e.g. Italian-raised Austrian regiments desertion risk | as rated |
+
+### Results
+
+| Outcome | Effect |
+| --- | --- |
+| Pass | No change |
+| Fail by 1 or 2 | Shaken: fire ×0.75, will not advance or assault until it recovers |
+| Fail by 3 or 4 | Retreating: falls back 300 m in good order but Disordered and Shaken, then halts |
+| Fail by 5 or more, or rolls 12 | Routed |
+
+### Disorder
+
+A unit becomes Disordered after crossing woods, villages, streams or broken ground, after any mêlée, after a charge, after passing through another unit, and after a Retreating result. Disordered units fire ×0.5, fight ×0.5 and cannot charge. A battalion reforms after 3 minutes halted and not in mêlée; a brigade commander with Skill 7 or more cuts that to 2 \[GUESS\].
+
+### Rout and rally
+
+- Routed units move away from the enemy at double pace, ignore orders, cannot fire and lose 2% a tick as stragglers (counted as missing; many return after the battle in campaign mode).
+- A routed unit that has been out of enemy fire for 3 minutes tests to rally each tick at Morale −2, with the brigade commander's bonus. Success leaves it Shaken and Disordered; it recovers to Steady after 10 more quiet minutes.
+- A unit that routs twice in a battle rallies at −4.
+
+### Brigade break
+
+When half the battalions of a brigade are Retreating or Routed, the brigade commander tests using the lower of the commander's Leadership and the brigade's average Morale. Failure means the whole brigade withdraws and the commander treats the current order as impossible, reporting this through the orders system. This is the link between combat and the obedience rules: a broken brigade cannot obey however good its orders were.
+
+### Commanders under fire
+
+- A commander whose unit is under effective fire or in mêlée risks being hit: 1% per combat pulse, 3% when leading an assault or a rally in person \[GUESS\].
+- Leading in person gives the Leadership bonus to closing and rally tests, so a bold brigadier trades personal risk for steadier troops.
+- When hit, roll a die: 1 to 3 lightly wounded (stays, Energy −1), 4 or 5 badly wounded (leaves the field), 6 killed.
+- A commander lost triggers morale tests in his units. The senior subordinate takes over with his own ratings from the order of battle (default 5 where unknown), and orders in progress pass to him after a courier delay.
+- Combat loss is the only way command changes mid-battle, since commanders cannot be relieved.
+
+## Hooks for later: logistics, fortifications and weather
+
+These are not in v1, but the combat rules already carry the fields they will need, so adding them later means filling in values rather than rewriting rules.
+
+### Logistics (campaign mode)
+
+| Hook in v1 | What campaign mode adds |
+| --- | --- |
+| Ammunition state per unit and rounds per gun by type | Ammunition columns, resupply time by distance from the trains, consumption between battles |
+| Fatigue state | March distances, forced marches (the Second Army's march to Königgrätz), rest, food and water |
+| Losses split into killed and wounded, missing, prisoners | Wounded returning, stragglers rejoining, prisoner exchange, replacements from depots |
+| Horses implied by cavalry and battery strength | Remounts and horse losses limiting cavalry and artillery mobility |
+| Unit strength at start of battle | Railways and mobilisation deciding who arrives, and in what state |
+
+### Fortifications
+
+- **Field works (in the first Königgrätz scenario).** Gun emplacements and shelter trenches are a cover type: C 0.3 against small arms, works ×2 in mêlée, and batteries behind epaulements take half the gun losses in counter-battery fire. The Austrian gun line around Chlum and Lipa used such works (recalled; locations and extent to check before the scenario is built). Pre-built works are placed in the scenario; digging new ones takes a battalion about an hour \[GUESS\].
+- **Permanent fortresses (later, 1870 sieges such as Metz, Strasbourg, Paris; Königgrätz fortress itself in 1866).** Need their own rules: wall and bastion strength points, siege guns, approaches, garrison supply and starvation. Hooks now: a terrain feature type "fortification" with a strength value, and siege artillery as a gun type in the workbook.
+
+### Weather and ground
+
+| Weather or ground | Effect hook |
+| --- | --- |
+| Rain, mist, heavy powder smoke | Visibility range cut (spotting and line of sight); small arms and artillery S ×0.75 |
+| Mud and wet ground | Movement slowed, more Fatigue, percussion shells bury (A halved), cavalry gallop distance shortened |
+| Heavy rain | Paper cartridges and percussion caps misfire more: fire die face ×0.25 also counts as a misfire for muzzle-loaders |
+| Snow, frost (winter 1870 to 1871) | Movement, Fatigue, straggling |
+| Wind direction | Smoke drifts across the line of fire |
+
+The Königgrätz morning was wet and misty (recalled), so the first scenario should start with the visibility and mud values switched on.
+
+## Decisions by Chris (8 Dec 2026)
+
+| Question | Decision |
+| --- | --- |
+| Odds before an assault | Staff estimate only, dice hidden in play |
+| Commanders hit in combat | Yes |
+| Leadership attribute | Added as the eighth commander attribute (morale, rally, leading in person) |
+| Combat timing | Resolve in pulses of 2 to 5 minutes |
+| Artillery ammunition | Battery commander chooses unless ordered |
+| Field works at Chlum and Lipa | Included in the first Königgrätz scenario |
+
+## Sources and checks still to do
+
+- Weapon and gun figures: unit stats workbook v0.3 (Small arms, Artillery, Formations and Game ratings tabs) and its source list.
+- Reisswitz dice faces and casualty tables: from memory, to check against the English translation of the 1824 rules.
+- Calibration of all formulas against Königgrätz unit losses: not yet done. Every multiplier marked \[GUESS\] or left unmarked in the tables is a starting value for playtesting.

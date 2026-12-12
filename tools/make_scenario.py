@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Builds the unit list in data/koniggratz.json from the unit stats workbook.
+
+Usage:  python3 tools/make_scenario.py path/to/unit-stats-1866-1870-vX.xlsx
+
+One counter per row of the "Koniggratz OOB" sheet. Positions are NOT historical
+survey: each corps or division gets an approximate anchor for about 08:00 on
+3 July 1866 (ANCHORS below, km east / km north on the game map, compass bearing)
+and its units are laid out around it in a standard pattern. Footprints follow the
+workbook's "Formations" and "Spacing" sheets (guesses there too).
+"""
+import json, math, os, re, sys
+import openpyxl
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+PATH = os.path.join(ROOT, "data", "koniggratz.json")
+
+# (army, corps, division) prefix -> (east km, north km, facing bearing). First match wins.
+ANCHORS = [
+    (("First Army", "II Corps", "3rd Division"), (12.4, 10.0, 90)),
+    (("First Army", "II Corps", "4th Division"), (12.5, 11.4, 95)),
+    (("First Army", "II Corps"), (10.9, 10.6, 90)),
+    (("First Army", "III Corps", "5th Division"), (10.6, 13.9, 110)),
+    (("First Army", "III Corps", "6th Division"), (10.3, 12.4, 100)),
+    (("First Army", "IV Corps", "7th Division"), (14.4, 15.1, 150)),
+    (("First Army", "IV Corps", "8th Division"), (12.4, 12.9, 105)),
+    (("First Army", "Army troops"), (11.4, 13.2, 105)),
+    (("First Army", "Cavalry Corps"), (8.6, 11.6, 95)),
+    (("Elbe Army", "", "15th Division"), (10.4, 6.6, 75)),
+    (("Elbe Army", "", "14th Division"), (8.6, 7.0, 80)),
+    (("Elbe Army", "", "16th Division"), (6.8, 6.6, 85)),
+    (("Elbe Army", "Army troops"), (5.2, 6.9, 85)),
+    (("Second Army", "Guard Corps", "1st Guard Division"), (18.4, 20.4, 190)),
+    (("Second Army", "Guard Corps", "2nd Guard Division"), (19.2, 22.2, 190)),
+    (("Second Army", "Guard Corps"), (20.4, 23.0, 190)),
+    (("Second Army", "VI Corps", "11th Division"), (20.9, 19.9, 195)),
+    (("Second Army", "VI Corps", "12th Division"), (22.3, 19.0, 205)),
+    (("Second Army", "VI Corps"), (22.6, 21.2, 200)),
+    (("Second Army", "I Corps", "1st Division"), (14.6, 22.0, 165)),
+    (("Second Army", "I Corps", "2nd Division"), (16.2, 22.9, 170)),
+    (("Second Army", "I Corps"), (15.0, 23.4, 170)),
+    (("Second Army", "V Corps", "9th Division"), (24.2, 22.4, 200)),
+    (("Second Army", "V Corps", "10th Division"), (25.6, 21.6, 200)),
+    (("Second Army", "V Corps"), (25.4, 23.2, 200)),
+    (("Second Army", "Army troops"), (17.6, 23.4, 180)),
+    (("North Army", "III Corps"), (15.9, 11.8, 285)),
+    (("North Army", "X Corps"), (15.3, 10.3, 275)),
+    (("North Army", "IV Corps"), (16.3, 13.8, 320)),
+    (("North Army", "II Corps"), (17.9, 14.4, 345)),
+    (("North Army", "Saxon Corps", "1st Division"), (14.5, 8.2, 265)),
+    (("North Army", "Saxon Corps", "2nd Division"), (14.7, 7.0, 260)),
+    (("North Army", "Saxon Corps"), (15.9, 7.6, 265)),
+    (("North Army", "VIII Corps"), (16.2, 6.4, 260)),
+    (("North Army", "I Corps"), (18.2, 9.4, 290)),
+    (("North Army", "VI Corps"), (19.2, 11.4, 290)),
+    (("North Army", "1st Light Cavalry Division"), (15.6, 5.0, 250)),
+    (("North Army", "2nd Light Cavalry Division"), (20.0, 13.4, 10)),
+    (("North Army", "1st Reserve Cavalry Division"), (17.6, 8.2, 280)),
+    (("North Army", "2nd Reserve Cavalry Division"), (18.8, 7.6, 280)),
+    (("North Army", "3rd Reserve Cavalry Division"), (17.2, 7.2, 270)),
+    (("North Army", "Army Artillery Reserve"), (17.9, 10.7, 280)),
+]
+
+# Headquarters counters: (name, commander, path, east km, north km, bearing, player seat or "")
+ARMY_HQS = [
+    ("Royal Headquarters", "Moltke (for King Wilhelm I)", ["Royal Headquarters", "", ""], 11.3, 13.7, 105, "prussia"),
+    ("HQ First Army", "Prince Friedrich Karl", ["First Army", "Army headquarters", ""], 11.7, 12.9, 105, ""),
+    ("HQ Elbe Army", "Herwarth von Bittenfeld", ["Elbe Army", "Army headquarters", ""], 7.7, 6.3, 80, ""),
+    ("HQ Second Army", "Crown Prince Friedrich Wilhelm", ["Second Army", "Army headquarters", ""], 19.6, 23.2, 185, ""),
+    ("HQ North Army", "Benedek", ["North Army", "Army headquarters", ""], 17.2, 11.3, 285, "austria"),
+]
+
+# Commander ratings from the rules design doc (v0.1). Numbers are that doc's judgement, not sourced facts.
+# key: (name, Skill, Initiative, Aggression, Caution, Loyalty, Energy, Staff, traits)
+RATED = {
+    "Royal Headquarters": ("Moltke", 9, 8, 7, 5, 9, 7, 10, ["Directive style"]),
+    "First Army": ("Prince Friedrich Karl", 7, 8, 7, 5, 6, 7, 7, ["Royal blood"]),
+    "Second Army": ("Crown Prince Friedrich Wilhelm", 7, 7, 6, 5, 7, 7, 9, ["Royal blood"]),
+    "Elbe Army": ("Herwarth von Bittenfeld", 5, 3, 4, 8, 8, 3, 5, ["By the book"]),
+    "First Army|IV Corps (no corps HQ)|7th Division": ("Fransecky", 8, 8, 8, 4, 8, 9, 7, ["Lion", "Beloved by the troops"]),
+    "Second Army|Guard Corps (Prince August of Württemberg)|1st Guard Division": ("Hiller von Gärtringen", 7, 9, 8, 3, 7, 8, 6, ["Marches to the guns"]),
+    "Second Army|I Corps (Bonin)": ("Bonin", 4, 2, 3, 8, 8, 3, 5, ["By the book"]),
+    "Second Army|V Corps (Steinmetz)": ("Steinmetz", 7, 9, 10, 2, 5, 9, 6, ["Lion"]),
+    "Second Army|VI Corps (Mutius)": ("Mutius", 6, 6, 6, 5, 8, 6, 6, []),
+    "North Army": ("Benedek", 5, 4, 5, 8, 9, 5, 4, ["Beloved by the troops", "Shaken"]),
+    "North Army|IV Corps": ("Festetics", 5, 7, 6, 4, 5, 6, 5, ["Substitutes own judgement"]),
+    "North Army|II Corps": ("Thun und Hohenstein", 4, 5, 6, 4, 6, 5, 4, ["Follows a neighbour"]),
+    "North Army|X Corps": ("Gablenz", 8, 7, 7, 5, 8, 8, 6, []),
+    "North Army|VI Corps": ("Ramming", 7, 6, 7, 5, 8, 7, 6, []),
+    "North Army|III Corps": ("Archduke Ernst", 4, 3, 4, 7, 8, 4, 4, ["Royal blood", "By the book"]),
+    "North Army|I Corps": ("Gondrecourt", 5, 5, 6, 5, 7, 6, 4, []),
+    "North Army|Saxon Corps (Crown Prince Albert)": ("Crown Prince Albert of Saxony", 8, 7, 6, 6, 7, 7, 7, ["Royal blood"]),
+}
+# Named but not yet rated: they use their nation's default ratings.
+NAMED = {
+    "First Army|II Corps (Schmidt)": "Schmidt",
+    "First Army|Cavalry Corps (Prince Albert)": "Prince Albrecht",
+    "Second Army|Guard Corps (Prince August of Württemberg)": "Prince August of Württemberg",
+    "North Army|VIII Corps": "Weber",
+    "North Army|1st Light Cavalry Division": "Edelsheim",
+    "North Army|2nd Light Cavalry Division": "Thurn und Taxis",
+    "North Army|1st Reserve Cavalry Division": "Schleswig-Holstein-Glücksburg",
+    "North Army|2nd Reserve Cavalry Division": "Zaitsek",
+    "North Army|3rd Reserve Cavalry Division": "Coudenhove",
+}
+
+# National command doctrine and structure. Values follow the rules design doc's
+# "National traits" table; every number is a guess for tuning.
+NATIONS = {
+    "prussia": {
+        "name": "Prussia",
+        "doctrine": "Directive command (Auftragstaktik): say what and why, leave how to the subordinate.",
+        "structure": "Army > corps > division > brigade. General Staff officer at every corps and division.",
+        "comfort": [3, 4], "staff_mod": 2, "understanding_mod": 1, "delay_mult": 0.8,
+        "weights": {"judgement": 2.0, "exceed": 1.5, "query": -1.0, "substitute": 0.5},
+        "skip_query": 0.3, "levels_to_brigade": {"1": 3, "2": 2, "3": 1, "4": 0},
+        "initiative": "high",
+        "defaults": {"skill": 6, "initiative": 6, "aggression": 6, "caution": 5, "loyalty": 7, "energy": 6, "staff": 6},
+    },
+    "austria": {
+        "name": "Austria",
+        "doctrine": "Detailed orders from above; wait for orders; deviation is punished.",
+        "structure": "Army > corps > brigade (no divisions). Staffs chosen by rank; many languages in one army.",
+        "comfort": [1, 2], "staff_mod": -1, "understanding_mod": -1, "delay_mult": 1.3,
+        "weights": {"judgement": -1.0, "exceed": -0.5, "query": 2.0, "substitute": 0.0},
+        "skip_query": 1.0, "levels_to_brigade": {"1": 2, "2": 1, "3": 1, "4": 0},
+        "initiative": "low",
+        "defaults": {"skill": 5, "initiative": 4, "aggression": 6, "caution": 5, "loyalty": 7, "energy": 5, "staff": 5},
+    },
+    "saxony": {
+        "name": "Saxony",
+        "doctrine": "Close to Austrian practice but steadier; a small, well led national corps.",
+        "structure": "Corps > division > brigade, attached to the Austrian North Army.",
+        "comfort": [2, 3], "staff_mod": 0, "understanding_mod": 0, "delay_mult": 1.0,
+        "weights": {"judgement": 0.5, "exceed": 0.0, "query": 0.5, "substitute": 0.0},
+        "skip_query": 0.6, "levels_to_brigade": {"1": 3, "2": 2, "3": 1, "4": 0},
+        "initiative": "medium",
+        "defaults": {"skill": 6, "initiative": 5, "aggression": 6, "caution": 5, "loyalty": 7, "energy": 6, "staff": 6},
+    },
+}
+# Formation numbers from the combat rules doc (fire fraction, density as a small arms
+# target, density as an artillery target) for each nation's usual battle formation.
+FORMATION = {
+    "prussia": {"name": "line of company columns", "fire": 0.35, "d_small": 0.8, "d_art": 0.8, "breech": True},
+    "austria": {"name": "line of division masses", "fire": 0.2, "d_small": 1.3, "d_art": 1.3, "breech": False},
+    "saxony": {"name": "battalion columns", "fire": 0.25, "d_small": 1.2, "d_art": 1.2, "breech": False},
+}
+# Rows of the workbook's "Game ratings" sheet (1866) used for each nation's troops.
+RATING_ROWS = {
+    "prussia": {"infantry": "Line and fusilier infantry", "guard": "Guard infantry", "cavalry": "Uhlans",
+                "guns": "Rifled battery"},
+    "austria": {"infantry": "Line infantry (German", "cavalry": "Hussars, dragoons, uhlans", "guns": "4-pdr battery"},
+    "saxony": {"infantry": "Line infantry", "cavalry": "Reiter regiments", "guns": "Rifled 6-pdr battery"},
+}
+
+
+def ratings_from(wb):
+    rows = [r for r in wb["Game ratings"].iter_rows(values_only=True) if str(r[0]) == "1866"]
+    out = {}
+    for side, wanted in RATING_ROWS.items():
+        out[side] = {"formation": FORMATION[side]}
+        for slot, label in wanted.items():
+            r = next(r for r in rows if r[1].lower() == side and str(r[2]).startswith(label))
+            out[side][slot] = {"label": r[2], "fire": r[3], "effective_m": r[4], "long_m": r[5],
+                               "melee": r[6], "morale": r[7]}
+    return out
+
+
+ATTRS = ["skill", "initiative", "aggression", "caution", "loyalty", "energy", "staff"]
+
+# Battalion footprints (frontage m, depth m), from the workbook's Formations sheet.
+BATTALION = {"prussia": (250, 200), "austria": (170, 40), "saxony": (200, 100)}
+
+
+def anchor_for(path):
+    for prefix, a in ANCHORS:
+        if all(path[i].startswith(p) for i, p in enumerate(prefix)):
+            return prefix, a
+    raise SystemExit("no anchor for %r" % (path,))
+
+
+def battalion_names(side, comp, n):
+    """Best effort names from the composition text; generic numbers if it does not add up."""
+    comp = comp or ""
+    names = []
+    head = comp.split(";")[0]
+    if head.strip().startswith("IR"):
+        marks = ["I", "II", "F"] if side == "prussia" else ["I", "II", "III"]
+        for reg in re.findall(r"\d+", head):
+            names += ["%s./IR %s" % (m, reg) for m in marks]
+    names += ["FJB %s" % j for j in re.findall(r"FJB (\d+)", comp)]
+    if len(names) != n:
+        names = ["%d. Bataillon" % (i + 1) for i in range(n)]
+    return names
+
+
+def footprint(kind, typ, bns, sqs, guns):
+    if typ == "Infantry brigade":
+        return (700, 450) if bns >= 5 else (450, 400)
+    # True footprints from the workbook's Spacing tab (v0.4); the counter draws
+    # anything shallower than 25 m at 25 m, but combat uses these values.
+    if kind == "cavalry":
+        return (max(300, min(900, sqs * 82)), 10)       # 70 m squadron line + 12 m interval, 2 ranks
+    return (max(200, min(1200, guns * 15)), 25)         # guns 15 m apart, limbers and teams behind
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    wb = openpyxl.load_workbook(sys.argv[1], data_only=True)
+    ws = wb["Koniggratz OOB"]
+    rows = list(ws.iter_rows(values_only=True))
+    head = [str(h) for h in rows[0]]
+    groups = {}
+    for r in rows[1:]:
+        if not r[0]:
+            continue
+        d = dict(zip(head, r))
+        side = d["Side"].lower()
+        path = [d["Army"] or "", d["Corps"] or "", d["Division"] or ""]
+        if side == "austria" and path[1].startswith("II Corps"):
+            path[1] = "II Corps"        # workbook v0.3 labels it "(Schmidt)", who led the Prussian II Corps
+        typ = d["Type"]
+        bns, sqs, guns = int(d["Battalions"] or 0), int(d["Squadrons"] or 0), int(d["Guns"] or 0)
+        if typ == "Infantry brigade":
+            kind, echelon = "infantry", "X"
+        elif "avalry" in typ and typ != "Divisional troops":
+            kind, echelon = "cavalry", "X" if "brigade" in typ else "III"
+        else:
+            kind, echelon = "artillery", ""
+        f, dp = footprint(kind, typ, bns, sqs, guns)
+        unit = {
+            "side": side, "kind": kind, "echelon": echelon, "name": d["Unit"], "type": typ,
+            "commander": d["Commander"] or "", "composition": d["Composition"] or "",
+            "men": int(d.get("Estimated strength 3 July") or d["Nominal strength"] or 0), "battalion_count": bns, "squadrons": sqs, "guns": guns,
+            "path": path, "frontage_m": f, "depth_m": dp,
+            "battalions": battalion_names(side, d["Composition"], bns) if typ == "Infantry brigade" else [],
+            "battalion_footprint_m": list(BATTALION[side]),
+        }
+        prefix, a = anchor_for(path)
+        groups.setdefault(prefix, (a, []))[1].append(unit)
+
+    units = []
+    for prefix, ((ax, ay, bearing), members) in groups.items():
+        b = math.radians(bearing)
+        fwd, right = (math.sin(b), math.cos(b)), (math.cos(b), -math.sin(b))
+        def put(u, across_km, back_km):
+            u["at"] = [round(ax + right[0] * across_km - fwd[0] * back_km, 3),
+                       round(ay + right[1] * across_km - fwd[1] * back_km, 3)]
+            u["bearing"] = bearing
+            units.append(u)
+        inf = [u for u in members if u["kind"] == "infantry"]
+        rest = [u for u in members if u["kind"] != "infantry"]
+        row = 0.0
+        for i in range(0, len(inf), 2):                 # infantry two brigades to a line
+            pair = inf[i:i + 2]
+            for j, u in enumerate(pair):
+                put(u, (j - (len(pair) - 1) / 2) * 0.95, row)
+            row += 0.75
+        for i in range(0, len(rest), 3):                # guns and horse behind
+            line = rest[i:i + 3]
+            x = -sum(u["frontage_m"] / 1000 + 0.15 for u in line) / 2
+            for u in line:
+                w = u["frontage_m"] / 1000 + 0.15
+                put(u, x + w / 2, row)
+                x += w
+            row += 0.4
+
+    commanders = {}
+    for key, (name, *nums, traits) in RATED.items():
+        commanders[key] = dict(zip(ATTRS, nums), name=name, traits=traits, rated=True)
+    for key, name in NAMED.items():
+        commanders[key] = {"name": name, "traits": [], "rated": False}
+    for u in units:                                     # division commanders ride with the divisional troops
+        if u["type"] == "Divisional troops" and u["commander"]:
+            commanders.setdefault("|".join(u["path"]), {"name": u["commander"], "traits": [], "rated": False})
+
+    def hq(name, commander, path, x, y, bearing, seat, echelon, side):
+        return {"side": side, "kind": "hq", "echelon": echelon, "name": name, "type": "Headquarters",
+                "commander": commander, "composition": "", "men": 100, "battalion_count": 0, "squadrons": 0,
+                "guns": 0, "path": path, "frontage_m": 220, "depth_m": 140, "battalions": [],
+                "battalion_footprint_m": [0, 0], "at": [x, y], "bearing": bearing, "seat": seat,
+                "hq_of": "|".join(p for p in path if p and p != "Army headquarters")}
+
+    hqs = [hq(n, c, p, x, y, b, seat, "XXXX", "prussia" if p[0] != "North Army" else "austria")
+           for n, c, p, x, y, b, seat in ARMY_HQS]
+    corps = {}
+    for u in units:
+        army, cps = u["path"][0], u["path"][1]
+        if cps and "no corps HQ" not in cps and cps not in ("Army troops", "Army Artillery Reserve"):
+            corps.setdefault((army, cps), []).append(u)
+    for (army, cps), members in corps.items():
+        key = army + "|" + cps
+        b = math.radians(members[0]["bearing"])
+        cx = sum(u["at"][0] for u in members) / len(members) - math.sin(b) * 0.9
+        cy = sum(u["at"][1] for u in members) / len(members) - math.cos(b) * 0.9
+        who = commanders.get(key, {}).get("name", "")
+        hqs.append(hq("HQ " + cps.split(" (")[0], who, [army, cps, ""], round(cx, 3), round(cy, 3),
+                      members[0]["bearing"], "", "XXX", members[0]["side"]))
+    units = hqs + units
+
+    S = json.load(open(PATH, encoding="utf-8"))
+    S["commanders"] = commanders
+    S["nations"] = NATIONS
+    S["ratings"] = ratings_from(wb)
+    S["seed"] = 1866
+    S["works"] = [                                      # Austrian gun emplacements and shelter trenches
+        {"name": "Chlum works", "at": [17.0, 11.5], "radius_km": 0.6, "sides": ["austria", "saxony"]},
+        {"name": "Lipa works", "at": [15.8, 11.8], "radius_km": 0.6, "sides": ["austria", "saxony"]},
+    ]
+    W, H = S["map"]["width_km"], S["map"]["height_km"]
+    for u in units:
+        assert 0.2 < u["at"][0] < W - 0.2 and 0.2 < u["at"][1] < H - 0.2, (u["name"], u["path"], u["at"])
+    S["units"] = units
+    json.dump(S, open(PATH, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    by = {}
+    for u in units:
+        by[u["side"]] = by.get(u["side"], 0) + 1
+    print(len(units), "units", by)
+
+
+main()
