@@ -184,6 +184,13 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
 - The 133 counters are the rows of the workbook's brigade-level order of battle
   (v0.2). Each corps or division has an approximate anchor for about 08:00 on 3 July
   and its units are laid out around it in a standard pattern, not in their true positions.
+  Exception: the brigades of Austrian II, III and IV Corps are placed one by one where
+  they stood (IV Corps on the Chlum to Nedelist ridge with Brandenstein forward at
+  Maslowed, II Corps from Maslowed to Horenowes with Henriquez at Trotina, III Corps
+  around Lipa and Chlum), and the Saxons stand at Problus and Nieder Prim with X Corps
+  at Langenhof and the reserves behind Chlum (Wagner, The Campaign of Königgrätz, and
+  battlefieldanomalies.com; read off a small map, so good to a few hundred metres).
+  The Prussian side is still on corps anchors.
 - Footprints: infantry is sized from each brigade's real strength and the spacing
   research (0.65 m a file). A Prussian or Saxon battalion in line of company columns
   is men / 3 x 0.65 m wide (about 200 m at 935 men) and 126 m deep (skirmishers,
