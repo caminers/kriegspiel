@@ -124,6 +124,8 @@ func receive(order: Dictionary) -> Dictionary:
 		bonus += 2
 	if level == 1:
 		bonus -= 1                                   # long lists of steps are easier to garble
+	# Every clause is one more thing to lose: short orders are misread less.
+	bonus -= maxi(0, int(order.get("clauses", 1)) - 2) / 2
 	var roll := dice2()
 	var understood := roll + bonus >= UNDERSTAND_TARGET
 	why.append("Understanding 2d6=%d %+d against %d: %s." % [
