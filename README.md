@@ -119,6 +119,14 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
 - **Line of sight.** Hills, woods and villages hide troops, so guns cannot fire at what they
   cannot see and a reverse slope is real shelter. Troops within 250 m of a wood or village edge
   see out of it. A scenario can set `visibility_m` for mist (5 km if it does not).
+- **Mist and surprise.** A scenario can carry a `weather` table of times and sighting
+  distances. Königgrätz has rain and mist: 1,500 m from 08:00, 2,500 m from 10:00, 2,000 m
+  from 13:00 with the powder smoke (guesses). A unit watches its front: it notices an enemy
+  outside its 120 degree front arc only inside 500 m, and only turns to face what it has
+  noticed. An attack that arrives less than two pulses (6 minutes) after the defender first
+  noticed the attacker is a surprise: the defender counts as taken in flank at least and
+  gets nothing from works, walls, trees or its breech-loaders in the closing test. The map
+  does not show the weather yet.
 - **Ammunition.** Infantry carry 80 (Prussia) or 60 rounds a man with 40 more in the carts; guns
   120 rounds each with 60 in the wagons. Firing spends them, slowly at long range. Below a
   quarter fire is halved, at nothing it stops. A unit halted and left alone refills.
