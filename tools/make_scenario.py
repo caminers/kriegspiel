@@ -6,7 +6,8 @@ Usage:  python3 tools/make_scenario.py path/to/unit-stats-1866-1870-vX.xlsx
 One counter per row of the "Koniggratz OOB" sheet. Positions are NOT historical
 survey: each corps or division gets an approximate anchor for about 08:00 on
 3 July 1866 (ANCHORS below, km east / km north on the game map, compass bearing)
-and its units are laid out around it in a standard pattern. Footprints follow the
+and its units are laid out around it in a standard pattern. The Austrian centre
+and right are then placed brigade by brigade from the sources (PLACED below). Footprints follow the
 workbook's "Formations" and "Spacing" sheets (guesses there too).
 """
 import json, math, os, re, sys
@@ -43,23 +44,54 @@ ANCHORS = [
     (("Second Army", "V Corps", "10th Division"), (25.6, 21.6, 200)),
     (("Second Army", "V Corps"), (25.4, 23.2, 200)),
     (("Second Army", "Army troops"), (17.6, 23.4, 180)),
-    (("North Army", "III Corps"), (15.9, 11.8, 285)),
-    (("North Army", "X Corps"), (15.3, 10.3, 275)),
+    (("North Army", "III Corps"), (16.2, 11.7, 285)),
+    (("North Army", "X Corps"), (15.5, 10.5, 275)),
     (("North Army", "IV Corps"), (16.3, 13.8, 320)),
     (("North Army", "II Corps"), (17.9, 14.4, 345)),
-    (("North Army", "Saxon Corps", "1st Division"), (14.5, 8.2, 265)),
-    (("North Army", "Saxon Corps", "2nd Division"), (14.7, 7.0, 260)),
-    (("North Army", "Saxon Corps"), (15.9, 7.6, 265)),
+    (("North Army", "Saxon Corps", "1st Division"), (14.6, 7.9, 265)),
+    (("North Army", "Saxon Corps", "2nd Division"), (14.3, 7.0, 260)),
+    (("North Army", "Saxon Corps"), (15.7, 7.5, 265)),
     (("North Army", "VIII Corps"), (16.2, 6.4, 260)),
     (("North Army", "I Corps"), (18.2, 9.4, 290)),
-    (("North Army", "VI Corps"), (19.2, 11.4, 290)),
-    (("North Army", "1st Light Cavalry Division"), (15.6, 5.0, 250)),
+    (("North Army", "VI Corps"), (18.6, 10.5, 290)),
+    (("North Army", "1st Light Cavalry Division"), (15.4, 5.6, 250)),
     (("North Army", "2nd Light Cavalry Division"), (20.0, 13.4, 10)),
-    (("North Army", "1st Reserve Cavalry Division"), (17.6, 8.2, 280)),
-    (("North Army", "2nd Reserve Cavalry Division"), (18.8, 7.6, 280)),
-    (("North Army", "3rd Reserve Cavalry Division"), (17.2, 7.2, 270)),
-    (("North Army", "Army Artillery Reserve"), (17.9, 10.7, 280)),
+    (("North Army", "1st Reserve Cavalry Division"), (19.4, 11.2, 280)),
+    (("North Army", "2nd Reserve Cavalry Division"), (17.2, 8.5, 280)),
+    (("North Army", "3rd Reserve Cavalry Division"), (19.8, 10.3, 280)),
+    (("North Army", "Army Artillery Reserve"), (19.4, 9.6, 280)),
 ]
+
+# Units placed one by one, over the pattern above: (corps, start of the unit's name) -> (east km,
+# north km, bearing). The Austrian centre and right as they stood at about 08:00 on 3 July, from
+# Wagner, The Campaign of Königgrätz (Benedek's order of 2 July and the positions actually taken:
+# III Corps on the heights of Lipa and Chlum, IV Corps on the line Cistowes-Maslowed-Horenowes,
+# II Corps on its right, I Corps at Rosnitz, VI Corps at Wsestar, the reserve cavalry at Sweti
+# and Briza, the reserve artillery at Wsestar and Sweti, the Saxons between Problus and Prim) and
+# battlefieldanomalies.com (Appiano in Chlum; Brandenstein south-east of Maslowed; Württemberg
+# between Maslowed and Horenowes; Thom in Horenowes; Henriquez on the lower Trotina; Poeckh and
+# Archduke Joseph not up until 09:30). Which III Corps brigade stood where around Lipa, and the
+# exact spots within each village, are still guesses.
+PLACED = {
+    ("III Corps", "Brigade Appiano"): (17.0, 11.45, 285),
+    ("III Corps", "Brigade Benedek"): (15.8, 11.85, 285),
+    ("III Corps", "Brigade Kirchsberg"): (15.9, 11.2, 280),
+    ("III Corps", "Brigade Prohaska"): (16.35, 12.3, 300),
+    ("III Corps", "Corps artillery"): (16.6, 11.7, 285),
+    ("III Corps", "Corps cavalry"): (17.3, 11.0, 285),
+    ("IV Corps", "Brigade Brandenstein"): (16.6, 13.75, 300),
+    ("IV Corps", "Brigade Fleischhacker"): (16.3, 13.1, 290),
+    ("IV Corps", "Brigade Poeckh"): (17.5, 12.7, 300),
+    ("IV Corps", "Brigade Archduke Joseph"): (17.9, 12.2, 300),
+    ("IV Corps", "Corps artillery"): (17.0, 13.4, 300),
+    ("IV Corps", "Corps cavalry"): (17.3, 12.9, 300),
+    ("II Corps", "Brigade Württemberg"): (16.9, 14.7, 330),
+    ("II Corps", "Brigade Thom"): (17.2, 15.3, 350),
+    ("II Corps", "Brigade Saffran"): (17.3, 14.2, 320),
+    ("II Corps", "Brigade Henriquez"): (19.5, 14.5, 350),
+    ("II Corps", "Corps artillery"): (17.7, 14.8, 340),
+    ("II Corps", "Corps cavalry"): (18.2, 14.2, 340),
+}
 
 # Headquarters counters: (name, commander, path, east km, north km, bearing, player seat or "")
 ARMY_HQS = [
@@ -477,6 +509,17 @@ def main():
                 put(u, x + w / 2, row)
                 x += w
             row += 0.4
+
+    placed = set()
+    for u in units:
+        if u["side"] == "prussia":
+            continue
+        for (corps, name), (x, y, bearing) in PLACED.items():
+            if u["path"][1].startswith(corps) and u["name"].startswith(name):
+                u["at"], u["bearing"] = [x, y], bearing
+                placed.add((corps, name))
+    if len(placed) != len(PLACED):
+        raise SystemExit("PLACED entries that match no unit: %r" % sorted(set(PLACED) - placed))
 
     commanders = {}
     for key, (name, *nums, traits) in RATED.items():
