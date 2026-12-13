@@ -1681,8 +1681,8 @@
     "II Corps (Schmidt)",
     "3rd Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 649,
+   "depth_m": 316,
    "battalions": [
     "I./IR 2",
     "II./IR 2",
@@ -1692,8 +1692,34 @@
     "F./IR 42"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    203,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -223,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     223,
+     95
+    ],
+    [
+     -223,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     223,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -1776,8 +1802,8 @@
     "II Corps (Schmidt)",
     "3rd Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 649,
+   "depth_m": 316,
    "battalions": [
     "I./IR 14",
     "II./IR 14",
@@ -1787,8 +1813,34 @@
     "F./IR 54"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    203,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -223,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     223,
+     95
+    ],
+    [
+     -223,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     223,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -1874,10 +1926,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -1910,8 +1958,8 @@
     "II Corps (Schmidt)",
     "4th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 9",
     "II./IR 9",
@@ -1921,8 +1969,34 @@
     "F./IR 49"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -2005,8 +2079,8 @@
     "II Corps (Schmidt)",
     "4th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 21",
     "II./IR 21",
@@ -2016,8 +2090,34 @@
     "F./IR 61"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -2103,10 +2203,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -2142,10 +2238,6 @@
    "frontage_m": 656,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "rating": {
     "label": "Cuirassiers and Uhlans",
     "effective_m": 0,
@@ -2190,10 +2282,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -2226,8 +2314,8 @@
     "III Corps (no corps HQ)",
     "5th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 649,
+   "depth_m": 316,
    "battalions": [
     "I./IR 8",
     "II./IR 8",
@@ -2237,8 +2325,34 @@
     "F./IR 48"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    203,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -223,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     223,
+     95
+    ],
+    [
+     -223,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     223,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -2321,8 +2435,8 @@
     "III Corps (no corps HQ)",
     "5th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 649,
+   "depth_m": 316,
    "battalions": [
     "I./IR 12",
     "II./IR 12",
@@ -2332,8 +2446,34 @@
     "F./IR 18"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    203,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -223,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     223,
+     95
+    ],
+    [
+     -223,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     223,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -2419,10 +2559,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -2455,8 +2591,8 @@
     "III Corps (no corps HQ)",
     "6th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 35",
     "II./IR 35",
@@ -2466,8 +2602,34 @@
     "F./IR 60"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -2550,8 +2712,8 @@
     "III Corps (no corps HQ)",
     "6th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 24",
     "II./IR 24",
@@ -2561,8 +2723,34 @@
     "F./IR 64"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -2648,10 +2836,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -2684,8 +2868,8 @@
     "IV Corps (no corps HQ)",
     "7th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 26",
     "II./IR 26",
@@ -2695,8 +2879,34 @@
     "F./IR 66"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -2779,8 +2989,8 @@
     "IV Corps (no corps HQ)",
     "7th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 27",
     "II./IR 27",
@@ -2790,8 +3000,34 @@
     "F./IR 67"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -2877,10 +3113,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -2913,8 +3145,8 @@
     "IV Corps (no corps HQ)",
     "8th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 31",
     "II./IR 31",
@@ -2924,8 +3156,34 @@
     "F./IR 71"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -3008,16 +3266,30 @@
     "IV Corps (no corps HQ)",
     "8th Division"
    ],
-   "frontage_m": 450,
-   "depth_m": 400,
+   "frontage_m": 454,
+   "depth_m": 316,
    "battalions": [
     "I./IR 72",
     "II./IR 72",
     "F./IR 72"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -118,
+     95
+    ],
+    [
+     118,
+     95
+    ],
+    [
+     0,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -3079,10 +3351,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -3118,10 +3386,6 @@
    "frontage_m": 1440,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -3157,10 +3421,6 @@
    "frontage_m": 656,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "rating": {
     "label": "Cuirassiers",
     "effective_m": 0,
@@ -3196,10 +3456,6 @@
    "frontage_m": 984,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "rating": {
     "label": "Dragoons and Uhlans",
     "effective_m": 0,
@@ -3244,10 +3500,6 @@
    "frontage_m": 984,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "rating": {
     "label": "Dragoons and Hussars and Uhlans",
     "effective_m": 150,
@@ -3283,10 +3535,6 @@
    "frontage_m": 656,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "rating": {
     "label": "Dragoons and Hussars",
     "effective_m": 150,
@@ -3328,8 +3576,8 @@
     "",
     "14th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 16",
     "II./IR 16",
@@ -3339,8 +3587,34 @@
     "F./IR 56"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -3423,8 +3697,8 @@
     "",
     "14th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 17",
     "II./IR 17",
@@ -3434,8 +3708,34 @@
     "F./IR 57"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -3521,10 +3821,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -3557,8 +3853,8 @@
     "",
     "15th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 25",
     "II./IR 25",
@@ -3568,8 +3864,34 @@
     "F./IR 65"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -3652,8 +3974,8 @@
     "",
     "15th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 28",
     "II./IR 28",
@@ -3663,8 +3985,34 @@
     "F./IR 68"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -3750,10 +4098,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -3786,8 +4130,8 @@
     "",
     "16th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 29",
     "II./IR 29",
@@ -3797,8 +4141,34 @@
     "F./IR 69"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -3881,8 +4251,8 @@
     "",
     "16th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -3892,8 +4262,34 @@
     "6. Bataillon"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -3979,10 +4375,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -4018,10 +4410,6 @@
    "frontage_m": 656,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "rating": {
     "label": "Hussars and Uhlans",
     "effective_m": 0,
@@ -4057,10 +4445,6 @@
    "frontage_m": 984,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "rating": {
     "label": "Cuirassiers and Hussars and Reiter",
     "effective_m": 150,
@@ -4096,10 +4480,6 @@
    "frontage_m": 1080,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -4132,8 +4512,8 @@
     "Guard Corps (Prince August of Württemberg)",
     "1st Guard Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 667,
+   "depth_m": 316,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -4143,8 +4523,34 @@
     "6. Bataillon"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    209,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -229,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     229,
+     95
+    ],
+    [
+     -229,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     229,
+     -95
+    ]
    ],
    "rating": {
     "label": "Guard infantry",
@@ -4227,8 +4633,8 @@
     "Guard Corps (Prince August of Württemberg)",
     "1st Guard Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 667,
+   "depth_m": 316,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -4238,8 +4644,34 @@
     "6. Bataillon"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    209,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -229,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     229,
+     95
+    ],
+    [
+     -229,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     229,
+     -95
+    ]
    ],
    "rating": {
     "label": "Guard infantry",
@@ -4325,10 +4757,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -4361,8 +4789,8 @@
     "Guard Corps (Prince August of Württemberg)",
     "2nd Guard Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 667,
+   "depth_m": 316,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -4372,8 +4800,34 @@
     "6. Bataillon"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    209,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -229,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     229,
+     95
+    ],
+    [
+     -229,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     229,
+     -95
+    ]
    ],
    "rating": {
     "label": "Guard infantry",
@@ -4456,8 +4910,8 @@
     "Guard Corps (Prince August of Württemberg)",
     "2nd Guard Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 667,
+   "depth_m": 316,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -4467,8 +4921,34 @@
     "6. Bataillon"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    209,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -229,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     229,
+     95
+    ],
+    [
+     -229,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     229,
+     -95
+    ]
    ],
    "rating": {
     "label": "Guard infantry",
@@ -4554,10 +5034,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -4593,10 +5069,6 @@
    "frontage_m": 656,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "rating": {
     "label": "Cuirassiers",
     "effective_m": 0,
@@ -4641,10 +5113,6 @@
    "frontage_m": 450,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -4677,8 +5145,8 @@
     "I Corps (Bonin)",
     "1st Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 655,
+   "depth_m": 316,
    "battalions": [
     "I./IR 1",
     "II./IR 1",
@@ -4688,8 +5156,34 @@
     "F./IR 41"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    205,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -225,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     225,
+     95
+    ],
+    [
+     -225,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     225,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -4772,8 +5266,8 @@
     "I Corps (Bonin)",
     "1st Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 655,
+   "depth_m": 316,
    "battalions": [
     "I./IR 3",
     "II./IR 3",
@@ -4783,8 +5277,34 @@
     "F./IR 43"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    205,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -225,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     225,
+     95
+    ],
+    [
+     -225,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     225,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -4870,10 +5390,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -4906,8 +5422,8 @@
     "I Corps (Bonin)",
     "2nd Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 655,
+   "depth_m": 316,
    "battalions": [
     "I./IR 4",
     "II./IR 4",
@@ -4917,8 +5433,34 @@
     "F./IR 44"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    205,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -225,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     225,
+     95
+    ],
+    [
+     -225,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     225,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -5001,8 +5543,8 @@
     "I Corps (Bonin)",
     "2nd Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 655,
+   "depth_m": 316,
    "battalions": [
     "I./IR 5",
     "II./IR 5",
@@ -5012,8 +5554,34 @@
     "F./IR 45"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    205,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -225,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     225,
+     95
+    ],
+    [
+     -225,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     225,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -5099,10 +5667,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -5138,10 +5702,6 @@
    "frontage_m": 984,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "rating": {
     "label": "Cuirassiers and Uhlans",
     "effective_m": 0,
@@ -5186,10 +5746,6 @@
    "frontage_m": 540,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -5222,8 +5778,8 @@
     "V Corps (Steinmetz)",
     "9th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 613,
+   "depth_m": 316,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -5233,8 +5789,34 @@
     "6. Bataillon"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    191,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -211,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     211,
+     95
+    ],
+    [
+     -211,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     211,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -5317,16 +5899,30 @@
     "V Corps (Steinmetz)",
     "9th Division"
    ],
-   "frontage_m": 450,
-   "depth_m": 400,
+   "frontage_m": 350,
+   "depth_m": 316,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
     "3. Bataillon"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    165,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -92,
+     95
+    ],
+    [
+     92,
+     95
+    ],
+    [
+     0,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -5388,10 +5984,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -5424,8 +6016,8 @@
     "V Corps (Steinmetz)",
     "10th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 613,
+   "depth_m": 316,
    "battalions": [
     "I./IR 6",
     "II./IR 6",
@@ -5435,8 +6027,34 @@
     "F./IR 46"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    191,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -211,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     211,
+     95
+    ],
+    [
+     -211,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     211,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -5519,8 +6137,8 @@
     "V Corps (Steinmetz)",
     "10th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 613,
+   "depth_m": 316,
    "battalions": [
     "I./IR 47",
     "II./IR 47",
@@ -5530,8 +6148,34 @@
     "F./IR 52"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    191,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -211,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     211,
+     95
+    ],
+    [
+     -211,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     211,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -5617,10 +6261,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -5656,10 +6296,6 @@
    "frontage_m": 540,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -5692,8 +6328,8 @@
     "VI Corps (Mutius)",
     "11th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 10",
     "II./IR 10",
@@ -5703,8 +6339,34 @@
     "F./IR 50"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -5787,8 +6449,8 @@
     "VI Corps (Mutius)",
     "11th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 38",
     "II./IR 38",
@@ -5798,8 +6460,34 @@
     "F./IR 51"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -5885,10 +6573,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -5921,8 +6605,8 @@
     "VI Corps (Mutius)",
     "12th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 22",
     "II./IR 22",
@@ -5932,8 +6616,34 @@
     "F./IR 23"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line and fusilier infantry",
@@ -6019,10 +6729,6 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "gun_rating": {
     "label": "Rifled battery",
     "effective_m": 2200,
@@ -6058,10 +6764,6 @@
    "frontage_m": 328,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "rating": {
     "label": "Hussars",
     "effective_m": 150,
@@ -6106,10 +6808,6 @@
    "frontage_m": 656,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "rating": {
     "label": "Cuirassiers",
     "effective_m": 0,
@@ -6145,10 +6843,6 @@
    "frontage_m": 656,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "rating": {
     "label": "Hussars and Uhlans",
     "effective_m": 150,
@@ -6184,10 +6878,6 @@
    "frontage_m": 656,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
    "rating": {
     "label": "Hussars and Uhlans",
     "effective_m": 150,
@@ -6229,8 +6919,8 @@
     "I Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 460,
+   "depth_m": 323,
    "battalions": [
     "I./IR 30",
     "II./IR 30",
@@ -6241,8 +6931,38 @@
     "FJB 18"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    140,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -160,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     160,
+     38
+    ],
+    [
+     -160,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     160,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -6342,8 +7062,8 @@
     "I Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 460,
+   "depth_m": 323,
    "battalions": [
     "I./IR 33",
     "II./IR 33",
@@ -6354,8 +7074,38 @@
     "FJB 32"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    140,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -160,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     160,
+     38
+    ],
+    [
+     -160,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     160,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -6455,8 +7205,8 @@
     "I Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 460,
+   "depth_m": 323,
    "battalions": [
     "I./IR 18",
     "II./IR 18",
@@ -6467,8 +7217,38 @@
     "FJB 29"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    140,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -160,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     160,
+     38
+    ],
+    [
+     -160,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     160,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -6568,8 +7348,8 @@
     "I Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 460,
+   "depth_m": 323,
    "battalions": [
     "I./IR 42",
     "II./IR 42",
@@ -6580,8 +7360,38 @@
     "FJB 26"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    140,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -160,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     160,
+     38
+    ],
+    [
+     -160,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     160,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -6681,8 +7491,8 @@
     "I Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 460,
+   "depth_m": 323,
    "battalions": [
     "I./IR 35",
     "II./IR 35",
@@ -6693,8 +7503,38 @@
     "FJB 22"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    140,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -160,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     160,
+     38
+    ],
+    [
+     -160,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     160,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -6797,10 +7637,6 @@
    "frontage_m": 328,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Hussars",
     "effective_m": 100,
@@ -6836,10 +7672,6 @@
    "frontage_m": 600,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "gun_rating": {
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2200,
@@ -6872,8 +7704,8 @@
     "II Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 547,
+   "depth_m": 323,
    "battalions": [
     "I./IR 40",
     "II./IR 40",
@@ -6884,8 +7716,38 @@
     "FJB 2"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    169,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -189,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     189,
+     38
+    ],
+    [
+     -189,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     189,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -6985,8 +7847,8 @@
     "II Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 547,
+   "depth_m": 323,
    "battalions": [
     "I./IR 14",
     "II./IR 14",
@@ -6997,8 +7859,38 @@
     "FJB 9"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    169,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -189,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     189,
+     38
+    ],
+    [
+     -189,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     189,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -7098,8 +7990,8 @@
     "II Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 547,
+   "depth_m": 323,
    "battalions": [
     "I./IR 64",
     "II./IR 64",
@@ -7110,8 +8002,38 @@
     "FJB 11"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    169,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -189,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     189,
+     38
+    ],
+    [
+     -189,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     189,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -7211,8 +8133,8 @@
     "II Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 547,
+   "depth_m": 323,
    "battalions": [
     "I./IR 47",
     "II./IR 47",
@@ -7223,8 +8145,38 @@
     "FJB 20"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    169,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -189,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     189,
+     38
+    ],
+    [
+     -189,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     189,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -7327,10 +8279,6 @@
    "frontage_m": 328,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Uhlans",
     "effective_m": 100,
@@ -7366,10 +8314,6 @@
    "frontage_m": 600,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "gun_rating": {
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2200,
@@ -7402,8 +8346,8 @@
     "III Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 547,
+   "depth_m": 323,
    "battalions": [
     "I./IR 46",
     "II./IR 46",
@@ -7414,8 +8358,38 @@
     "FJB 4"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    169,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -189,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     189,
+     38
+    ],
+    [
+     -189,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     189,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -7515,8 +8489,8 @@
     "III Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 547,
+   "depth_m": 323,
    "battalions": [
     "I./IR 52",
     "II./IR 52",
@@ -7527,8 +8501,38 @@
     "FJB 1"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    169,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -189,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     189,
+     38
+    ],
+    [
+     -189,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     189,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -7628,8 +8632,8 @@
     "III Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 547,
+   "depth_m": 323,
    "battalions": [
     "I./IR 44",
     "II./IR 44",
@@ -7640,8 +8644,38 @@
     "FJB 3"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    169,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -189,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     189,
+     38
+    ],
+    [
+     -189,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     189,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -7741,8 +8775,8 @@
     "III Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 360,
+   "depth_m": 323,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -7752,7 +8786,29 @@
    ],
    "battalion_footprint_m": [
     170,
-    40
+    20
+   ],
+   "battalion_layout": [
+    [
+     -95,
+     38
+    ],
+    [
+     95,
+     38
+    ],
+    [
+     -95,
+     -152
+    ],
+    [
+     95,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Fourth battalions and Grenzer",
@@ -7839,10 +8895,6 @@
    "frontage_m": 164,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Uhlans",
     "effective_m": 100,
@@ -7878,10 +8930,6 @@
    "frontage_m": 600,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "gun_rating": {
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2200,
@@ -7914,8 +8962,8 @@
     "IV Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 520,
+   "depth_m": 323,
    "battalions": [
     "I./IR 12",
     "II./IR 12",
@@ -7926,8 +8974,38 @@
     "FJB 27"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    160,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -180,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     180,
+     38
+    ],
+    [
+     -180,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     180,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -8027,8 +9105,8 @@
     "IV Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 520,
+   "depth_m": 323,
    "battalions": [
     "I./IR 6",
     "II./IR 6",
@@ -8039,8 +9117,38 @@
     "FJB 13"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    160,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -180,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     180,
+     38
+    ],
+    [
+     -180,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     180,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -8140,8 +9248,8 @@
     "IV Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 520,
+   "depth_m": 323,
    "battalions": [
     "I./IR 37",
     "II./IR 37",
@@ -8152,8 +9260,38 @@
     "FJB 8"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    160,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -180,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     180,
+     38
+    ],
+    [
+     -180,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     180,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -8253,8 +9391,8 @@
     "IV Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 520,
+   "depth_m": 323,
    "battalions": [
     "I./IR 67",
     "II./IR 67",
@@ -8265,8 +9403,38 @@
     "FJB 30"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    160,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -180,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     180,
+     38
+    ],
+    [
+     -180,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     180,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -8369,10 +9537,6 @@
    "frontage_m": 328,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Hussars",
     "effective_m": 100,
@@ -8408,10 +9572,6 @@
    "frontage_m": 600,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "gun_rating": {
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2200,
@@ -8444,8 +9604,8 @@
     "VI Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 448,
+   "depth_m": 323,
    "battalions": [
     "I./IR 9",
     "II./IR 9",
@@ -8456,8 +9616,38 @@
     "FJB 6"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    136,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -156,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     156,
+     38
+    ],
+    [
+     -156,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     156,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -8557,8 +9747,8 @@
     "VI Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 448,
+   "depth_m": 323,
    "battalions": [
     "I./IR 41",
     "II./IR 41",
@@ -8569,8 +9759,38 @@
     "FJB 25"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    136,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -156,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     156,
+     38
+    ],
+    [
+     -156,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     156,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -8670,8 +9890,8 @@
     "VI Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 448,
+   "depth_m": 323,
    "battalions": [
     "I./IR 4",
     "II./IR 4",
@@ -8682,8 +9902,38 @@
     "FJB 17"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    136,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -156,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     156,
+     38
+    ],
+    [
+     -156,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     156,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -8783,8 +10033,8 @@
     "VI Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 448,
+   "depth_m": 323,
    "battalions": [
     "I./IR 20",
     "II./IR 20",
@@ -8795,8 +10045,38 @@
     "FJB 14"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    136,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -156,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     156,
+     38
+    ],
+    [
+     -156,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     156,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -8899,10 +10179,6 @@
    "frontage_m": 328,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Uhlans",
     "effective_m": 100,
@@ -8938,10 +10214,6 @@
    "frontage_m": 720,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "gun_rating": {
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2200,
@@ -8974,8 +10246,8 @@
     "VIII Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 337,
+   "depth_m": 323,
    "battalions": [
     "I./IR 15",
     "II./IR 15",
@@ -8986,8 +10258,38 @@
     "FJB 5"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    99,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -119,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     119,
+     38
+    ],
+    [
+     -119,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     119,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -9087,8 +10389,8 @@
     "VIII Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 406,
+   "depth_m": 323,
    "battalions": [
     "I./IR 8",
     "II./IR 8",
@@ -9099,8 +10401,38 @@
     "FJB 31"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    122,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -142,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     142,
+     38
+    ],
+    [
+     -142,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     142,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -9200,8 +10532,8 @@
     "VIII Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 523,
+   "depth_m": 210,
    "battalions": [
     "I./IR 25",
     "II./IR 25",
@@ -9211,8 +10543,34 @@
     "III./IR 71"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    161,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -181,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     181,
+     95
+    ],
+    [
+     -181,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     181,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line infantry",
@@ -9304,8 +10662,8 @@
     "VIII Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 526,
+   "depth_m": 323,
    "battalions": [
     "I./IR 21",
     "II./IR 21",
@@ -9316,8 +10674,38 @@
     "FJB 24"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    162,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -182,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     182,
+     38
+    ],
+    [
+     -182,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     182,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -9420,10 +10808,6 @@
    "frontage_m": 410,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Uhlans",
     "effective_m": 100,
@@ -9459,10 +10843,6 @@
    "frontage_m": 720,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "gun_rating": {
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2200,
@@ -9495,8 +10875,8 @@
     "X Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 397,
+   "depth_m": 323,
    "battalions": [
     "I./IR 10",
     "II./IR 10",
@@ -9507,8 +10887,38 @@
     "FJB 12"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    119,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -139,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     139,
+     38
+    ],
+    [
+     -139,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     139,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -9608,8 +11018,8 @@
     "X Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 397,
+   "depth_m": 323,
    "battalions": [
     "I./IR 2",
     "II./IR 2",
@@ -9620,8 +11030,38 @@
     "FJB 16"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    119,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -139,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     139,
+     38
+    ],
+    [
+     -139,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     139,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -9721,8 +11161,8 @@
     "X Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 397,
+   "depth_m": 323,
    "battalions": [
     "I./IR 1",
     "II./IR 1",
@@ -9733,8 +11173,38 @@
     "FJB 28"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    119,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -139,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     139,
+     38
+    ],
+    [
+     -139,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     139,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Feldjäger and Line infantry",
@@ -9834,8 +11304,8 @@
     "X Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 376,
+   "depth_m": 210,
    "battalions": [
     "I./IR 13",
     "II./IR 13",
@@ -9845,8 +11315,34 @@
     "III./IR 58"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    112,
+    20
+   ],
+   "battalion_layout": [
+    [
+     -132,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     132,
+     95
+    ],
+    [
+     -132,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     132,
+     -95
+    ]
    ],
    "rating": {
     "label": "Line infantry",
@@ -9941,10 +11437,6 @@
    "frontage_m": 246,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Uhlans",
     "effective_m": 100,
@@ -9980,10 +11472,6 @@
    "frontage_m": 480,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "gun_rating": {
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2500,
@@ -10019,10 +11507,6 @@
    "frontage_m": 820,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Dragoons and Hussars",
     "effective_m": 100,
@@ -10067,10 +11551,6 @@
    "frontage_m": 820,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Dragoons and Hussars",
     "effective_m": 100,
@@ -10115,10 +11595,6 @@
    "frontage_m": 820,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Hussars",
     "effective_m": 100,
@@ -10163,10 +11639,6 @@
    "frontage_m": 820,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Hussars",
     "effective_m": 100,
@@ -10211,10 +11683,6 @@
    "frontage_m": 820,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Hussars",
     "effective_m": 100,
@@ -10259,10 +11727,6 @@
    "frontage_m": 1066,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Cuirassiers and Uhlans",
     "effective_m": 0,
@@ -10307,10 +11771,6 @@
    "frontage_m": 1066,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Cuirassiers and Uhlans",
     "effective_m": 0,
@@ -10355,10 +11815,6 @@
    "frontage_m": 1066,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Cuirassiers and Uhlans",
     "effective_m": 0,
@@ -10403,10 +11859,6 @@
    "frontage_m": 1066,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Cuirassiers and Uhlans",
     "effective_m": 0,
@@ -10451,10 +11903,6 @@
    "frontage_m": 1066,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Cuirassiers and Uhlans",
     "effective_m": 0,
@@ -10499,10 +11947,6 @@
    "frontage_m": 1066,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "rating": {
     "label": "Cuirassiers and Uhlans",
     "effective_m": 0,
@@ -10547,10 +11991,6 @@
    "frontage_m": 1920,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
    "gun_rating": {
     "label": "4-pdr battery",
     "effective_m": 2200,
@@ -10583,8 +12023,8 @@
     "Saxon Corps (Crown Prince Albert)",
     "1st Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 422,
+   "depth_m": 429,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -10593,8 +12033,30 @@
     "5. Bataillon"
    ],
    "battalion_footprint_m": [
-    200,
-    100
+    201,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -110,
+     38
+    ],
+    [
+     110,
+     38
+    ],
+    [
+     -110,
+     -152
+    ],
+    [
+     110,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Jäger and Line infantry",
@@ -10669,8 +12131,8 @@
     "Saxon Corps (Crown Prince Albert)",
     "1st Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 420,
+   "depth_m": 429,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -10680,7 +12142,29 @@
    ],
    "battalion_footprint_m": [
     200,
-    100
+    126
+   ],
+   "battalion_layout": [
+    [
+     -110,
+     38
+    ],
+    [
+     110,
+     38
+    ],
+    [
+     -110,
+     -152
+    ],
+    [
+     110,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Jäger and Line infantry",
@@ -10758,10 +12242,6 @@
    "frontage_m": 180,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    200,
-    100
-   ],
    "gun_rating": {
     "label": "12-pdr shell gun battery, Rifled 6-pdr battery",
     "effective_m": 2200,
@@ -10794,8 +12274,8 @@
     "Saxon Corps (Crown Prince Albert)",
     "2nd Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 420,
+   "depth_m": 429,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -10805,7 +12285,29 @@
    ],
    "battalion_footprint_m": [
     200,
-    100
+    126
+   ],
+   "battalion_layout": [
+    [
+     -110,
+     38
+    ],
+    [
+     110,
+     38
+    ],
+    [
+     -110,
+     -152
+    ],
+    [
+     110,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Jäger and Line infantry",
@@ -10880,8 +12382,8 @@
     "Saxon Corps (Crown Prince Albert)",
     "2nd Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 426,
+   "depth_m": 429,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -10890,8 +12392,30 @@
     "5. Bataillon"
    ],
    "battalion_footprint_m": [
-    200,
-    100
+    203,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -112,
+     38
+    ],
+    [
+     112,
+     38
+    ],
+    [
+     -112,
+     -152
+    ],
+    [
+     112,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
    ],
    "rating": {
     "label": "Jäger and Line infantry",
@@ -10969,10 +12493,6 @@
    "frontage_m": 180,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    200,
-    100
-   ],
    "gun_rating": {
     "label": "12-pdr shell gun battery, Rifled 6-pdr battery",
     "effective_m": 2200,
@@ -11008,10 +12528,6 @@
    "frontage_m": 492,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    200,
-    100
-   ],
    "rating": {
     "label": "Reiter",
     "effective_m": 100,
@@ -11047,10 +12563,6 @@
    "frontage_m": 492,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    200,
-    100
-   ],
    "rating": {
     "label": "Reiter",
     "effective_m": 100,
@@ -11095,10 +12607,6 @@
    "frontage_m": 420,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    200,
-    100
-   ],
    "gun_rating": {
     "label": "12-pdr shell gun battery, Rifled 6-pdr battery",
     "effective_m": 2200,

@@ -322,8 +322,56 @@ def gun_rating(rows, side, comp):
 
 ATTRS = ["skill", "initiative", "aggression", "caution", "loyalty", "energy", "staff", "leadership"]
 
-# Battalion footprints (frontage m, depth m), from the workbook's Formations sheet.
-BATTALION = {"prussia": (250, 200), "austria": (170, 40), "saxony": (200, 100)}
+# Infantry spacing, from the workbook's Spacing tab (metres).
+FILE_W = 0.65            # one file in close order
+SUPPORT_M = 113          # skirmishers to supports, 150 paces
+LINE_GAP_M = 190         # first line to second line of a brigade, 250 paces
+BN_INTERVAL_M = 20       # between battalions in a line (guess)
+COLUMN_DEPTH_M = 13      # a Prussian company column
+MASS_DEPTH_M = 20        # an Austrian division mass
+MASS_LINE_M = 165        # Austrian battalion in line of division masses at 1,018 men
+
+
+def battalion_footprint(side, men):
+    """(frontage m, depth m) of one battalion of this strength in its usual battle formation."""
+    if side == "austria":
+        return (max(40, round(MASS_LINE_M * men / 1018.0)), MASS_DEPTH_M)
+    # Prussian (and, as a guess, Saxon) line of company columns: as wide as the battalion
+    # in three-rank line, skirmishers ahead and the columns in support behind them.
+    return (max(40, round(men / 3.0 * FILE_W)), SUPPORT_M + COLUMN_DEPTH_M)
+
+
+def brigade_layout(side, men, names, comp):
+    """Brigade footprint and each battalion's place in it, from its real strength.
+
+    Two lines 190 m apart; a Jaeger battalion, where the brigade has one, screens the front.
+    Returns (frontage m, depth m, battalion footprint, [[right m, forward m] per battalion]).
+    """
+    n = max(1, len(names))
+    bf, bd = battalion_footprint(side, men / float(n))
+    screen = [i for i, nm in enumerate(names) if nm.startswith("FJB")]
+    if not screen and n > 2 and re.search(r"J[aä]ger|FJB", comp or ""):
+        screen = [n - 1]
+    screen = screen[:1] if n > 2 else []
+    line = [i for i in range(n) if i not in screen]
+    front = int(math.ceil(len(line) / 2.0))
+    rear = len(line) - front
+    frontage = front * bf + (front - 1) * BN_INTERVAL_M
+    ahead = SUPPORT_M if screen else 0
+    depth = bd + (LINE_GAP_M if rear else 0) + ahead
+    top = depth / 2.0                                   # forward edge, from the centre
+    v_front = top - ahead - bd / 2.0
+    v_rear = v_front - LINE_GAP_M
+    places = [None] * n
+    for k, i in enumerate(line):
+        in_front = k < front
+        count = front if in_front else rear
+        index = k if in_front else k - front
+        u = (index - (count - 1) / 2.0) * (bf + BN_INTERVAL_M)
+        places[i] = [round(u), round(v_front if in_front else v_rear)]
+    for i in screen:
+        places[i] = [0, round(top - bd / 2.0)]
+    return frontage, round(depth), [bf, bd], places
 
 
 def anchor_for(path):
@@ -349,8 +397,6 @@ def battalion_names(side, comp, n):
 
 
 def footprint(kind, typ, bns, sqs, guns):
-    if typ == "Infantry brigade":
-        return (700, 450) if bns >= 5 else (450, 400)
     # True footprints from the workbook's Spacing tab (v0.4); the counter draws
     # anything shallower than 25 m at 25 m, but combat uses these values.
     if kind == "cavalry":
@@ -390,8 +436,10 @@ def main():
             "men": int(d.get("Estimated strength 3 July") or d["Nominal strength"] or 0), "battalion_count": bns, "squadrons": sqs, "guns": guns,
             "path": path, "frontage_m": f, "depth_m": dp,
             "battalions": battalion_names(side, d["Composition"], bns) if typ == "Infantry brigade" else [],
-            "battalion_footprint_m": list(BATTALION[side]),
         }
+        if typ == "Infantry brigade":
+            f, dp, foot, places = brigade_layout(side, unit["men"], unit["battalions"], unit["composition"])
+            unit.update(frontage_m=f, depth_m=dp, battalion_footprint_m=foot, battalion_layout=places)
         if typ == "Infantry brigade":
             unit["rating"], unit["battalion_ratings"] = infantry_rating(
                 rated, regiments, side, path, d["Composition"], unit["battalions"])

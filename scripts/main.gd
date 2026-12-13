@@ -517,14 +517,26 @@ func _break_down(brigade: Counter) -> void:
 	var foot: Array = brigade.info["battalion_footprint_m"]
 	var n := names.size()
 	var front_row := int(ceil(n / 2.0))
+	# The scenario gives each battalion its place (metres right and forward of the brigade's
+	# centre); they stretch with the brigade if the player has reshaped it.
+	var layout: Array = brigade.info.get("battalion_layout", [])
+	var stretch_u: float = brigade.frontage * 100.0 / maxf(1.0, float(brigade.info["frontage_m"]))
+	var stretch_v: float = brigade.depth * 100.0 / maxf(1.0, float(brigade.info["depth_m"]))
 	var first: Counter = null
 	for i in n:
-		var in_front := i < front_row
-		var row_count := front_row if in_front else n - front_row
-		var index := i if in_front else i - front_row
-		var spacing := maxf(brigade.frontage / row_count, float(foot[0]) / 100.0 * 1.15)
-		var u := (index - (row_count - 1) / 2.0) * spacing
-		var v := brigade.depth * (0.25 if in_front else -0.25)
+		var u := 0.0
+		var v := 0.0
+		if layout.size() == n:
+			var place: Array = layout[i]
+			u = float(place[0]) / 100.0 * stretch_u
+			v = float(place[1]) / 100.0 * stretch_v
+		else:
+			var in_front := i < front_row
+			var row_count := front_row if in_front else n - front_row
+			var index := i if in_front else i - front_row
+			var spacing := maxf(brigade.frontage / row_count, float(foot[0]) / 100.0 * 1.15)
+			u = (index - (row_count - 1) / 2.0) * spacing
+			v = brigade.depth * (0.25 if in_front else -0.25)
 		# Each battalion fights with its own regiment's rating where the scenario has one.
 		# The brigade's battery, if it has one, goes with the first battalion.
 		var own: Array = brigade.info.get("battalion_ratings", [])

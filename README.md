@@ -158,8 +158,16 @@ On top of that (all numbers are first guesses, kept as named constants at the to
 - The 133 counters are the rows of the workbook's brigade-level order of battle
   (v0.2). Each corps or division has an approximate anchor for about 08:00 on 3 July
   and its units are laid out around it in a standard pattern, not in their true positions.
-- Footprints: infantry brigade 700 by 450 m, battalions 250 by 200 m (Prussian),
-  170 by 40 m (Austrian), 200 by 100 m (Saxon); batteries 15 m a gun by 25 m deep;
+- Footprints: infantry is sized from each brigade's real strength and the spacing
+  research (0.65 m a file). A Prussian or Saxon battalion in line of company columns
+  is men / 3 x 0.65 m wide (about 200 m at 935 men) and 126 m deep (skirmishers,
+  supports 113 m back, 13 m columns). An Austrian battalion in line of division
+  masses is 165 m wide at 1,018 men, pro rata, and 20 m deep. A brigade stands in two
+  lines 190 m apart with 20 m between battalions, and its Jäger battalion, if it has
+  one, 113 m in front (a Prussian 6-battalion brigade comes to about 650 by 316 m, an
+  Austrian 7-battalion brigade to about 460 by 323 m). B puts each battalion at its
+  place in that layout. Guesses: the 20 m interval, the Jäger screen, and Saxons
+  using the Prussian formation. Other arms: batteries 15 m a gun by 25 m deep;
   cavalry 82 m a squadron by 10 m deep (workbook v0.4, Spacing tab).
 - Combat and movement use the true footprint. Counters shallower than 25 m are drawn
   (and clicked) 25 m deep so they stay visible: a display floor, not a real size.
