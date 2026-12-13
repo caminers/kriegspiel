@@ -43,6 +43,13 @@ const GUNS_CREDIT := 5.0        # abandoned guns go to a formed enemy within 500
 ## A halted unit turns to face the nearest enemy it can see within 1 km.
 const FACE_REACH := 10.0
 const FACE_DEG_PER_MIN := 30.0
+# Mist and surprise (first guesses). A unit looks to its front: it notices an enemy off its
+# 120 degree front arc only inside 500 m. An attack that arrives less than two pulses after the
+# defender first noticed the attacker is a surprise: the defender is caught changing front
+# (counted as taken in flank at least) and gets nothing from works, walls or trees.
+const NOTICE_OFF_FRONT := 5.0
+const WARN_REACH := 25.0
+const SURPRISE_PULSES := 2
 const CONTACT := 1.5            # map units (150 m): closer than this, an attack goes in
 const CHARGE_REACH := 3.0       # cavalry launches its charge from up to 300 m
 const GALLOP := 1.5             # a charge that covers 150 m or more has momentum
@@ -114,7 +121,10 @@ var seed_value := 0
 var pulse := 0
 var terrain = null
 var map_size := Vector2.ZERO
-var visibility_m := 5000.0      # weather hook: mist, rain or smoke shorten this
+var visibility_m := 5000.0      # how far anyone can see; the weather table below changes it
+var weather: Array = []         # {"from": seconds of the day, "visibility_m": float, "what": String}
+var weather_now := ""
+var start_seconds := 8.0 * 3600.0
 var villages: Array = []        # {"at": Vector2, "r": float}
 var woods: Array = []           # {"at": Vector2, "rx": float, "ry": float}
 var works: Array = []           # {"at": Vector2, "r": float, "sides": Array}
@@ -131,6 +141,10 @@ func _init(scenario: Dictionary, p_terrain) -> void:
 	nations = scenario["nations"]
 	seed_value = int(scenario.get("seed", 1866))
 	visibility_m = float(scenario.get("visibility_m", 5000.0))
+	start_seconds = _seconds_of(str(scenario.get("start", "08:00")))
+	for w in scenario.get("weather", []):
+		weather.append({
+			"from": _seconds_of(str(w["from"])), "visibility_m": float(w["visibility_m"]), "what": str(w.get("what", ""))})
 	terrain = p_terrain
 	map_size = terrain.size
 	var radius := {"village": 2.5, "town": 4.0, "fortress": 6.0}
@@ -141,6 +155,22 @@ func _init(scenario: Dictionary, p_terrain) -> void:
 			"at": _world(w["at"]), "rx": float(w["radius_km"][0]) * 10.0, "ry": float(w["radius_km"][1]) * 10.0})
 	for w in scenario.get("works", []):
 		works.append({"at": _world(w["at"]), "r": float(w["radius_km"]) * 10.0, "sides": w["sides"]})
+
+
+func _seconds_of(clock: String) -> float:
+	var parts := clock.split(":")
+	return float(parts[0]) * 3600.0 + float(parts[1]) * 60.0
+
+
+## Sets the visibility for the pulse from the scenario's weather table, if it has one.
+func _set_weather() -> void:
+	if weather.is_empty():
+		return
+	var now := start_seconds + float(pulse - 1) * PULSE_MIN * 60.0
+	for w in weather:
+		if float(w["from"]) <= now:
+			visibility_m = float(w["visibility_m"])
+			weather_now = str(w["what"])
 
 
 func _world(at: Array) -> Vector2:
@@ -278,6 +308,36 @@ func sees(a, b) -> bool:
 	var result := line_of_sight(a.center, b.center)
 	_los_cache[key] = result
 	return result
+
+
+## Has unit u noticed enemy e? It must be in view, and either to u's front or close by.
+func notices(u, e) -> bool:
+	if not sees(u, e):
+		return false
+	return gap(u, e) <= NOTICE_OFF_FRONT or _aspect_from(e.center, u) == 0
+
+
+## Every unit keeps the pulse at which it first noticed each enemy it still has in view.
+func _keep_watch(fighters: Array) -> void:
+	for u in fighters:
+		var mine := camp(u.info["side"])
+		var still := {}
+		for e in fighters:
+			if camp(e.info["side"]) == mine or e.center.distance_to(u.center) > WARN_REACH:
+				continue
+			if notices(u, e):
+				still[e.uid] = int(u.warned.get(e.uid, pulse))
+		u.warned = still
+
+
+## Is d surprised by a's attack? Running men are not surprised by anything.
+func surprised(d, a) -> bool:
+	if d.morale_state >= RETREATING:
+		return false
+	return pulse - int(d.warned.get(a.uid, pulse)) < SURPRISE_PULSES
+
+
+const NO_COVER := {"c": 1.0, "name": "", "works": false}
 
 
 ## True when any unit of the given camp that is not running can see the unit: the "reported view".
@@ -890,6 +950,10 @@ func _assault(a, d) -> void:
 		return                                      # stalls 100 m short and tries again next pulse
 	var cover := cover_at(d.center, d.info["side"])
 	var aspect := _aspect(a, d)
+	var surprise := surprised(d, a)
+	if surprise:
+		cover = NO_COVER
+		aspect = maxi(aspect, 1)
 	var va: float = _melee_value(a) * float([1.0, 1.5, 2.0][aspect])
 	var vd: float = _melee_value(d) * _cover_melee(cover)
 	# Defender's closing test.
@@ -900,10 +964,12 @@ func _assault(a, d) -> void:
 		mod_d -= 2
 	if float(cover["c"]) < 1.0:
 		mod_d += 1                                  # morale_test already adds 1 for cover: +2 in all
-	if d.morale_state == STEADY and not d.disordered and _breech(d):
+	if d.morale_state == STEADY and not d.disordered and _breech(d) and not surprise:
 		mod_d += 1
 	var where := " in %s" % cover["name"] if str(cover["name"]) != "" else ""
 	var side_text: String = ["", " in flank", " in rear"][aspect]
+	if surprise:
+		side_text += ", by surprise"
 	if leader != "":
 		side_text += ", led in person by %s" % leader
 	var fail_d := morale_test(d, "stand", mod_d)
@@ -940,8 +1006,14 @@ func _charge(a, d) -> void:
 	a.charge_note = false
 	var aspect := _aspect(a, d)
 	var cover := cover_at(d.center, d.info["side"])
+	var surprise := surprised(d, a)
+	if surprise:
+		cover = NO_COVER
+		aspect = maxi(aspect, 1)
 	var where := " in %s" % cover["name"] if str(cover["name"]) != "" else ""
 	var side_text: String = ["", " in flank", " in rear"][aspect]
+	if surprise:
+		side_text += ", by surprise"
 	var formed: bool = d.morale_state == STEADY and not d.disordered
 	# The weight of the charge, taken before the ride in tires and scatters the regiment.
 	var va: float = _melee_value(a, a.lance) * float([1.0, 1.5, 2.0][aspect])
@@ -1112,7 +1184,7 @@ func _face_enemy(u, fighters: Array) -> void:
 		if camp(e.info["side"]) == mine or e.morale_state >= ROUTED:
 			continue
 		var g := gap(u, e)
-		if g < best_gap and sees(u, e):
+		if g < best_gap and notices(u, e):
 			best_gap = g
 			best = e
 	if best == null:
@@ -1319,6 +1391,7 @@ func estimate(force_in: Array, target: Vector2, counters: Array, staff: int, off
 ## One combat pulse over every counter on the map.
 func resolve(counters: Array) -> void:
 	pulse += 1
+	_set_weather()
 	_los_cache.clear()
 	for l in leaders:
 		l["exposed"] = false
@@ -1336,6 +1409,7 @@ func resolve(counters: Array) -> void:
 				u.firing = false
 				u.dirty = true
 
+	_keep_watch(fighters)
 	for u in fighters:
 		_face_enemy(u, fighters)
 

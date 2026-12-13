@@ -13292,5 +13292,23 @@
     "saxony"
    ]
   }
+ ],
+ "start": "08:00",
+ "weather": [
+  {
+   "from": "08:00",
+   "visibility_m": 1500,
+   "what": "rain and mist"
+  },
+  {
+   "from": "10:00",
+   "visibility_m": 2500,
+   "what": "rain, the mist lifting"
+  },
+  {
+   "from": "13:00",
+   "visibility_m": 2000,
+   "what": "rain and powder smoke"
+  }
  ]
 }

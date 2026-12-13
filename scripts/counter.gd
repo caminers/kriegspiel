@@ -57,6 +57,7 @@ var lost_pulse := 0
 var routs := 0
 var missing := 0
 var overrun := 0                 # pulses enemy infantry has spent taking prisoners from this unit
+var warned := {}                 # enemy uid -> pulse at which this unit first noticed it
 var strays := 0                  # stragglers from the present rout, some of whom come back
 var prisoners := 0
 var firing := false

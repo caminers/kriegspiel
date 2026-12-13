@@ -567,6 +567,14 @@ def main():
         {"name": "Chlum works", "at": [17.0, 11.5], "radius_km": 0.6, "sides": ["austria", "saxony"]},
         {"name": "Lipa works", "at": [15.8, 11.8], "radius_km": 0.6, "sides": ["austria", "saxony"]},
     ]
+    # Rain and mist on the morning of 3 July, lifting towards noon; powder smoke after that.
+    # The distances are guesses: the guns could see each other across the Bistritz by 08:00.
+    S["start"] = "08:00"
+    S["weather"] = [
+        {"from": "08:00", "visibility_m": 1500, "what": "rain and mist"},
+        {"from": "10:00", "visibility_m": 2500, "what": "rain, the mist lifting"},
+        {"from": "13:00", "visibility_m": 2000, "what": "rain and powder smoke"},
+    ]
     W, H = S["map"]["width_km"], S["map"]["height_km"]
     for u in units:
         assert 0.2 < u["at"][0] < W - 0.2 and 0.2 < u["at"][1] < H - 0.2, (u["name"], u["path"], u["at"])

@@ -57,6 +57,7 @@ func _stage(a, d, metres: float, spot: Vector2, flank: bool = false) -> void:
 	a.blocked = true
 	a.has_order = true
 	a.order_target = d.center
+	d.warned[a.uid] = -10                 # the defender has watched the attacker come on
 
 
 func _process(_delta: float) -> bool:
@@ -66,6 +67,18 @@ func _process(_delta: float) -> bool:
 	var cb = game.combat
 	# Five spots in the empty south-east corner of the map, 2.5 km or more apart.
 	var spots := [Vector2(265.0, 228.0), Vector2(235.0, 228.0), Vector2(205.0, 228.0), Vector2(265.0, 203.0), Vector2(235.0, 203.0)]
+
+	print("Weather")
+	_check(cb.weather.size() > 0, "the scenario has a weather table (%d entries)" % cb.weather.size())
+	cb.pulse = 1
+	cb._set_weather()
+	var early: float = cb.visibility_m
+	cb.pulse = 61
+	cb._set_weather()
+	_check(early < cb.visibility_m, "the mist at 08:00 (%d m) has lifted by 11:00 (%d m, %s)" % [early, cb.visibility_m, cb.weather_now])
+	cb.weather = []                       # the staged fights below are fought in clear weather
+	cb.visibility_m = 5000.0
+	cb.pulse = 0
 
 	print("Line of sight")
 	var w := Vector2(160.0, game.terrain.size.y - 115.0)
@@ -181,6 +194,34 @@ func _process(_delta: float) -> bool:
 		light += cb.events.size()
 		cb.events.clear()
 	_check(light == 0, "a few stray casualties do not endanger him (%d events in 400)" % light)
+
+	print("Notice and surprise")
+	var watch = _unit("Brigade Roth", "austria")
+	var raid = _unit("9th Brigade", "prussia")
+	watch.center = spots[4]
+	watch.bearing = 270.0
+	watch.halt()
+	var half: float = (minf(watch.frontage, watch.depth) + minf(raid.frontage, raid.depth)) * 0.5
+	raid.center = watch.center + Vector2(-(8.0 + half), 0.0)
+	cb._los_cache.clear()
+	_check(cb.notices(watch, raid), "a brigade notices an enemy 800 m to its front")
+	raid.center = watch.center + Vector2(8.0 + half, 0.0)
+	cb._los_cache.clear()
+	_check(cb.sees(watch, raid) and not cb.notices(watch, raid), "it does not notice one 800 m behind it, though the ground is open")
+	raid.center = watch.center + Vector2(4.0 + half, 0.0)
+	cb._los_cache.clear()
+	_check(cb.notices(watch, raid), "at 400 m behind it does")
+	_stage(raid, watch, 100.0, spots[4], true)
+	watch.warned.clear()
+	var caught := _pulse()
+	_show(caught)
+	_check(" ".join(caught).contains("by surprise"), "an attack out of nowhere on its flank is a surprise")
+	var watch2 = _unit("Brigade Mondel", "austria")
+	var raid2 = _unit("10th Brigade", "prussia")
+	_stage(raid2, watch2, 100.0, Vector2(175.0, 215.0), true)
+	var seen := _pulse()
+	_show(seen)
+	_check(not " ".join(seen).contains("by surprise"), "the same attack, watched as it came on, is not")
 
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
