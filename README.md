@@ -43,6 +43,7 @@ loaded and run in 4.8 before it is merged.
 To check a change without opening the editor, run the headless smoke test, which plays two hours of battle
 and prints any script errors:
 `godot --headless --path . --import` once, then `godot --headless --path . --script res://tests/smoke.gd`.
+`res://tests/combat_checks.gd` stages one small fight for each combat rule and prints what happened.
 
 ### How orders work
 
@@ -72,9 +73,10 @@ Orders that bypass a commander raise the chance of a query, most of all in the A
 
 Every 3 minutes of battle time the umpire resolves a combat pulse (rules in `scripts/combat.gd`):
 
-1. Fire. Every unit fires at its nearest enemy in range, all at once. Infantry fire depends on
-   men able to shoot (formation), the rifle's rating and range bands, the target's density and
-   cover. Guns add shell, shrapnel or canister by range. Red lines show who is firing at whom.
+1. Fire. Every unit fires at the nearest enemy it can reach and see, all at once. Infantry fire
+   depends on men able to shoot (formation), the rifle's rating and range bands, the target's
+   density and cover. Guns add shell, shrapnel or canister by range. Fire at a target off to a
+   flank counts half. Red lines show who is firing at whom.
 2. Morale. A unit that loses a tenth of its men in one pulse, or passes 25% or 50% losses,
    tests on two dice. It may become shaken (orange outline), fall back, or rout (red outline).
 3. Assault. A unit ordered to Attack that reaches the enemy tests its nerve, then the defender
@@ -85,6 +87,43 @@ A unit ordered only to Advance halts 100 m from the enemy and fires. The bar beh
 counter shows remaining strength. Combat reports ride to you by courier like everything else;
 press T to see the enemy's side as the umpire does. Woods and villages give cover, and the
 Austrians have field works at Chlum and Lipa.
+
+On top of that (all numbers are first guesses, kept as named constants at the top of
+`scripts/combat.gd` and in `tools/make_scenario.py`):
+
+- **Line of sight.** Hills, woods and villages hide troops, so guns cannot fire at what they
+  cannot see and a reverse slope is real shelter. Troops within 250 m of a wood or village edge
+  see out of it. A scenario can set `visibility_m` for mist (5 km if it does not).
+- **Ammunition.** Infantry carry 80 (Prussia) or 60 rounds a man with 40 more in the carts; guns
+  120 rounds each with 60 in the wagons. Firing spends them, slowly at long range. Below a
+  quarter fire is halved, at nothing it stops. A unit halted and left alone refills.
+- **Fatigue.** Marching, firing, being shot at, mêlée and charging tire a unit; rest restores
+  it. Tired and Exhausted units march slower and fight worse hand to hand, and Exhausted
+  units test morale at -1.
+- **Cavalry charges.** Cavalry ordered to Attack pulls up 250 m out and charges at the next
+  pulse, if it is steady, formed and its horses are not blown. Infantry answers with a
+  close-range volley (heavier from breech-loaders) and a battery charged from the front with
+  canister. Momentum, lances, countercharges and cavalry caught at the halt all count. Steady
+  formed infantry attacked from the front is very hard to ride down; guns taken in flank can
+  be captured. After any charge the horses are blown for about 10 minutes. Formed cavalry
+  within 500 m of routed troops rides them down for prisoners.
+- **Commanders.** Every commander has an eighth rating, Leadership. One with 7 or more adds
+  +1 (9 or more, +2) to the morale and rally tests of his own troops within 400 m, and an
+  aggressive one leads assaults in person for another +1. Commanders under fire are hit 1
+  time in 100 each pulse, 3 in 100 when leading in person: lightly wounded, carried off or
+  killed. A successor takes over with ordinary ratings and the troops on the spot test morale.
+- **Brigade break.** When half the battalions of a brigade shown as battalions (B) are
+  retreating or routed, its commander tests on the lower of his Leadership and the brigade's
+  average Morale. If he fails the whole brigade goes back 1 km and its order is dead. A
+  brigade fought as one counter reports its order dead when it falls back or routs.
+- **Staff estimate.** The order panel has a "Staff estimate of an attack" button: the likely
+  result in words and an expected loss, worked out from the real odds and then blurred by your
+  own Staff rating (Moltke 10, Benedek 4). It counts only the enemy your side can see. The
+  umpire's notes (T) show the true figures beside it.
+- **Regiment ratings.** Each brigade is rated from its own regiments: Austrian line regiments
+  by nationality (the workbook's Austrian regiments tab), Feldjäger, Grenzer and fourth
+  battalions on their own rows, cavalry by type, guns by battery type. Splitting a brigade
+  (B) gives each battalion its own regiment's rating.
 
 ### Controls
 
@@ -106,7 +145,10 @@ Austrians have field works at Chlum and Lipa.
 - `scripts/counter.gd`      counter geometry draped on the ground, marching.
 - `scripts/command.gd`      the obedience rules: checks, dice, doctrine. Numbers to tune live here
                             and in the `nations` and `commanders` blocks of the scenario.
-- `scripts/combat.gd`       fire, morale, assault and rout. Ratings come from the workbook.
+- `scripts/combat.gd`       fire, line of sight, ammunition, fatigue, morale, assaults, charges,
+                            commanders under fire, brigade break and the staff estimate.
+                            Ratings come from the workbook.
+- `tests/`                  headless checks run with `godot --headless --script`.
 - `scripts/main.gd`         camera, input, selection, couriers, order panel, HUD.
 
 ### Placeholders (guesses to replace)
@@ -116,8 +158,16 @@ Austrians have field works at Chlum and Lipa.
 - The 133 counters are the rows of the workbook's brigade-level order of battle
   (v0.2). Each corps or division has an approximate anchor for about 08:00 on 3 July
   and its units are laid out around it in a standard pattern, not in their true positions.
-- Footprints: infantry brigade 700 by 450 m, battalions 250 by 200 m (Prussian),
-  170 by 40 m (Austrian), 200 by 100 m (Saxon); batteries 15 m a gun by 25 m deep;
+- Footprints: infantry is sized from each brigade's real strength and the spacing
+  research (0.65 m a file). A Prussian or Saxon battalion in line of company columns
+  is men / 3 x 0.65 m wide (about 200 m at 935 men) and 126 m deep (skirmishers,
+  supports 113 m back, 13 m columns). An Austrian battalion in line of division
+  masses is 165 m wide at 1,018 men, pro rata, and 20 m deep. A brigade stands in two
+  lines 190 m apart with 20 m between battalions, and its Jäger battalion, if it has
+  one, 113 m in front (a Prussian 6-battalion brigade comes to about 650 by 316 m, an
+  Austrian 7-battalion brigade to about 460 by 323 m). B puts each battalion at its
+  place in that layout. Guesses: the 20 m interval, the Jäger screen, and Saxons
+  using the Prussian formation. Other arms: batteries 15 m a gun by 25 m deep;
   cavalry 82 m a squadron by 10 m deep (workbook v0.4, Spacing tab).
 - Combat and movement use the true footprint. Counters shallower than 25 m are drawn
   (and clicked) 25 m deep so they stay visible: a display floor, not a real size.
@@ -125,9 +175,13 @@ Austrians have field works at Chlum and Lipa.
 - March rates come from the workbook; slope and formation penalties and the wheeling
   rate are guesses. Roads, woods and rivers do not affect movement yet.
 - Prussian battalions do not yet split into company columns.
-- Combat: every factor is a first guess from the combat rules doc. Not yet in: line of
-  sight (guns fire through hills), ammunition, fatigue, proper cavalry charges, commanders
-  hit, brigade break, the staff estimate, Leadership. One rating per nation and arm so far.
+- Combat: every factor is a first guess from the combat rules doc, and nothing has been
+  calibrated against the real losses of the day. Ammunition and fatigue figures are guesses
+  of this prototype, not sourced. Not yet in: fog of war on the map (enemy counters are
+  always drawn, though guns and the staff estimate respect line of sight), infantry pursuit,
+  ammunition chosen by order, squares, the friendly-rout and cut-off-retreat morale triggers,
+  weather. Prussian batteries all use the rifled row because the workbook does not yet say
+  which were smoothbore.
 - Obedience: every weight, target number and delay is a first guess. 17 commanders carry
   the rules doc's ratings; the rest use national defaults. Only two tasks exist (advance,
   hold). No combat, no initiative without orders, no reports of events yet.

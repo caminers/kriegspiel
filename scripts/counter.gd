@@ -60,6 +60,23 @@ var prisoners := 0
 var firing := false
 var fire_at := Vector2.ZERO
 var dirty := false
+var gun_rating := {}             # fire and ranges of the unit's own guns
+var leader := {}                 # the brigade commander: name, traits and any ratings of his own
+var lance := 0.0                 # share of the regiments that carry lances
+var fatigue := 0.0               # 0 fresh to 100; Tired at 40, Exhausted at 75
+var blown := 0                   # pulses until the horses have their wind back after a charge
+var rounds := 0.0                # cartridges a man in the pouches
+var rounds_full := 0.0
+var reserve_rounds := 0.0        # cartridges a man still in the battalion carts
+var shells := 0.0                # rounds a gun in the limbers
+var shells_full := 0.0
+var reserve_shells := 0.0        # rounds a gun still in the wagons
+var in_melee := false
+var guns_taken := 0
+var broken := false              # a brigade that failed its break test
+var break_tested := false
+var pursued := 0                 # pulses cavalry has spent riding this unit down since it broke
+var charge_note := false
 const STATE_INK := [Color(0.08, 0.08, 0.1), Color(0.95, 0.55, 0.1), Color(0.85, 0.1, 0.1), Color(0.85, 0.1, 0.1)]
 var deploy_ratio := 0.0          # if set, re-form to this frontage:depth ratio on arrival
 var order_target := Vector2.ZERO
@@ -198,7 +215,13 @@ func march_speed() -> float:
 	var ahead := center + forward()
 	var rise := terrain.metres_at(ahead.x, ahead.y) - terrain.metres_at(center.x, center.y)
 	var slope := clampf(1.0 - 4.0 * absf(rise) / Terrain.M_PER_UNIT, 0.4, 1.0)
-	return kmh * 1000.0 / 3600.0 / Terrain.M_PER_UNIT * formation * slope * speed_mult
+	var weary := 1.0                # tired men march slower; men running for their lives do not
+	if speed_mult <= 1.0:
+		if fatigue >= 75.0:
+			weary = 0.65
+		elif fatigue >= 40.0:
+			weary = 0.85
+	return kmh * 1000.0 / 3600.0 / Terrain.M_PER_UNIT * formation * slope * speed_mult * weary
 
 
 ## Carry out the current order for dt game seconds: wheel to face the target, then march.

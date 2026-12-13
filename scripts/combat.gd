@@ -1,13 +1,15 @@
 extends RefCounted
 ## Combat, after the combat rules doc (v0.1). Resolved in pulses (3 minutes by default):
-##   1. all fire, worked out at once so both sides shoot simultaneously
+##   1. marching fatigue; all fire, worked out at once so both sides shoot simultaneously
 ##   2. casualties, then morale tests for units that crossed a trigger
-##   3. assaults: closing tests, then the odds die if both sides stand
-##   4. routs, retreats and rallies
+##   3. assaults and cavalry charges: closing tests, then the odds die if both sides stand
+##   4. pursuit, routs, retreats, rallies, rest and ammunition resupply
+##   5. commanders under fire, then brigade break tests
 ## Dice are drawn from a hash of (seed, pulse, unit, roll), so a battle with the same
 ## seed and the same orders always plays out the same way.
-## Not yet modelled: line of sight, ammunition, fatigue, cavalry charge rules,
-## commander casualties, brigade break, the staff estimate. Every number is a first guess.
+## Modelled since v6: line of sight, ammunition, fatigue, cavalry charges and pursuit,
+## commander casualties, brigade break, the staff estimate, the Leadership attribute and
+## a rating for every regiment. Every number is a first guess for playtesting.
 
 const PULSE_MIN := 3.0
 const STEADY := 0
@@ -16,7 +18,10 @@ const RETREATING := 2
 const ROUTED := 3
 const STATE_NAMES := ["Steady", "Shaken", "Retreating", "Routed"]
 const FIRE_DIE := [0.25, 0.5, 1.0, 1.0, 1.5, 2.0]
+const OFF_FRONT := 0.5          # fire at a target outside the 120 degree front arc
 const CONTACT := 1.5            # map units (150 m): closer than this, an attack goes in
+const CHARGE_REACH := 3.0       # cavalry launches its charge from up to 300 m
+const GALLOP := 1.5             # a charge that covers 150 m or more has momentum
 ## Odds dice from the combat doc: one row per force ratio band, one entry per face.
 const ODDS_BANDS := [0.5, 0.667, 1.0, 1.5, 2.0, 3.0]
 const ODDS_DICE := [
@@ -38,20 +43,69 @@ const MELEE := {
 	"DS": [0.03, 0.10, "the defenders were surrounded and surrendered"],
 }
 
+# --- line of sight ---
+const EYE_M := 2.0              # a man's eye, and the height of a man as a target
+const WOOD_SCREEN_M := 12.0     # trees hide what is behind them
+const VILLAGE_SCREEN_M := 6.0
+const END_CLEAR := 2.5          # no screening within 250 m of either end: troops line the edge
+const ALWAYS_SEEN := 3.0        # inside 300 m nothing is hidden
+
+# --- fatigue, on a scale of 0 (fresh) to 100 ---
+const FRESH := 0
+const TIRED := 1
+const EXHAUSTED := 2
+const FATIGUE_NAMES := ["Fresh", "Tired", "Exhausted"]
+const TIRED_AT := 40.0
+const EXHAUSTED_AT := 75.0
+const FATIGUE_MARCH := 0.17     # per minute marching: Tired after about four hours on the road
+const FATIGUE_FIGHT := 0.5      # per minute firing or under fire: Tired after 80 minutes of it
+const FATIGUE_MELEE := 8.0      # each hand-to-hand fight
+const FATIGUE_CHARGE := 15.0    # each charge
+const FATIGUE_REST := 0.25      # recovered per minute halted and left alone
+const PURSUIT_PULSES := 3       # how long horsemen keep after the same fugitives
+const BLOWN_PULSES := 4         # horses are blown for 10 minutes or so after a charge
+
+# --- ammunition ---
+const FULL := 0
+const LOW := 1
+const OUT := 2
+const AMMO_NAMES := ["ammunition full", "ammunition LOW", "OUT of ammunition"]
+const LOW_BELOW := 0.25
+const LONG_RANGE_RATE := 0.3    # slow, deliberate fire beyond effective range
+const REFILL_ROUNDS := 10.0     # rounds a man per quiet pulse from the battalion carts
+const REFILL_SHELLS := 5.0      # rounds a gun per quiet pulse from the wagons
+
+# --- commanders ---
+const COMMAND_RADIUS := 4.0     # a commander steadies troops within 400 m
+const HIT_CHANCE := 1           # per cent each pulse under fire or in melee
+const HIT_CHANCE_LEADING := 3   # per cent when leading an assault or a rally in person
+const SUCCESSOR_RATING := 5
+
 var ratings := {}
+var commanders := {}            # the scenario's commanders, shared with command.gd
+var nations := {}
 var seed_value := 0
 var pulse := 0
+var terrain = null
 var map_size := Vector2.ZERO
+var visibility_m := 5000.0      # weather hook: mist, rain or smoke shorten this
 var villages: Array = []        # {"at": Vector2, "r": float}
 var woods: Array = []           # {"at": Vector2, "rx": float, "ry": float}
 var works: Array = []           # {"at": Vector2, "r": float, "sides": Array}
-var events: Array = []          # {"unit": counter, "text": String}; read and cleared by the game
+var leaders: Array = []         # corps, division and army commanders: {"key", "prefix", "counter"}
+var events: Array = []          # {"unit": counter, "text": String, ...}; read and cleared by the game
+var _late: Array = []           # reports that read better after the fight they follow from
+var _los_cache := {}
 
 
-func _init(scenario: Dictionary, size: Vector2) -> void:
+func _init(scenario: Dictionary, p_terrain) -> void:
 	ratings = scenario["ratings"]
+	commanders = scenario["commanders"]
+	nations = scenario["nations"]
 	seed_value = int(scenario.get("seed", 1866))
-	map_size = size
+	visibility_m = float(scenario.get("visibility_m", 5000.0))
+	terrain = p_terrain
+	map_size = terrain.size
 	var radius := {"village": 2.5, "town": 4.0, "fortress": 6.0}
 	for p in scenario["places"]:
 		villages.append({"at": _world(p["at"]), "r": radius.get(p["kind"], 2.5)})
@@ -66,7 +120,8 @@ func _world(at: Array) -> Vector2:
 	return Vector2(float(at[0]) * 10.0, map_size.y - float(at[1]) * 10.0)
 
 
-## Give a counter its fighting values from the ratings block.
+## Give a counter its fighting values. A unit with its own "rating" in the scenario (worked
+## out regiment by regiment from the workbook) uses it; otherwise its nation's row for the arm.
 func equip(u) -> void:
 	var side: String = u.info["side"]
 	var slot := "infantry"
@@ -76,10 +131,36 @@ func equip(u) -> void:
 		slot = "guns"
 	elif ratings[side].has("guard") and str(u.path).contains("Guard"):
 		slot = "guard"
-	u.rating = ratings[side][slot]
+	u.rating = u.info["rating"] if u.info.has("rating") else ratings[side][slot]
+	u.gun_rating = u.info["gun_rating"] if u.info.has("gun_rating") else ratings[side]["guns"]
 	u.men = int(u.info["men"])
 	u.men_start = u.men
 	u.guns = int(u.info["guns"])
+	u.lance = float(u.info.get("lance", 0.0))
+	u.fatigue = float(u.info.get("fatigue", 0.0))
+	var supply: Dictionary = ratings[side].get("supply", {})
+	u.rounds_full = float(supply.get("rounds", 60.0))
+	u.rounds = u.rounds_full
+	u.reserve_rounds = float(supply.get("reserve", 40.0))
+	u.shells_full = float(supply.get("gun_rounds", 120.0))
+	u.shells = u.shells_full
+	u.reserve_shells = float(supply.get("gun_reserve", 60.0))
+	var who := str(u.info["commander"]).split(" (")[0]
+	if u.kind == "hq":
+		_add_leader(str(u.info["hq_of"]), u)
+		return
+	var key := "|".join(PackedStringArray(u.path))
+	if str(u.info["type"]) == "Divisional troops" and commanders.has(key):
+		_add_leader(key, u)                         # the division commander rides with these troops
+	if who == "":
+		who = "The commander of %s" % u.info["name"]
+	u.leader = {"name": who, "traits": []}
+
+
+func _add_leader(key: String, counter) -> void:
+	if not commanders.has(key):
+		return
+	leaders.append({"key": key, "prefix": Array(key.split("|")), "counter": counter, "exposed": false})
 
 
 static func camp(side: String) -> String:
@@ -88,6 +169,11 @@ static func camp(side: String) -> String:
 
 func _fights(u) -> bool:
 	return u.active and u.kind != "hq"
+
+
+## The counter that carries a unit's brigade commander: itself, or the brigade it was split from.
+func brigade_of(u):
+	return u.parent_counter if u.parent_counter != null else u
 
 
 ## Distance between the nearest edges of two counters, roughly, in map units.
@@ -112,18 +198,110 @@ func nearest_enemy(a, counters: Array, include_routed: bool = true):
 	return best
 
 
+# ---------------------------------------------------------- line of sight ----
+
+func _in_wood(p: Vector2) -> bool:
+	for w in woods:
+		var d: Vector2 = p - w["at"]
+		if pow(d.x / float(w["rx"]), 2.0) + pow(d.y / float(w["ry"]), 2.0) <= 1.0:
+			return true
+	return false
+
+
+func _in_village(p: Vector2) -> bool:
+	for v in villages:
+		if p.distance_to(v["at"]) <= float(v["r"]):
+			return true
+	return false
+
+
+## Can a man standing at p see a man standing at q? The ground in between, and woods and
+## villages on it, can hide him. Checked every 100 m along the line.
+func line_of_sight(p: Vector2, q: Vector2) -> bool:
+	var d := p.distance_to(q)
+	if d * 100.0 > visibility_m:
+		return false
+	if d <= ALWAYS_SEEN:
+		return true
+	var hp: float = terrain.metres_at(p.x, p.y) + EYE_M
+	var hq: float = terrain.metres_at(q.x, q.y) + EYE_M
+	var steps := int(ceil(d))
+	for i in range(1, steps):
+		var t := float(i) / float(steps)
+		var s := p.lerp(q, t)
+		var ground: float = terrain.metres_at(s.x, s.y)
+		var along := t * d
+		if along > END_CLEAR and d - along > END_CLEAR:
+			if _in_wood(s):
+				ground += WOOD_SCREEN_M
+			elif _in_village(s):
+				ground += VILLAGE_SCREEN_M
+		if ground > lerpf(hp, hq, t):
+			return false
+	return true
+
+
+## Can unit a see unit b? Remembered for the rest of the pulse.
+func sees(a, b) -> bool:
+	var lo: int = mini(a.uid, b.uid)
+	var hi: int = maxi(a.uid, b.uid)
+	var key := lo * 100000 + hi
+	if _los_cache.has(key):
+		return _los_cache[key]
+	var result := line_of_sight(a.center, b.center)
+	_los_cache[key] = result
+	return result
+
+
+## True when any unit of the given camp that is not running can see the unit: the "reported view".
+func seen_by_camp(b, who: String, counters: Array) -> bool:
+	for a in counters:
+		if not a.active or camp(a.info["side"]) != who or a.morale_state >= ROUTED:
+			continue
+		if sees(a, b):
+			return true
+	return false
+
+
+## Longest range at which the unit can hurt anyone, in map units.
+func _reach(a) -> float:
+	var reach := 0.0
+	if a.kind == "infantry":
+		reach = float(a.rating["long_m"])
+	if a.guns > 0:
+		reach = maxf(reach, float(a.gun_rating["long_m"]))
+	return reach / 100.0
+
+
+## The nearest enemy the unit can both reach and see.
+func _target_for(a, fighters: Array):
+	var reach := _reach(a)
+	var mine := camp(a.info["side"])
+	var near: Array = []
+	for b in fighters:
+		if camp(b.info["side"]) == mine:
+			continue
+		var g := gap(a, b)
+		if g <= reach:
+			near.append([g, b])
+	near.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
+	for entry in near:
+		if sees(a, entry[1]):
+			return entry[1]
+	return null
+
+
+# ------------------------------------------------------------------ fire ----
+
 ## Cover at a point: {"c": small arms factor, "name": text, "works": bool}.
 func cover_at(p: Vector2, side: String) -> Dictionary:
 	for w in works:
 		if w["sides"].has(side) and p.distance_to(w["at"]) <= float(w["r"]):
 			return {"c": 0.3, "name": "field works", "works": true}
-	for v in villages:
-		if p.distance_to(v["at"]) <= float(v["r"]):
-			return {"c": 0.4, "name": "a village", "works": false}
-	for w in woods:
-		var d: Vector2 = p - w["at"]
-		if pow(d.x / float(w["rx"]), 2.0) + pow(d.y / float(w["ry"]), 2.0) <= 1.0:
-			return {"c": 0.6, "name": "a wood", "works": false}
+	if _in_village(p):
+		return {"c": 0.4, "name": "a village", "works": false}
+	if _in_wood(p):
+		return {"c": 0.6, "name": "a wood", "works": false}
 	return {"c": 1.0, "name": "", "works": false}
 
 
@@ -138,16 +316,342 @@ func formation(u) -> Dictionary:
 	return ratings[u.info["side"]]["formation"]
 
 
+func _breech(u) -> bool:
+	return u.kind == "infantry" and bool(ratings[u.info["side"]]["formation"]["breech"])
+
+
+func _moving(u) -> bool:
+	return u.has_order and not u.blocked
+
+
 func _state_factor(u) -> float:
 	var s := 1.0
-	if u.has_order and not u.blocked:
-		s *= 0.5                                    # moving
+	if _moving(u):
+		s *= 0.5
 	if u.morale_state == SHAKEN:
 		s *= 0.75
 	if u.disordered:
 		s *= 0.5
 	return s
 
+
+func ammo_state(have: float, full: float) -> int:
+	if have <= 0.0:
+		return OUT
+	if have < LOW_BELOW * full:
+		return LOW
+	return FULL
+
+
+## The worse of the unit's rifle and gun ammunition, for display.
+func ammo_of(u) -> int:
+	var worst := FULL
+	if u.kind == "infantry":
+		worst = ammo_state(u.rounds, u.rounds_full)
+	if u.guns > 0:
+		worst = maxi(worst, ammo_state(u.shells, u.shells_full))
+	return worst
+
+
+func _ammo_factor(state: int) -> float:
+	return [1.0, 0.5, 0.0][state]
+
+
+## Share of a brigade counter's rifles that can bear: only the leading battalions.
+func _front_share(a) -> float:
+	return 0.5 if int(a.info["battalion_count"]) > 1 else 1.0
+
+
+## What the battery commander loads: [name, effect factor A].
+func gun_ammo(a, range_m: float, in_cover: bool, at_battery: bool) -> Array:
+	if range_m <= 400.0:
+		if at_battery:
+			return ["canister", 1.5]
+		return ["canister", 1.0 if in_cover else 3.0]
+	if at_battery:
+		return ["shell", 1.2]
+	if in_cover:
+		return ["shell", 1.0]
+	if bool(a.gun_rating.get("shrapnel", true)) and range_m >= 500.0 and range_m <= 1500.0:
+		return ["shrapnel", 1.3]
+	return ["shell", 0.8]
+
+
+## Casualties per minute that `a` would inflict on `t`. No dice. The range is the present
+## one unless given (the staff estimate and reaction volleys ask about other ranges).
+func fire_per_minute(a, t, range_override: float = -1.0) -> float:
+	var range_m := gap(a, t) * 100.0
+	if range_override >= 0.0:
+		range_m = range_override
+	var form_t := formation(t)
+	var cover := cover_at(t.center, t.info["side"])
+	var state := _state_factor(a)
+	if _aspect(t, a) > 0:
+		state *= OFF_FRONT                          # the target is off to a flank or behind
+	var total := 0.0
+	if a.kind == "infantry" and range_m <= float(a.rating["long_m"]):
+		var r := 0.3
+		if range_m <= 100.0:
+			r = 1.5
+		elif range_m <= float(a.rating["effective_m"]):
+			r = 1.0
+		var firers: float = a.men * float(formation(a)["fire"]) * _front_share(a)
+		var supply := _ammo_factor(ammo_state(a.rounds, a.rounds_full))
+		total += firers / 100.0 * float(a.rating["fire"]) * r * float(form_t["d_small"]) * float(cover["c"]) * state * supply
+	if a.guns > 0:
+		var g: Dictionary = a.gun_rating
+		if range_m <= float(g["long_m"]):
+			var r := 0.3
+			if range_m <= 1000.0:
+				r = 1.2
+			elif range_m <= float(g["effective_m"]):
+				r = 1.0
+			var in_cover: bool = float(cover["c"]) < 1.0
+			var ammo: float = gun_ammo(a, range_m, in_cover, t.kind == "artillery")[1]
+			var shelter := 0.5 if cover["works"] else 1.0
+			var supply := _ammo_factor(ammo_state(a.shells, a.shells_full))
+			total += a.guns * float(g["fire"]) / 16.0 * r * ammo * float(form_t["d_art"]) * shelter * state * supply
+	return total
+
+
+## Cartridges and shells go as the unit fires. Slow fire at long range spends less.
+func _spend(a, range_m: float) -> void:
+	var before := ammo_of(a)
+	var side_supply: Dictionary = ratings[a.info["side"]].get("supply", {})
+	if a.kind == "infantry" and range_m <= float(a.rating["long_m"]) and a.rounds > 0.0:
+		var rate := 1.0 if range_m <= float(a.rating["effective_m"]) else LONG_RANGE_RATE
+		var per_man: float = float(formation(a)["fire"]) * _front_share(a) * float(side_supply.get("rpm", 1.5))
+		a.rounds = maxf(0.0, a.rounds - per_man * rate * PULSE_MIN)
+	if a.guns > 0 and range_m <= float(a.gun_rating["long_m"]) and a.shells > 0.0:
+		var rate := 1.0 if range_m <= float(a.gun_rating["effective_m"]) else LONG_RANGE_RATE
+		a.shells = maxf(0.0, a.shells - float(side_supply.get("gun_rpm", 1.0)) * rate * PULSE_MIN)
+	var after := ammo_of(a)
+	if after > before:
+		if after == OUT:
+			_say(a, "%s is out of ammunition and has ceased fire." % a.info["name"])
+		else:
+			_say(a, "%s reports its ammunition is running low." % a.info["name"])
+
+
+## A unit left alone and standing still refills from its carts and wagons.
+func _resupply(u) -> void:
+	if u.firing or u.quiet < 2 or _moving(u) or u.morale_state >= RETREATING:
+		return
+	var was := ammo_of(u)
+	if u.kind == "infantry" and u.rounds < u.rounds_full and u.reserve_rounds > 0.0:
+		var take: float = minf(REFILL_ROUNDS, minf(u.reserve_rounds, u.rounds_full - u.rounds))
+		u.rounds += take
+		u.reserve_rounds -= take
+	if u.guns > 0 and u.shells < u.shells_full and u.reserve_shells > 0.0:
+		var take: float = minf(REFILL_SHELLS, minf(u.reserve_shells, u.shells_full - u.shells))
+		u.shells += take
+		u.reserve_shells -= take
+	if was != FULL and ammo_of(u) == FULL:
+		_say(u, "%s has refilled its pouches and limbers." % u.info["name"])
+
+
+# --------------------------------------------------------------- fatigue ----
+
+func fatigue_state(u) -> int:
+	if u.fatigue >= EXHAUSTED_AT:
+		return EXHAUSTED
+	if u.fatigue >= TIRED_AT:
+		return TIRED
+	return FRESH
+
+
+func _tire(u, amount: float) -> void:
+	var before := fatigue_state(u)
+	u.fatigue = clampf(u.fatigue + amount, 0.0, 100.0)
+	var after := fatigue_state(u)
+	if after > before:
+		_say(u, "%s is %s." % [u.info["name"], "exhausted" if after == EXHAUSTED else "tiring"])
+		u.dirty = true
+
+
+# ------------------------------------------------------------ commanders ----
+
+func _attr(entry: Dictionary, side: String, attribute: String) -> int:
+	if entry.has(attribute):
+		return int(entry[attribute])
+	return int(nations[side]["defaults"].get(attribute, SUCCESSOR_RATING))
+
+
+func _covers(l: Dictionary, u) -> bool:
+	var prefix: Array = l["prefix"]
+	var path: Array = u.path
+	if path.size() < prefix.size():
+		return false
+	for i in prefix.size():
+		if str(path[i]) != str(prefix[i]):
+			return false
+	return true
+
+
+## Corps, division and army commanders close enough to be seen by the unit's men.
+func _leaders_near(u) -> Array:
+	var near: Array = []
+	for l in leaders:
+		if _covers(l, u) and l["counter"].center.distance_to(u.center) <= COMMAND_RADIUS:
+			near.append(l)
+	return near
+
+
+## The best Leadership the unit's men can see: their own brigadier or a general within 400 m.
+func leadership_near(u) -> int:
+	var side: String = u.info["side"]
+	var best := _attr(brigade_of(u).leader, side, "leadership")
+	for l in _leaders_near(u):
+		best = maxi(best, _attr(commanders[l["key"]], l["counter"].info["side"], "leadership"))
+	return best
+
+
+func leadership_bonus(u) -> int:
+	var best := leadership_near(u)
+	if best >= 9:
+		return 2
+	return 1 if best >= 7 else 0
+
+
+func _bold(entry: Dictionary, side: String) -> bool:
+	return _attr(entry, side, "leadership") >= 7 and (
+		_attr(entry, side, "aggression") >= 7 or entry.get("traits", []).has("Lion"))
+
+
+## Does a commander put himself at the head of this unit's attack? Only one with Leadership 7
+## or more who is also aggressive. He is then marked as exposed for this pulse.
+func _led_in_person(u) -> String:
+	var who := ""
+	var b = brigade_of(u)
+	if _bold(b.leader, u.info["side"]):
+		b.leader["exposed"] = true
+		who = str(b.leader["name"])
+	for l in _leaders_near(u):
+		var entry: Dictionary = commanders[l["key"]]
+		if _bold(entry, l["counter"].info["side"]):
+			l["exposed"] = true
+			who = str(entry["name"])
+	return who
+
+
+## Generals with Leadership 7 or more who are on the spot when routed men are rallied.
+func _rally_in_person(u) -> void:
+	var b = brigade_of(u)
+	if _attr(b.leader, u.info["side"], "leadership") >= 7:
+		b.leader["exposed"] = true
+	for l in _leaders_near(u):
+		if _attr(commanders[l["key"]], l["counter"].info["side"], "leadership") >= 7:
+			l["exposed"] = true
+
+
+func _successor(label: String) -> Dictionary:
+	var s := {"name": "The senior surviving officer of %s" % label, "traits": [], "rated": false}
+	for a in ["skill", "initiative", "aggression", "caution", "loyalty", "energy", "staff", "leadership"]:
+		s[a] = SUCCESSOR_RATING
+	return s
+
+
+## A commander is hit. Returns true when he is lost and someone else takes over.
+func _hit(entry: Dictionary, side: String, at, label: String, key: String) -> bool:
+	var who := str(entry["name"])
+	var die := _d6(at, "wound" + key)
+	if die <= 3:
+		entry["energy"] = maxi(1, _attr(entry, side, "energy") - 1)
+		_say(at, "%s is lightly wounded but stays with %s." % [who, label])
+		return false
+	var next: Dictionary = entry["successor"] if entry.has("successor") else _successor(label)
+	var fate := "has been killed" if die == 6 else "is badly wounded and carried from the field"
+	entry.clear()
+	for k in next:
+		entry[k] = next[k]
+	events.append({
+		"unit": at, "leader_lost": key,
+		"text": "%s %s. %s takes command of %s." % [
+			who, fate, "The senior surviving officer" if not entry.get("rated", false) else entry["name"], label]})
+	return true
+
+
+func _commanders_under_fire(fighters: Array) -> void:
+	# Brigade commanders: at risk whenever any part of the brigade is hit or in melee.
+	var hot := {}
+	for u in fighters:
+		var b = brigade_of(u)
+		if u.lost_pulse > 0 or u.in_melee:
+			hot[b] = true
+	for b in hot:
+		var chance := HIT_CHANCE_LEADING if b.leader.get("exposed", false) else HIT_CHANCE
+		if _d100(b, "cmd") >= chance:
+			continue
+		if _hit(b.leader, b.info["side"], b, b.info["name"], ""):
+			b.info["commander"] = b.leader["name"]
+			for u in fighters:
+				if brigade_of(u) == b:
+					_apply_morale(u, morale_test(u, "cmdlost"), u.center + u.forward(), "at the loss of its commander")
+	# Generals: at risk when troops of theirs within 400 m are hit or in melee.
+	for l in leaders:
+		var at = l["counter"]
+		var near: Array = []
+		for u in fighters:
+			if (u.lost_pulse > 0 or u.in_melee) and _covers(l, u) and at.center.distance_to(u.center) <= COMMAND_RADIUS:
+				near.append(u)
+		if near.is_empty():
+			continue
+		var chance := HIT_CHANCE_LEADING if l["exposed"] else HIT_CHANCE
+		if _d100(at, "ldr") >= chance:
+			continue
+		var entry: Dictionary = commanders[l["key"]]
+		if _hit(entry, at.info["side"], at, str(l["prefix"].back()), l["key"]):
+			if at.kind == "hq":
+				at.info["commander"] = entry["name"]
+			for u in near:
+				_apply_morale(u, morale_test(u, "cmdlost"), u.center + u.forward(), "at the loss of its general")
+
+
+## Half a brigade's battalions gone: the brigadier tests on the lower of his Leadership and
+## the brigade's average Morale. If he fails, the whole brigade goes back and its order is dead.
+func _brigade_break(fighters: Array) -> void:
+	var subs := {}
+	for u in fighters:
+		if u.parent_counter != null:
+			if not subs.has(u.parent_counter):
+				subs[u.parent_counter] = []
+			subs[u.parent_counter].append(u)
+	for b in subs:
+		var units: Array = subs[b]
+		var gone := 0
+		var morale := 0.0
+		for u in units:
+			morale += float(u.rating["morale"])
+			if u.morale_state >= RETREATING:
+				gone += 1
+		if gone * 2 < units.size():
+			if b.broken and gone == 0:
+				b.broken = false
+				_say(units[0], "%s has re-formed %s." % [b.leader["name"], b.info["name"]])
+			b.break_tested = false
+			continue
+		if b.break_tested:
+			continue
+		b.break_tested = true
+		var value := mini(_attr(b.leader, b.info["side"], "leadership"), roundi(morale / units.size()))
+		var roll := _2d6(b, "break")
+		if roll <= value + 2 and roll != 12:
+			_say(units[0], "%s is holding %s together though half of it has given way (2d6 = %d against %d)." % [
+				b.leader["name"], b.info["name"], roll, value + 2])
+			continue
+		b.broken = true
+		var foe = nearest_enemy(units[0], fighters, false)
+		var from: Vector2 = foe.center if foe != null else units[0].center + units[0].forward()
+		for u in units:
+			if u.morale_state < RETREATING:
+				_fall_back(u, from, false, 10.0)
+		events.append({
+			"unit": units[0], "order_dead": b,
+			"text": "%s is broken (2d6 = %d against %d). %s is taking it out of the fight and reports that his order cannot be carried out." % [
+				b.info["name"], roll, value + 2, b.leader["name"]]})
+
+
+# ------------------------------------------------------------------ dice ----
 
 func _d6(u, roll: String) -> int:
 	return posmod(hash([seed_value, pulse, u.uid, roll]), 6) + 1
@@ -157,55 +661,28 @@ func _2d6(u, roll: String) -> int:
 	return _d6(u, roll + "a") + _d6(u, roll + "b")
 
 
-## Casualties per minute that `a` would inflict on `t` at the present range. No dice.
-func fire_per_minute(a, t) -> float:
-	var range_m := gap(a, t) * 100.0
-	var form_t := formation(t)
-	var cover := cover_at(t.center, t.info["side"])
-	var state := _state_factor(a)
-	var total := 0.0
-	if a.kind == "infantry" and range_m <= float(a.rating["long_m"]):
-		var r := 0.3
-		if range_m <= 100.0:
-			r = 1.5
-		elif range_m <= float(a.rating["effective_m"]):
-			r = 1.0
-		# In a brigade counter only the leading battalions can bring their rifles to bear.
-		var front := 0.5 if int(a.info["battalion_count"]) > 1 else 1.0
-		var firers: float = a.men * float(formation(a)["fire"]) * front
-		total += firers / 100.0 * float(a.rating["fire"]) * r * float(form_t["d_small"]) * float(cover["c"]) * state
-	if a.guns > 0:
-		var g: Dictionary = ratings[a.info["side"]]["guns"]
-		if range_m <= float(g["long_m"]):
-			var r := 0.3
-			if range_m <= 1000.0:
-				r = 1.2
-			elif range_m <= float(g["effective_m"]):
-				r = 1.0
-			var in_cover: bool = float(cover["c"]) < 1.0
-			var ammo := 1.0 if in_cover else 0.8                      # common shell
-			if range_m <= 400.0:
-				ammo = 1.0 if in_cover else 3.0                       # canister
-			elif range_m >= 500.0 and range_m <= 1500.0 and not in_cover:
-				ammo = 1.3                                            # shrapnel
-			var shelter := 0.5 if cover["works"] else 1.0
-			total += a.guns * float(g["fire"]) / 16.0 * r * ammo * float(form_t["d_art"]) * shelter * state
-	return total
+func _d100(u, roll: String) -> int:
+	return posmod(hash([seed_value, pulse, u.uid, roll]), 100)
 
 
 func _say(u, text: String) -> void:
 	events.append({"unit": u, "text": text})
 
 
+# ---------------------------------------------------------------- morale ----
+
 func _morale_target(u, modifier: int) -> int:
-	var t := int(u.rating["morale"]) + 2 + modifier
+	var t := roundi(float(u.rating["morale"])) + 2 + modifier
 	t -= int(floor(10.0 * (1.0 - float(u.men) / float(maxi(1, u.men_start)))))   # -1 per 10% lost
 	if u.morale_state >= SHAKEN:
 		t -= 1
 	if u.disordered:
 		t -= 1
+	if fatigue_state(u) == EXHAUSTED:
+		t -= 1
 	if float(cover_at(u.center, u.info["side"])["c"]) < 1.0:
 		t += 1
+	t += leadership_bonus(u)
 	return t
 
 
@@ -225,7 +702,12 @@ func _away(u, from: Vector2, distance: float) -> Vector2:
 	return Vector2(clampf(p.x, 0.5, map_size.x - 0.5), clampf(p.y, 0.5, map_size.y - 0.5))
 
 
-func _fall_back(u, from: Vector2, rout: bool) -> void:
+func _fall_back(u, from: Vector2, rout: bool, distance: float = 3.0) -> void:
+	# An unbroken brigade that was carrying out an order tells its superior the order is dead.
+	if u.parent_counter == null and u.morale_state < RETREATING and (u.has_order or u.blocked):
+		_late.append({
+			"unit": u, "order_dead": u,
+			"text": "%s reports that %s can no longer carry out its order." % [u.leader["name"], u.info["name"]]})
 	u.disordered = true
 	u.blocked = false
 	u.stance = "advance"
@@ -241,7 +723,7 @@ func _fall_back(u, from: Vector2, rout: bool) -> void:
 	else:
 		u.morale_state = RETREATING
 		u.speed_mult = 1.0
-		u.order_march(_away(u, from, 3.0))
+		u.order_march(_away(u, from, distance))
 
 
 func _apply_morale(u, margin: int, from: Vector2, cause: String) -> void:
@@ -267,19 +749,30 @@ func _lose(u, men: int) -> int:
 	return lost
 
 
-func _melee_value(u) -> float:
-	var v: float = u.men * float(u.rating["melee"])
+# ----------------------------------------------------- assault and charge ----
+
+func _melee_value(u, bonus: float = 0.0) -> float:
+	var v: float = u.men * (float(u.rating["melee"]) + bonus)
 	if u.disordered:
 		v *= 0.5
 	if u.morale_state == SHAKEN:
 		v *= 0.75
+	if u.blown > 0:
+		v *= 0.5
+	v *= float([1.0, 0.9, 0.7][fatigue_state(u)])
 	return v
 
 
-## Is `a` on the flank or rear of `d`? 0 = front, 1 = flank, 2 = rear.
-func _aspect(a, d) -> int:
-	var to_a: Vector2 = (a.center - d.center).normalized()
-	var facing := to_a.dot(d.forward())
+func _cover_melee(cover: Dictionary) -> float:
+	if cover["works"]:
+		return 2.0
+	return 1.5 if float(cover["c"]) <= 0.4 else 1.0
+
+
+## Is the point on the flank or rear of `d`? 0 = front, 1 = flank, 2 = rear.
+func _aspect_from(p: Vector2, d) -> int:
+	var to_a: Vector2 = (p - d.center).normalized()
+	var facing: float = to_a.dot(d.forward())
 	if facing < -0.5:
 		return 2
 	if facing < 0.5:
@@ -287,67 +780,49 @@ func _aspect(a, d) -> int:
 	return 0
 
 
-func _assault(a, d) -> void:
-	var name_a: String = a.info["name"]
-	var name_d: String = d.info["name"]
-	# Attacker's closing test: -1 for every 5% lost to fire in this pulse.
-	var hurt := int(floor(20.0 * float(a.lost_pulse) / float(maxi(1, a.men + a.lost_pulse))))
-	var fail_a := morale_test(a, "close", -hurt)
-	if fail_a >= 3:
-		_fall_back(a, d.center, false)
-		_say(a, "%s's attack on %s broke up under fire before contact." % [name_a, name_d])
-		return
-	if fail_a >= 1:
-		return                                      # stalls 100 m short and tries again next pulse
-	var cover := cover_at(d.center, d.info["side"])
-	var aspect := _aspect(a, d)
-	var va: float = _melee_value(a) * float([1.0, 1.5, 2.0][aspect])
-	var vd := _melee_value(d)
-	if cover["works"]:
-		vd *= 2.0
-	elif float(cover["c"]) <= 0.4:
-		vd *= 1.5
-	# Defender's closing test.
-	var mod_d := 0
-	if va >= 2.0 * vd:
-		mod_d -= 1
-	if aspect > 0:
-		mod_d -= 2
-	if float(cover["c"]) < 1.0:
-		mod_d += 1                                  # morale_test already adds 1 for cover: +2 in all
-	var steady: bool = d.morale_state == STEADY and not d.disordered
-	if steady and d.kind == "infantry" and ratings[d.info["side"]]["formation"]["breech"]:
-		mod_d += 1
-	if steady and d.kind == "infantry" and a.kind == "cavalry" and aspect == 0:
-		mod_d += 2
-	var where := " in %s" % cover["name"] if str(cover["name"]) != "" else ""
-	var side_text: String = ["", " in flank", " in rear"][aspect]
-	var fail_d := morale_test(d, "stand", mod_d)
-	if fail_d >= 1:
-		_fall_back(d, a.center, fail_d >= 5)
-		a.disordered = true
-		a.blocked = false
-		a.dirty = true
-		_say(a, "%s attacked %s%s%s, who gave way before contact." % [name_a, name_d, where, side_text])
-		_say(d, "%s gave way before %s's attack%s." % [name_d, name_a, side_text])
-		return
-	# Both stand: the odds die.
-	var odds := va / maxf(1.0, vd)
+func _aspect(a, d) -> int:
+	return _aspect_from(a.center, d)
+
+
+func _odds_band(odds: float) -> int:
 	var band := 0
 	while band < ODDS_BANDS.size() and odds >= float(ODDS_BANDS[band]):
 		band += 1
-	var result: String = ODDS_DICE[band][_d6(a, "odds") - 1]
+	return band
+
+
+## The defender gave way or was beaten: note any guns the attacker has taken.
+func _guns_taken(a, d, had: int) -> String:
+	if had > 0 and d.guns == 0:
+		a.guns_taken += had
+		return " %d guns were taken." % had
+	return ""
+
+
+## Both sides stood: roll the odds die and apply the result.
+func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: String) -> void:
+	var name_a: String = a.info["name"]
+	var name_d: String = d.info["name"]
+	var odds := va / maxf(1.0, vd)
+	var result: String = ODDS_DICE[_odds_band(odds)][_d6(a, "odds") - 1]
 	var row: Array = MELEE[result]
+	var had: int = d.guns
 	var lost_a := _lose(a, int(round(a.men * float(row[0]))))
 	var lost_d := _lose(d, int(round(d.men * float(row[1]))))
 	a.disordered = true
 	d.disordered = true
+	a.in_melee = true
+	d.in_melee = true
+	_tire(a, FATIGUE_MELEE)
+	_tire(d, FATIGUE_MELEE)
 	match result:
 		"AR":
 			_fall_back(a, d.center, true)
 		"AP":
 			_fall_back(a, d.center, false)
-			a.morale_state = RETREATING
+		"SO":
+			if a.kind == "cavalry":
+				_fall_back(a, d.center, false)          # horsemen draw off to rally
 		"DB":
 			_fall_back(d, a.center, false)
 			a.blocked = false
@@ -358,31 +833,374 @@ func _assault(a, d) -> void:
 			d.prisoners += _lose(d, int(round(d.men * 0.4)))
 			_fall_back(d, a.center, true)
 			a.blocked = false
-	var text := "%s against %s%s%s at odds of %.1f to 1: %s. Losses %d and %d." % [
-		name_a, name_d, where, side_text, odds, row[2], lost_a, lost_d]
+	var text := "%s %s %s%s%s at odds of %.1f to 1: %s. Losses %d and %d.%s" % [
+		name_a, verb, name_d, where, side_text, odds, row[2], lost_a, lost_d, _guns_taken(a, d, had)]
 	_say(a, text)
 	_say(d, text)
 
 
+func _assault(a, d) -> void:
+	if a.kind == "cavalry":
+		_charge(a, d)
+		return
+	var name_a: String = a.info["name"]
+	var name_d: String = d.info["name"]
+	# Attacker's closing test: -1 for every 5% lost to fire in this pulse.
+	var hurt := int(floor(20.0 * float(a.lost_pulse) / float(maxi(1, a.men + a.lost_pulse))))
+	var leader := _led_in_person(a)
+	var fail_a := morale_test(a, "close", -hurt + (1 if leader != "" else 0))
+	if fail_a >= 3:
+		_fall_back(a, d.center, false)
+		_say(a, "%s's attack on %s broke up under fire before contact." % [name_a, name_d])
+		return
+	if fail_a >= 1:
+		return                                      # stalls 100 m short and tries again next pulse
+	var cover := cover_at(d.center, d.info["side"])
+	var aspect := _aspect(a, d)
+	var va: float = _melee_value(a) * float([1.0, 1.5, 2.0][aspect])
+	var vd: float = _melee_value(d) * _cover_melee(cover)
+	# Defender's closing test.
+	var mod_d := 0
+	if va >= 2.0 * vd:
+		mod_d -= 1
+	if aspect > 0:
+		mod_d -= 2
+	if float(cover["c"]) < 1.0:
+		mod_d += 1                                  # morale_test already adds 1 for cover: +2 in all
+	if d.morale_state == STEADY and not d.disordered and _breech(d):
+		mod_d += 1
+	var where := " in %s" % cover["name"] if str(cover["name"]) != "" else ""
+	var side_text: String = ["", " in flank", " in rear"][aspect]
+	if leader != "":
+		side_text += ", led in person by %s" % leader
+	var fail_d := morale_test(d, "stand", mod_d)
+	if fail_d >= 1:
+		var had: int = d.guns
+		_fall_back(d, a.center, fail_d >= 5)
+		a.disordered = true
+		a.blocked = false
+		a.dirty = true
+		_say(a, "%s attacked %s%s%s, who gave way before contact.%s" % [
+			name_a, name_d, where, side_text, _guns_taken(a, d, had)])
+		_say(d, "%s gave way before %s's attack%s." % [name_d, name_a, side_text])
+		return
+	_melee(a, d, va, vd, where, side_text, "against")
+
+
+func _can_charge(u) -> bool:
+	return u.morale_state == STEADY and not u.disordered and u.blown == 0 and fatigue_state(u) != EXHAUSTED
+
+
+## A cavalry charge: the target's volley or canister, the closing tests, then the odds die.
+## Afterwards the horses are blown whatever happened.
+func _charge(a, d) -> void:
+	var name_a: String = a.info["name"]
+	var name_d: String = d.info["name"]
+	if not _can_charge(a):
+		if not a.charge_note:
+			a.charge_note = true
+			var why := "its horses are blown" if a.blown > 0 else "it is not formed and steady"
+			if fatigue_state(a) == EXHAUSTED:
+				why = "it is exhausted"
+			_say(a, "%s cannot charge %s: %s." % [name_a, name_d, why])
+		return
+	a.charge_note = false
+	var aspect := _aspect(a, d)
+	var cover := cover_at(d.center, d.info["side"])
+	var where := " in %s" % cover["name"] if str(cover["name"]) != "" else ""
+	var side_text: String = ["", " in flank", " in rear"][aspect]
+	var formed: bool = d.morale_state == STEADY and not d.disordered
+	# The weight of the charge, taken before the ride in tires and scatters the regiment.
+	var va: float = _melee_value(a, a.lance) * float([1.0, 1.5, 2.0][aspect])
+	if gap(a, d) >= GALLOP:
+		va *= 1.5                                   # momentum
+	# What the target can throw at the horsemen as they come on.
+	var volley := 0.0
+	var volley_text := ""
+	if d.morale_state < RETREATING and not _moving(d):
+		if d.kind == "infantry":
+			volley = fire_per_minute(d, a, 80.0) * (1.5 if _breech(d) else 1.0)
+			if aspect > 0:
+				volley *= 0.5
+			volley_text = "a volley at close range"
+		elif d.guns > 0 and aspect == 0:
+			volley = fire_per_minute(d, a, 200.0)
+			volley_text = "canister"
+	var before: int = a.men
+	var shot := _lose(a, int(round(volley * float(FIRE_DIE[_d6(d, "volley") - 1]))))
+	va *= float(a.men) / float(maxi(1, before))
+	a.lost_pulse += shot
+	a.blown = BLOWN_PULSES
+	a.disordered = true
+	_tire(a, FATIGUE_CHARGE)
+	var met := ""
+	if shot > 0:
+		met = ", lost %d men to %s" % [shot, volley_text]
+	var hurt := int(floor(20.0 * float(shot) / float(maxi(1, before))))
+	var leader := _led_in_person(a)
+	if leader != "":
+		side_text += ", led in person by %s" % leader
+	# Disorder from the ride itself does not count against the closing test.
+	if morale_test(a, "close", -hurt + 1 + (1 if leader != "" else 0)) >= 1:
+		_fall_back(a, d.center, false)
+		_say(a, "%s charged %s%s%s and turned back before contact." % [name_a, name_d, where, met])
+		_say(d, "%s beat off a charge by %s." % [name_d, name_a])
+		return
+	var vd: float = _melee_value(d) * _cover_melee(cover)
+	if d.kind == "cavalry":
+		# Cavalry meets cavalry: no closing test, straight to the odds die.
+		if _can_charge(d) and not _moving(d):
+			vd = _melee_value(d, d.lance) * 1.5
+			d.blown = BLOWN_PULSES
+			_tire(d, FATIGUE_CHARGE)
+			met += ", was met by a countercharge"
+		else:
+			vd *= 0.5
+			met += ", caught them at the halt"
+		_melee(a, d, va, vd, where, side_text + met, "charged")
+		return
+	var mod_d := 0
+	if va >= 2.0 * vd:
+		mod_d -= 1
+	if float(cover["c"]) < 1.0:
+		mod_d += 1
+	if d.kind == "infantry":
+		if formed and aspect == 0 and str(formation(d)["name"]) != "march column":
+			mod_d += 2
+			if _breech(d):
+				mod_d += 1
+		else:
+			mod_d -= 3
+	elif aspect > 0:
+		mod_d -= 2
+	var fail_d := morale_test(d, "stand", mod_d)
+	if fail_d >= 1:
+		var had: int = d.guns
+		_fall_back(d, a.center, fail_d >= 3)           # men caught by cavalry run rather than retire
+		a.blocked = false
+		a.dirty = true
+		_say(a, "%s charged %s%s%s%s, who broke before contact.%s" % [
+			name_a, name_d, where, side_text, met, _guns_taken(a, d, had)])
+		_say(d, "%s broke before a charge by %s%s." % [name_d, name_a, side_text])
+		return
+	_melee(a, d, va, vd, where, side_text + met, "charged")
+
+
+## Formed cavalry within 500 m of running men rides them down: prisoners and casualties.
+func _pursue(fighters: Array) -> void:
+	var busy := {}
+	for r in fighters:
+		if r.morale_state != ROUTED or r.men < 20 or r.pursued >= PURSUIT_PULSES:
+			continue
+		for c in fighters:
+			if c.kind != "cavalry" or busy.has(c) or camp(c.info["side"]) == camp(r.info["side"]):
+				continue
+			if not _can_charge(c) or gap(c, r) > 5.0 or not sees(c, r):
+				continue
+			busy[c] = true
+			var taken := _lose(r, int(round(r.men * 0.10)))
+			var cut := _lose(r, int(round(r.men * 0.05)))
+			r.prisoners += taken
+			_tire(c, 3.0)
+			r.pursued += 1
+			if r.pursued == 1:
+				_say(c, "%s is riding down the fugitives of %s: %d prisoners so far." % [
+					c.info["name"], r.info["name"], taken])
+				_say(r, "%s is being ridden down by %s as it runs: %d taken, %d cut down." % [
+					r.info["name"], c.info["name"], taken, cut])
+			break
+
+
+# ------------------------------------------------------- the staff estimate ----
+
+## Chance that 2d6 comes up at or under the target; a 12 always fails.
+func _p_at_most(target: int) -> float:
+	var ways := 0
+	for x in range(1, 7):
+		for y in range(1, 7):
+			if x + y <= target and x + y != 12:
+				ways += 1
+	return ways / 36.0
+
+
+func _hundreds(men: float) -> String:
+	var n := int(round(men / 100.0)) * 100
+	var s := str(n)
+	return s if n < 1000 else "%s,%s" % [s.substr(0, s.length() - 3), s.substr(s.length() - 3)]
+
+
+## The engine fights unit against unit, so the estimate is about the enemy unit nearest the
+## point (`principal`): the whole force against it and half the weight of any enemy within
+## 400 m of it, under the fire of every enemy unit within 600 m.
+func _estimate_numbers(force: Array, foes: Array, principal, odds_error: float, fire_error: float) -> Dictionary:
+	var men_a := 0.0
+	var men_d := 0.0
+	var mid := Vector2.ZERO
+	var biggest_a = force[0]
+	for a in force:
+		men_a += a.men
+		mid += a.center
+		if a.men > biggest_a.men:
+			biggest_a = a
+	mid /= float(force.size())
+	var aspect := _aspect_from(mid, principal)
+	var cover := cover_at(principal.center, principal.info["side"])
+	var va := 0.0
+	var vd := 0.0
+	var fire := 0.0
+	for a in force:
+		va += _melee_value(a, a.lance) * float([1.0, 1.5, 2.0][aspect])
+	for d in foes:
+		men_d += d.men
+		var off: float = d.center.distance_to(principal.center)
+		var weight := 1.0 if d == principal else (0.5 if off <= 4.0 else 0.0)
+		vd += _melee_value(d) * _cover_melee(cover_at(d.center, d.info["side"])) * weight
+		if d.morale_state < RETREATING and off <= 6.0:
+			fire += fire_per_minute(d, biggest_a, 200.0)
+	fire *= fire_error
+	var odds := va * odds_error / maxf(1.0, vd)
+	# Four minutes under fire on the way in; the closing test feels the last pulse of it.
+	var approach := minf(fire * 4.0, men_a * 0.5)
+	var hurt := int(floor(20.0 * minf(fire * PULSE_MIN, men_a) / maxf(1.0, men_a)))
+	var target_a := _morale_target(biggest_a, -hurt)
+	var p_close := _p_at_most(target_a)
+	var p_break := 1.0 - _p_at_most(target_a + 2)
+	var mod_d := 0
+	if va * odds_error >= 2.0 * vd:
+		mod_d -= 1
+	if aspect > 0:
+		mod_d -= 2
+	if float(cover["c"]) < 1.0:
+		mod_d += 1
+	if principal.morale_state == STEADY and not principal.disordered and _breech(principal):
+		mod_d += 1
+	var p_stand := _p_at_most(_morale_target(principal, mod_d))
+	var faces: Array = ODDS_DICE[_odds_band(odds)]
+	var wins := 0.0
+	var losses := 0.0
+	var melee_loss := 0.0
+	for f in faces:
+		if str(f).begins_with("D"):
+			wins += 1.0 / 6.0
+		elif str(f).begins_with("A"):
+			losses += 1.0 / 6.0
+		melee_loss += float(MELEE[f][0]) / 6.0
+	return {
+		"men_a": men_a, "men_d": men_d, "odds": odds, "cover": str(cover["name"]), "aspect": aspect,
+		"carry": p_close * ((1.0 - p_stand) + p_stand * wins),
+		"fail": p_break + p_close * p_stand * losses,
+		"loss": approach + p_close * p_stand * melee_loss * men_a,
+	}
+
+
+func _estimate_words(n: Dictionary) -> String:
+	var carry: float = n["carry"]
+	var verdict := "will almost certainly fail"
+	if carry >= 0.7:
+		verdict = "should carry the position"
+	elif carry >= 0.5:
+		verdict = "will probably carry the position"
+	elif carry >= 0.3:
+		verdict = "could go either way"
+	elif carry >= 0.15:
+		verdict = "is likely to be repulsed"
+	var share: float = float(n["loss"]) / maxf(1.0, float(n["men_a"]))
+	var cost := "heavy"
+	if share < 0.04:
+		cost = "light"
+	elif share < 0.10:
+		cost = "moderate"
+	return "The attack %s, at %s cost: expect to lose %s to %s men." % [
+		verdict, cost, _hundreds(float(n["loss"]) * 0.7), _hundreds(float(n["loss"]) * 1.4 + 100.0)]
+
+
+## What the staff expects of an attack by `force` on the enemy about `target`. The answer is
+## worked out from the real odds, then blurred: the lower the Staff rating, the wider the
+## error. Only enemy units someone on our side can see are counted. Returns the estimate as
+## the player sees it ("text") and what the umpire knows ("truth").
+func estimate(force_in: Array, target: Vector2, counters: Array, staff: int, officer: String) -> Dictionary:
+	var force: Array = []
+	for a in force_in:
+		if _fights(a) and a.morale_state < RETREATING and a.kind != "artillery":
+			force.append(a)
+	if force.is_empty():
+		return {"text": "%s: there are no formed troops to make this attack." % officer, "truth": ""}
+	var mine := camp(force[0].info["side"])
+	# The enemy in question: whoever stands within 800 m of the point, or failing that
+	# within 800 m of the nearest enemy unit to it (up to 2 km off).
+	var anchor := target
+	var nearest := INF
+	for d in counters:
+		if _fights(d) and camp(d.info["side"]) != mine and d.morale_state < ROUTED:
+			var away: float = d.center.distance_to(target)
+			if away < nearest:
+				nearest = away
+				anchor = d.center
+	if nearest <= 8.0 or nearest > 20.0:
+		anchor = target
+	var real: Array = []
+	var seen: Array = []
+	for d in counters:
+		if _fights(d) and camp(d.info["side"]) != mine and d.morale_state < ROUTED:
+			if d.center.distance_to(anchor) <= 8.0:
+				real.append(d)
+				if seen_by_camp(d, mine, counters):
+					seen.append(d)
+	var by_distance := func(x, y): return x.center.distance_to(anchor) < y.center.distance_to(anchor)
+	real.sort_custom(by_distance)
+	seen.sort_custom(by_distance)
+	var truth := ""
+	if not real.is_empty():
+		var t := _estimate_numbers(force, real, real[0], 1.0, 1.0)
+		truth = "Umpire: true odds %.1f to 1 on %s, %d enemy units within 800 m (%s men); %d%% to carry, %d%% to be thrown back, expected loss %d." % [
+			float(t["odds"]), real[0].info["name"], real.size(), _hundreds(t["men_d"]),
+			int(round(100.0 * float(t["carry"]))), int(round(100.0 * float(t["fail"]))), int(round(float(t["loss"])))]
+	if seen.is_empty():
+		return {"text": "%s: no enemy has been seen near that point, so no estimate can be made." % officer, "truth": truth}
+	# The blur: the same question in the same quarter of an hour always gets the same answer.
+	var spread := maxf(0.0, 10.0 - staff) * 0.15
+	var key := [seed_value, "estimate", int(pulse / 5.0), int(anchor.x), int(anchor.y), force[0].uid]
+	var e1 := posmod(hash(key + ["odds"]), 2001) / 1000.0 - 1.0
+	var e2 := posmod(hash(key + ["fire"]), 2001) / 1000.0 - 1.0
+	var n := _estimate_numbers(force, seen, seen[0], pow(2.0, e1 * spread), pow(2.0, e2 * spread))
+	var place := " in the open"
+	if str(n["cover"]) != "":
+		place = " in %s" % n["cover"]
+	var angle: String = ["from the front", "in flank", "from the rear"][int(n["aspect"])]
+	var text := "%s (Staff %d): %d of our units, about %s men, against %d enemy units in sight, about %s men, the nearest%s, taken %s. %s" % [
+		officer, staff, force.size(), _hundreds(n["men_a"]), seen.size(), _hundreds(n["men_d"]), place, angle,
+		_estimate_words(n)]
+	return {"text": text, "truth": truth}
+
+
+# ------------------------------------------------------------- the pulse ----
+
 ## One combat pulse over every counter on the map.
 func resolve(counters: Array) -> void:
 	pulse += 1
+	_los_cache.clear()
+	for l in leaders:
+		l["exposed"] = false
 	var fighters: Array = []
 	for u in counters:
 		if _fights(u):
 			fighters.append(u)
 			u.lost_pulse = 0
+			u.in_melee = false
+			brigade_of(u).leader["exposed"] = false
+			if _moving(u):
+				_tire(u, FATIGUE_MARCH * PULSE_MIN * maxf(1.0, u.speed_mult * u.speed_mult))
 			if u.firing:
 				u.firing = false
 				u.dirty = true
 
-	# 1. Fire, all worked out from the same positions.
+	# 1. Fire, all worked out from the same positions, at the nearest enemy in sight.
 	var damage := {}
 	var shooter := {}
 	for a in fighters:
 		if a.morale_state >= RETREATING or (a.kind != "infantry" and a.guns <= 0):
 			continue
-		var t = nearest_enemy(a, fighters)
+		var t = _target_for(a, fighters)
 		if t == null:
 			continue
 		var per_minute := fire_per_minute(a, t)
@@ -394,6 +1212,8 @@ func resolve(counters: Array) -> void:
 		a.firing = true
 		a.fire_at = t.center
 		a.dirty = true
+		_spend(a, gap(a, t) * 100.0)
+		_tire(a, FATIGUE_FIGHT * PULSE_MIN)
 
 	# 2. Casualties and morale.
 	for t in damage:
@@ -408,6 +1228,8 @@ func resolve(counters: Array) -> void:
 		var lost := _lose(t, int(round(hits)))
 		t.lost_pulse = lost
 		t.quiet = 0
+		if not t.firing:
+			_tire(t, FATIGUE_FIGHT * PULSE_MIN)
 		var was: float = 1.0 - float(before) / float(maxi(1, t.men_start))
 		var now: float = 1.0 - float(t.men) / float(maxi(1, t.men_start))
 		var trigger: bool = lost >= 0.1 * before
@@ -417,39 +1239,60 @@ func resolve(counters: Array) -> void:
 		if trigger:
 			_apply_morale(t, morale_test(t, "fire"), shooter[t].center, "under fire")
 
-	# 3. Assaults by units that are in contact with orders to attack.
+	# 3. Assaults and charges by units that are in contact with orders to attack.
 	for a in fighters:
 		if not a.blocked or a.morale_state >= RETREATING:
 			continue
 		var d = nearest_enemy(a, fighters, false)
-		if d == null or gap(a, d) > CONTACT:
+		var reach := CHARGE_REACH if a.kind == "cavalry" else CONTACT
+		if d == null or gap(a, d) > reach:
 			a.blocked = false                       # nothing in the way any more: march on
 			continue
-		if a.stance == "attack" and a.morale_state == STEADY:
+		if a.stance == "attack" and a.morale_state == STEADY and not brigade_of(a).broken:
 			_assault(a, d)
 
-	# 4. Rout, rally and recovery.
+	# 4. Pursuit, rout, rally, rest and resupply.
+	_pursue(fighters)
 	for u in fighters:
 		u.quiet += 1
+		if u.blown > 0:
+			u.blown -= 1
 		if u.men < 0.1 * u.men_start and u.morale_state != ROUTED:
 			_fall_back(u, u.center + u.forward(), true)
 			_say(u, "%s is spent as a fighting force." % u.info["name"])
 		if u.morale_state == ROUTED:
 			u.missing += _lose(u, int(round(u.men * 0.02)))
-			if u.quiet >= 2 and morale_test(u, "rally", -2 * u.routs) == 0:
-				u.morale_state = SHAKEN
-				u.speed_mult = 1.0
-				u.halt()
-				_say(u, "%s has rallied." % u.info["name"])
+			if u.quiet >= 2:
+				_rally_in_person(u)
+				if morale_test(u, "rally", -2 * u.routs) == 0:
+					u.morale_state = SHAKEN
+					u.speed_mult = 1.0
+					u.pursued = 0
+					u.halt()
+					_say(u, "%s has rallied." % u.info["name"])
 		elif u.morale_state == RETREATING and not u.has_order:
 			u.morale_state = SHAKEN
 			u.dirty = true
 		elif u.morale_state == SHAKEN and u.quiet >= 4:
 			u.morale_state = STEADY
 			u.dirty = true
-		if u.disordered and u.quiet >= 2 and not u.has_order:
+		# A skilled brigadier gets his men back into their ranks sooner.
+		var reform := 1 if _attr(brigade_of(u).leader, u.info["side"], "skill") >= 7 else 2
+		if u.disordered and u.quiet >= reform and not u.has_order:
 			u.disordered = false
 			u.dirty = true
+		if not _moving(u) and not u.firing and u.quiet >= 1:
+			var was_tired := fatigue_state(u)
+			u.fatigue = maxf(0.0, u.fatigue - FATIGUE_REST * PULSE_MIN)
+			if fatigue_state(u) != was_tired:
+				u.dirty = true
+		_resupply(u)
+
+	# 5. Commanders under fire, then brigades that have lost half their battalions.
+	_commanders_under_fire(fighters)
+	_brigade_break(fighters)
+	events.append_array(_late)
+	_late.clear()
 	for u in fighters:
 		if u.dirty:
 			u.dirty = false

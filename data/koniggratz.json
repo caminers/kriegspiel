@@ -1113,8 +1113,8 @@
     0
    ],
    "at": [
-    7.609,
-    11.748
+    7.611,
+    11.769
    ],
    "bearing": 95,
    "seat": "",
@@ -1177,8 +1177,8 @@
     0
    ],
    "at": [
-    15.004,
-    23.736
+    14.999,
+    23.735
    ],
    "bearing": 165,
    "seat": "",
@@ -1337,8 +1337,8 @@
     0
    ],
    "at": [
-    17.487,
-    11.349
+    17.484,
+    11.338
    ],
    "bearing": 285,
    "seat": "",
@@ -1465,8 +1465,8 @@
     0
    ],
    "at": [
-    16.943,
-    10.141
+    16.942,
+    10.137
    ],
    "bearing": 275,
    "seat": "",
@@ -1681,8 +1681,8 @@
     "II Corps (Schmidt)",
     "3rd Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 649,
+   "depth_m": 316,
    "battalions": [
     "I./IR 2",
     "II./IR 2",
@@ -1692,8 +1692,92 @@
     "F./IR 42"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    203,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -223,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     223,
+     95
+    ],
+    [
+     -223,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     223,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     12.4,
@@ -1718,8 +1802,8 @@
     "II Corps (Schmidt)",
     "3rd Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 649,
+   "depth_m": 316,
    "battalions": [
     "I./IR 14",
     "II./IR 14",
@@ -1729,8 +1813,92 @@
     "F./IR 54"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    203,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -223,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     223,
+     95
+    ],
+    [
+     -223,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     223,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     12.4,
@@ -1758,10 +1926,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     11.65,
     10.0
@@ -1785,8 +1958,8 @@
     "II Corps (Schmidt)",
     "4th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 9",
     "II./IR 9",
@@ -1796,8 +1969,92 @@
     "F./IR 49"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     12.541,
@@ -1822,8 +2079,8 @@
     "II Corps (Schmidt)",
     "4th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 21",
     "II./IR 21",
@@ -1833,8 +2090,92 @@
     "F./IR 61"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     12.459,
@@ -1862,10 +2203,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     11.753,
     11.465
@@ -1892,10 +2238,24 @@
    "frontage_m": 656,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "rating": {
+    "label": "Cuirassiers and Uhlans",
+    "effective_m": 0,
+    "long_m": 0,
+    "fire": 0.0,
+    "melee": 7.0,
+    "morale": 7.0
+   },
+   "lance": 0.5,
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     10.9,
     10.855
@@ -1922,10 +2282,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     10.9,
     10.197
@@ -1949,8 +2314,8 @@
     "III Corps (no corps HQ)",
     "5th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 649,
+   "depth_m": 316,
    "battalions": [
     "I./IR 8",
     "II./IR 8",
@@ -1960,8 +2325,92 @@
     "F./IR 48"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    203,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -223,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     223,
+     95
+    ],
+    [
+     -223,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     223,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     10.762,
@@ -1986,8 +2435,8 @@
     "III Corps (no corps HQ)",
     "5th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 649,
+   "depth_m": 316,
    "battalions": [
     "I./IR 12",
     "II./IR 12",
@@ -1997,8 +2446,92 @@
     "F./IR 18"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    203,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -223,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     223,
+     95
+    ],
+    [
+     -223,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     223,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     10.438,
@@ -2026,10 +2559,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     9.895,
     14.157
@@ -2053,8 +2591,8 @@
     "III Corps (no corps HQ)",
     "6th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 35",
     "II./IR 35",
@@ -2064,8 +2602,92 @@
     "F./IR 60"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     10.382,
@@ -2090,8 +2712,8 @@
     "III Corps (no corps HQ)",
     "6th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 24",
     "II./IR 24",
@@ -2101,8 +2723,92 @@
     "F./IR 64"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     10.218,
@@ -2130,10 +2836,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     9.561,
     12.53
@@ -2157,8 +2868,8 @@
     "IV Corps (no corps HQ)",
     "7th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 26",
     "II./IR 26",
@@ -2168,8 +2879,92 @@
     "F./IR 66"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     14.811,
@@ -2194,8 +2989,8 @@
     "IV Corps (no corps HQ)",
     "7th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 27",
     "II./IR 27",
@@ -2205,8 +3000,92 @@
     "F./IR 67"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     13.989,
@@ -2234,10 +3113,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     14.025,
     15.75
@@ -2261,8 +3145,8 @@
     "IV Corps (no corps HQ)",
     "8th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 31",
     "II./IR 31",
@@ -2272,8 +3156,92 @@
     "F./IR 71"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     12.523,
@@ -2298,16 +3266,64 @@
     "IV Corps (no corps HQ)",
     "8th Division"
    ],
-   "frontage_m": 450,
-   "depth_m": 400,
+   "frontage_m": 454,
+   "depth_m": 316,
    "battalions": [
     "I./IR 72",
     "II./IR 72",
     "F./IR 72"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -118,
+     95
+    ],
+    [
+     118,
+     95
+    ],
+    [
+     0,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     12.277,
@@ -2335,10 +3351,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     11.676,
     13.094
@@ -2362,13 +3383,18 @@
     "Army troops",
     ""
    ],
-   "frontage_m": 1200,
+   "frontage_m": 1440,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     11.4,
     13.2
@@ -2395,13 +3421,18 @@
    "frontage_m": 656,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "rating": {
+    "label": "Cuirassiers",
+    "effective_m": 0,
+    "long_m": 0,
+    "fire": 0.0,
+    "melee": 7.0,
+    "morale": 7.0
+   },
+   "lance": 0.0,
    "at": [
-    8.692,
-    12.646
+    8.699,
+    12.73
    ],
    "bearing": 95
   },
@@ -2422,16 +3453,30 @@
     "Cavalry Corps (Prince Albert)",
     ""
    ],
-   "frontage_m": 900,
+   "frontage_m": 984,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "rating": {
+    "label": "Dragoons and Uhlans",
+    "effective_m": 0,
+    "long_m": 0,
+    "fire": 0.7,
+    "melee": 6.7,
+    "morale": 7.0
+   },
+   "lance": 0.67,
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
-    8.611,
-    11.722
+    8.614,
+    11.763
    ],
    "bearing": 95
   },
@@ -2452,16 +3497,21 @@
     "Cavalry Corps (Prince Albert)",
     ""
    ],
-   "frontage_m": 900,
+   "frontage_m": 984,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "rating": {
+    "label": "Dragoons and Hussars and Uhlans",
+    "effective_m": 150,
+    "long_m": 300,
+    "fire": 1.3,
+    "melee": 6.3,
+    "morale": 7.0
+   },
+   "lance": 0.33,
    "at": [
-    8.519,
-    10.676
+    8.515,
+    10.634
    ],
    "bearing": 95
   },
@@ -2485,10 +3535,24 @@
    "frontage_m": 656,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "rating": {
+    "label": "Dragoons and Hussars",
+    "effective_m": 150,
+    "long_m": 300,
+    "fire": 2.0,
+    "melee": 6.0,
+    "morale": 7.0
+   },
+   "lance": 0.0,
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     8.202,
     11.635
@@ -2512,8 +3576,8 @@
     "",
     "14th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 16",
     "II./IR 16",
@@ -2523,8 +3587,92 @@
     "F./IR 56"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     8.518,
@@ -2549,8 +3697,8 @@
     "",
     "14th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 17",
     "II./IR 17",
@@ -2560,8 +3708,92 @@
     "F./IR 57"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     8.682,
@@ -2589,10 +3821,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     7.861,
     6.87
@@ -2616,8 +3853,8 @@
     "",
     "15th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 25",
     "II./IR 25",
@@ -2627,8 +3864,92 @@
     "F./IR 65"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     10.277,
@@ -2653,8 +3974,8 @@
     "",
     "15th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 28",
     "II./IR 28",
@@ -2664,8 +3985,92 @@
     "F./IR 68"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     10.523,
@@ -2693,10 +4098,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     9.676,
     6.406
@@ -2720,8 +4130,8 @@
     "",
     "16th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 29",
     "II./IR 29",
@@ -2731,8 +4141,92 @@
     "F./IR 69"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     6.759,
@@ -2757,8 +4251,8 @@
     "",
     "16th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -2768,8 +4262,92 @@
     "6. Bataillon"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     6.841,
@@ -2797,10 +4375,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     6.053,
     6.535
@@ -2827,13 +4410,18 @@
    "frontage_m": 656,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "rating": {
+    "label": "Hussars and Uhlans",
+    "effective_m": 0,
+    "long_m": 0,
+    "fire": 1.0,
+    "melee": 6.5,
+    "morale": 7.0
+   },
+   "lance": 0.5,
    "at": [
-    5.101,
-    8.036
+    5.097,
+    8.078
    ],
    "bearing": 85
   },
@@ -2854,13 +4442,18 @@
     "Army troops",
     ""
    ],
-   "frontage_m": 900,
+   "frontage_m": 984,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "rating": {
+    "label": "Cuirassiers and Hussars and Reiter",
+    "effective_m": 150,
+    "long_m": 300,
+    "fire": 1.3,
+    "melee": 6.3,
+    "morale": 7.0
+   },
+   "lance": 0.0,
    "at": [
     5.182,
     7.111
@@ -2887,13 +4480,18 @@
    "frontage_m": 1080,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
-    5.281,
-    5.976
+    5.285,
+    5.934
    ],
    "bearing": 85
   },
@@ -2914,8 +4512,8 @@
     "Guard Corps (Prince August of Württemberg)",
     "1st Guard Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 667,
+   "depth_m": 316,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -2925,8 +4523,92 @@
     "6. Bataillon"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    209,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -229,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     229,
+     95
+    ],
+    [
+     -229,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     229,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Guard infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 7,
+    "morale": 9
+   },
+   "battalion_ratings": [
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    }
    ],
    "at": [
     18.868,
@@ -2951,8 +4633,8 @@
     "Guard Corps (Prince August of Württemberg)",
     "1st Guard Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 667,
+   "depth_m": 316,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -2962,8 +4644,92 @@
     "6. Bataillon"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    209,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -229,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     229,
+     95
+    ],
+    [
+     -229,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     229,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Guard infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 7,
+    "morale": 9
+   },
+   "battalion_ratings": [
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    }
    ],
    "at": [
     17.932,
@@ -2991,10 +4757,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     18.53,
     21.139
@@ -3018,8 +4789,8 @@
     "Guard Corps (Prince August of Württemberg)",
     "2nd Guard Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 667,
+   "depth_m": 316,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -3029,8 +4800,92 @@
     "6. Bataillon"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    209,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -229,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     229,
+     95
+    ],
+    [
+     -229,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     229,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Guard infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 7,
+    "morale": 9
+   },
+   "battalion_ratings": [
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    }
    ],
    "at": [
     19.668,
@@ -3055,8 +4910,8 @@
     "Guard Corps (Prince August of Württemberg)",
     "2nd Guard Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 667,
+   "depth_m": 316,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -3066,8 +4921,92 @@
     "6. Bataillon"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    209,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -229,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     229,
+     95
+    ],
+    [
+     -229,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     229,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Guard infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 7,
+    "morale": 9
+   },
+   "battalion_ratings": [
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    },
+    {
+     "label": "Guard infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 7,
+     "morale": 9
+    }
    ],
    "at": [
     18.732,
@@ -3095,10 +5034,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     19.33,
     22.939
@@ -3125,10 +5069,24 @@
    "frontage_m": 656,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "rating": {
+    "label": "Cuirassiers",
+    "effective_m": 0,
+    "long_m": 0,
+    "fire": 0.0,
+    "melee": 7.0,
+    "morale": 7.0
+   },
+   "lance": 0.0,
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     20.695,
     22.948
@@ -3155,10 +5113,15 @@
    "frontage_m": 450,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     20.003,
     23.07
@@ -3182,8 +5145,8 @@
     "I Corps (Bonin)",
     "1st Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 655,
+   "depth_m": 316,
    "battalions": [
     "I./IR 1",
     "II./IR 1",
@@ -3193,8 +5156,92 @@
     "F./IR 41"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    205,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -225,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     225,
+     95
+    ],
+    [
+     -225,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     225,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     15.059,
@@ -3219,8 +5266,8 @@
     "I Corps (Bonin)",
     "1st Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 655,
+   "depth_m": 316,
    "battalions": [
     "I./IR 3",
     "II./IR 3",
@@ -3230,8 +5277,92 @@
     "F./IR 43"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    205,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -225,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     225,
+     95
+    ],
+    [
+     -225,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     225,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     14.141,
@@ -3259,10 +5390,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     14.406,
     22.724
@@ -3286,8 +5422,8 @@
     "I Corps (Bonin)",
     "2nd Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 655,
+   "depth_m": 316,
    "battalions": [
     "I./IR 4",
     "II./IR 4",
@@ -3297,8 +5433,92 @@
     "F./IR 44"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    205,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -225,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     225,
+     95
+    ],
+    [
+     -225,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     225,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     16.668,
@@ -3323,8 +5543,8 @@
     "I Corps (Bonin)",
     "2nd Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 655,
+   "depth_m": 316,
    "battalions": [
     "I./IR 5",
     "II./IR 5",
@@ -3334,8 +5554,92 @@
     "F./IR 45"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    205,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -225,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     225,
+     95
+    ],
+    [
+     -225,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     225,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     15.732,
@@ -3363,10 +5667,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     16.07,
     23.639
@@ -3390,13 +5699,27 @@
     "I Corps (Bonin)",
     ""
    ],
-   "frontage_m": 900,
+   "frontage_m": 984,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "rating": {
+    "label": "Cuirassiers and Uhlans",
+    "effective_m": 0,
+    "long_m": 0,
+    "fire": 0.0,
+    "melee": 7.0,
+    "morale": 7.0
+   },
+   "lance": 0.67,
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     15.34,
     23.46
@@ -3423,13 +5746,18 @@
    "frontage_m": 540,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
-    14.483,
-    23.309
+    14.442,
+    23.302
    ],
    "bearing": 170
   },
@@ -3450,8 +5778,8 @@
     "V Corps (Steinmetz)",
     "9th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 613,
+   "depth_m": 316,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -3461,8 +5789,92 @@
     "6. Bataillon"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    191,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -211,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     211,
+     95
+    ],
+    [
+     -211,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     211,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     24.646,
@@ -3487,16 +5899,64 @@
     "V Corps (Steinmetz)",
     "9th Division"
    ],
-   "frontage_m": 450,
-   "depth_m": 400,
+   "frontage_m": 350,
+   "depth_m": 316,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
     "3. Bataillon"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    165,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -92,
+     95
+    ],
+    [
+     92,
+     95
+    ],
+    [
+     0,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     23.754,
@@ -3524,10 +5984,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     24.457,
     23.105
@@ -3551,8 +6016,8 @@
     "V Corps (Steinmetz)",
     "10th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 613,
+   "depth_m": 316,
    "battalions": [
     "I./IR 6",
     "II./IR 6",
@@ -3562,8 +6027,92 @@
     "F./IR 46"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    191,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -211,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     211,
+     95
+    ],
+    [
+     -211,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     211,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     26.046,
@@ -3588,8 +6137,8 @@
     "V Corps (Steinmetz)",
     "10th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 613,
+   "depth_m": 316,
    "battalions": [
     "I./IR 47",
     "II./IR 47",
@@ -3599,8 +6148,92 @@
     "F./IR 52"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    191,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -211,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     211,
+     95
+    ],
+    [
+     -211,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     211,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     25.154,
@@ -3628,10 +6261,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     25.857,
     22.305
@@ -3658,10 +6296,15 @@
    "frontage_m": 540,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     25.4,
     23.2
@@ -3685,8 +6328,8 @@
     "VI Corps (Mutius)",
     "11th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 10",
     "II./IR 10",
@@ -3696,8 +6339,92 @@
     "F./IR 50"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     21.359,
@@ -3722,8 +6449,8 @@
     "VI Corps (Mutius)",
     "11th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 38",
     "II./IR 38",
@@ -3733,8 +6460,92 @@
     "F./IR 51"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     20.441,
@@ -3762,10 +6573,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     21.094,
     20.624
@@ -3789,8 +6605,8 @@
     "VI Corps (Mutius)",
     "12th Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 691,
+   "depth_m": 316,
    "battalions": [
     "I./IR 22",
     "II./IR 22",
@@ -3800,8 +6616,92 @@
     "F./IR 23"
    ],
    "battalion_footprint_m": [
-    250,
-    200
+    217,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -237,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     237,
+     95
+    ],
+    [
+     -237,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     237,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line and fusilier infantry",
+    "fire": 8,
+    "effective_m": 250,
+    "long_m": 600,
+    "melee": 6,
+    "morale": 7
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line and fusilier infantry",
+     "fire": 8,
+     "effective_m": 250,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     22.3,
@@ -3829,10 +6729,15 @@
    "frontage_m": 360,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     22.617,
     19.68
@@ -3859,10 +6764,24 @@
    "frontage_m": 328,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "rating": {
+    "label": "Hussars",
+    "effective_m": 150,
+    "long_m": 300,
+    "fire": 2.0,
+    "melee": 6.0,
+    "morale": 7.0
+   },
+   "lance": 0.0,
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     22.6,
     21.2
@@ -3889,10 +6808,15 @@
    "frontage_m": 656,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "rating": {
+    "label": "Cuirassiers",
+    "effective_m": 0,
+    "long_m": 0,
+    "fire": 0.0,
+    "melee": 7.0,
+    "morale": 7.0
+   },
+   "lance": 0.0,
    "at": [
     18.406,
     23.4
@@ -3919,10 +6843,15 @@
    "frontage_m": 656,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "rating": {
+    "label": "Hussars and Uhlans",
+    "effective_m": 150,
+    "long_m": 300,
+    "fire": 1.0,
+    "melee": 6.5,
+    "morale": 7.0
+   },
+   "lance": 0.5,
    "at": [
     17.6,
     23.4
@@ -3949,10 +6878,24 @@
    "frontage_m": 656,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    250,
-    200
-   ],
+   "rating": {
+    "label": "Hussars and Uhlans",
+    "effective_m": 150,
+    "long_m": 300,
+    "fire": 1.0,
+    "melee": 6.5,
+    "morale": 7.0
+   },
+   "lance": 0.5,
+   "gun_rating": {
+    "label": "Rifled battery",
+    "effective_m": 2200,
+    "long_m": 3500,
+    "fire": 6.0,
+    "melee": 2.0,
+    "morale": 6.0,
+    "shrapnel": false
+   },
    "at": [
     16.794,
     23.4
@@ -3976,8 +6919,8 @@
     "I Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 460,
+   "depth_m": 323,
    "battalions": [
     "I./IR 30",
     "II./IR 30",
@@ -3988,9 +6931,114 @@
     "FJB 18"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    140,
+    20
    ],
+   "battalion_layout": [
+    [
+     -160,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     160,
+     38
+    ],
+    [
+     -160,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     160,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.4,
+    "morale": 5.9
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 30 (Ruthenian and Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 30 (Ruthenian and Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 30 (Ruthenian and Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 34 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 34 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 34 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     18.038,
     8.954
@@ -4014,8 +7062,8 @@
     "I Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 460,
+   "depth_m": 323,
    "battalions": [
     "I./IR 33",
     "II./IR 33",
@@ -4026,9 +7074,114 @@
     "FJB 32"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    140,
+    20
    ],
+   "battalion_layout": [
+    [
+     -160,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     160,
+     38
+    ],
+    [
+     -160,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     160,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 6.6,
+    "morale": 5.0
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 33 (Romanian and Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 33 (Romanian and Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 33 (Romanian and Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 38 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Line infantry, IR 38 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Line infantry, IR 38 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     18.362,
     9.846
@@ -4052,8 +7205,8 @@
     "I Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 460,
+   "depth_m": 323,
    "battalions": [
     "I./IR 18",
     "II./IR 18",
@@ -4064,9 +7217,114 @@
     "FJB 29"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    140,
+    20
    ],
+   "battalion_layout": [
+    [
+     -160,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     160,
+     38
+    ],
+    [
+     -160,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     160,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 6.6,
+    "morale": 5.4
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 18 (Czech)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 18 (Czech)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 18 (Czech)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 45 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Line infantry, IR 45 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Line infantry, IR 45 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     18.742,
     8.697
@@ -4090,8 +7348,8 @@
     "I Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 460,
+   "depth_m": 323,
    "battalions": [
     "I./IR 42",
     "II./IR 42",
@@ -4102,9 +7360,114 @@
     "FJB 26"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    140,
+    20
    ],
+   "battalion_layout": [
+    [
+     -160,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     160,
+     38
+    ],
+    [
+     -160,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     160,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.0,
+    "morale": 6.3
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 42 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 42 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 42 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 73 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 73 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 73 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     19.067,
     9.59
@@ -4128,8 +7491,8 @@
     "I Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 460,
+   "depth_m": 323,
    "battalions": [
     "I./IR 35",
     "II./IR 35",
@@ -4140,9 +7503,114 @@
     "FJB 22"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    140,
+    20
    ],
+   "battalion_layout": [
+    [
+     -160,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     160,
+     38
+    ],
+    [
+     -160,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     160,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.0,
+    "morale": 6.3
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 35 (Czech and German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 35 (Czech and German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 35 (Czech and German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 72 (Slovak and Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 72 (Slovak and Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 72 (Slovak and Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     19.61,
     8.887
@@ -4169,10 +7637,15 @@
    "frontage_m": 328,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Hussars",
+    "effective_m": 100,
+    "long_m": 200,
+    "fire": 1.0,
+    "melee": 8.0,
+    "morale": 8.0
+   },
+   "lance": 0.0,
    "at": [
     20.186,
     8.278
@@ -4199,10 +7672,15 @@
    "frontage_m": 600,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "gun_rating": {
+    "label": "4-pdr battery, 8-pdr battery, Rocket battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 7.2,
+    "melee": 1.8,
+    "morale": 7.4,
+    "shrapnel": true
+   },
    "at": [
     20.396,
     8.855
@@ -4226,8 +7704,8 @@
     "II Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 547,
+   "depth_m": 323,
    "battalions": [
     "I./IR 40",
     "II./IR 40",
@@ -4238,9 +7716,114 @@
     "FJB 2"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    169,
+    20
    ],
+   "battalion_layout": [
+    [
+     -189,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     189,
+     38
+    ],
+    [
+     -189,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     189,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.4,
+    "morale": 6.3
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 40 (Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 40 (Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 40 (Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 69 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 69 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 69 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     17.441,
     14.277
@@ -4264,8 +7847,8 @@
     "II Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 547,
+   "depth_m": 323,
    "battalions": [
     "I./IR 14",
     "II./IR 14",
@@ -4276,9 +7859,114 @@
     "FJB 9"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    169,
+    20
    ],
+   "battalion_layout": [
+    [
+     -189,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     189,
+     38
+    ],
+    [
+     -189,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     189,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.0,
+    "morale": 6.3
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 14 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 14 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 14 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 27 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 27 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 27 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     18.359,
     14.523
@@ -4302,8 +7990,8 @@
     "II Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 547,
+   "depth_m": 323,
    "battalions": [
     "I./IR 64",
     "II./IR 64",
@@ -4314,9 +8002,114 @@
     "FJB 11"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    169,
+    20
    ],
+   "battalion_layout": [
+    [
+     -189,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     189,
+     38
+    ],
+    [
+     -189,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     189,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 6.6,
+    "morale": 5.0
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 64 (Romanian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 64 (Romanian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 64 (Romanian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 80 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Line infantry, IR 80 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Line infantry, IR 80 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     17.635,
     13.553
@@ -4340,8 +8133,8 @@
     "II Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 547,
+   "depth_m": 323,
    "battalions": [
     "I./IR 47",
     "II./IR 47",
@@ -4352,9 +8145,114 @@
     "FJB 20"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    169,
+    20
    ],
+   "battalion_layout": [
+    [
+     -189,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     189,
+     38
+    ],
+    [
+     -189,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     189,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.0,
+    "morale": 6.3
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 47 (German and Slovene)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 47 (German and Slovene)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 47 (German and Slovene)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 57 (Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 57 (Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 57 (Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     18.553,
     13.798
@@ -4381,10 +8279,15 @@
    "frontage_m": 328,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Uhlans",
+    "effective_m": 100,
+    "long_m": 200,
+    "fire": 1.0,
+    "melee": 8.0,
+    "morale": 8.0
+   },
+   "lance": 1.0,
    "at": [
     17.926,
     12.854
@@ -4411,10 +8314,15 @@
    "frontage_m": 600,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "gun_rating": {
+    "label": "4-pdr battery, 8-pdr battery, Rocket battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 7.2,
+    "melee": 1.8,
+    "morale": 7.4,
+    "shrapnel": true
+   },
    "at": [
     18.519,
     13.013
@@ -4438,8 +8346,8 @@
     "III Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 547,
+   "depth_m": 323,
    "battalions": [
     "I./IR 46",
     "II./IR 46",
@@ -4450,9 +8358,114 @@
     "FJB 4"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    169,
+    20
    ],
+   "battalion_layout": [
+    [
+     -189,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     189,
+     38
+    ],
+    [
+     -189,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     189,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.9,
+    "morale": 6.3
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 46 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 46 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 46 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 62 (Magyar and Romanian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 62 (Magyar and Romanian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 62 (Magyar and Romanian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     15.777,
     11.341
@@ -4476,8 +8489,8 @@
     "III Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 547,
+   "depth_m": 323,
    "battalions": [
     "I./IR 52",
     "II./IR 52",
@@ -4488,9 +8501,114 @@
     "FJB 1"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    169,
+    20
    ],
+   "battalion_layout": [
+    [
+     -189,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     189,
+     38
+    ],
+    [
+     -189,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     189,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.4,
+    "morale": 6.3
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 52 (Magyar and German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 52 (Magyar and German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 52 (Magyar and German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 78 (Croat and Serb)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 78 (Croat and Serb)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 78 (Croat and Serb)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     16.023,
     12.259
@@ -4514,8 +8632,8 @@
     "III Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 547,
+   "depth_m": 323,
    "battalions": [
     "I./IR 44",
     "II./IR 44",
@@ -4526,9 +8644,114 @@
     "FJB 3"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    169,
+    20
    ],
+   "battalion_layout": [
+    [
+     -189,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     189,
+     38
+    ],
+    [
+     -189,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     189,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.4,
+    "morale": 6.3
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 44 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 44 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 44 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 49 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 49 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 49 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     16.502,
     11.147
@@ -4552,8 +8775,8 @@
     "III Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 360,
+   "depth_m": 323,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -4563,8 +8786,89 @@
    ],
    "battalion_footprint_m": [
     170,
-    40
+    20
    ],
+   "battalion_layout": [
+    [
+     -95,
+     38
+    ],
+    [
+     95,
+     38
+    ],
+    [
+     -95,
+     -152
+    ],
+    [
+     95,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Fourth battalions and Grenzer",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.0,
+    "melee": 5.0,
+    "morale": 4.8
+   },
+   "battalion_ratings": [
+    {
+     "label": "Fourth battalions and depot units",
+     "fire": 2,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 4,
+     "morale": 3
+    },
+    {
+     "label": "Fourth battalions and depot units",
+     "fire": 2,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 4,
+     "morale": 3
+    },
+    {
+     "label": "Feldjäger and Kaiserjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    },
+    {
+     "label": "Grenzer",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 5,
+     "morale": 5
+    },
+    {
+     "label": "Grenzer",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 5,
+     "morale": 5
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     16.747,
     12.065
@@ -4588,13 +8892,18 @@
     "III Corps",
     ""
    ],
-   "frontage_m": 300,
+   "frontage_m": 164,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Uhlans",
+    "effective_m": 100,
+    "long_m": 200,
+    "fire": 1.0,
+    "melee": 8.0,
+    "morale": 8.0
+   },
+   "lance": 1.0,
    "at": [
     17.252,
     11.05
@@ -4621,13 +8930,18 @@
    "frontage_m": 600,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "gun_rating": {
+    "label": "4-pdr battery, 8-pdr battery, Rocket battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 7.2,
+    "melee": 1.8,
+    "morale": 7.4,
+    "shrapnel": true
+   },
    "at": [
-    17.407,
-    11.629
+    17.39,
+    11.563
    ],
    "bearing": 285
   },
@@ -4648,8 +8962,8 @@
     "IV Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 520,
+   "depth_m": 323,
    "battalions": [
     "I./IR 12",
     "II./IR 12",
@@ -4660,9 +8974,114 @@
     "FJB 27"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    160,
+    20
    ],
+   "battalion_layout": [
+    [
+     -180,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     180,
+     38
+    ],
+    [
+     -180,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     180,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.0,
+    "morale": 5.4
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 12 (Magyar and Slovak)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 12 (Magyar and Slovak)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 12 (Magyar and Slovak)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 26 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Line infantry, IR 26 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Line infantry, IR 26 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     15.936,
     13.495
@@ -4686,8 +9105,8 @@
     "IV Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 520,
+   "depth_m": 323,
    "battalions": [
     "I./IR 6",
     "II./IR 6",
@@ -4698,9 +9117,114 @@
     "FJB 13"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    160,
+    20
    ],
+   "battalion_layout": [
+    [
+     -180,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     180,
+     38
+    ],
+    [
+     -180,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     180,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.0,
+    "morale": 6.3
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 6 (German and Serb)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 6 (German and Serb)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 6 (German and Serb)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 61 (German and Romanian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 61 (German and Romanian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 61 (German and Romanian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     16.664,
     14.105
@@ -4724,8 +9248,8 @@
     "IV Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 520,
+   "depth_m": 323,
    "battalions": [
     "I./IR 37",
     "II./IR 37",
@@ -4736,9 +9260,114 @@
     "FJB 8"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    160,
+    20
    ],
+   "battalion_layout": [
+    [
+     -180,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     180,
+     38
+    ],
+    [
+     -180,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     180,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.4,
+    "morale": 5.9
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 37 (Magyar and Romanian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 37 (Magyar and Romanian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 37 (Magyar and Romanian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 51 (Romanian and Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 51 (Romanian and Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 51 (Romanian and Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     16.418,
     12.92
@@ -4762,8 +9391,8 @@
     "IV Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 520,
+   "depth_m": 323,
    "battalions": [
     "I./IR 67",
     "II./IR 67",
@@ -4774,9 +9403,114 @@
     "FJB 30"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    160,
+    20
    ],
+   "battalion_layout": [
+    [
+     -180,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     180,
+     38
+    ],
+    [
+     -180,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     180,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.4,
+    "morale": 6.3
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 67 (Slovak)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 67 (Slovak)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 67 (Slovak)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 68 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 68 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 68 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     17.146,
     13.531
@@ -4803,10 +9537,15 @@
    "frontage_m": 328,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Hussars",
+    "effective_m": 100,
+    "long_m": 200,
+    "fire": 1.0,
+    "melee": 8.0,
+    "morale": 8.0
+   },
+   "lance": 0.0,
    "at": [
     16.977,
     12.41
@@ -4833,10 +9572,15 @@
    "frontage_m": 600,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "gun_rating": {
+    "label": "4-pdr battery, 8-pdr battery, Rocket battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 7.2,
+    "melee": 1.8,
+    "morale": 7.4,
+    "shrapnel": true
+   },
    "at": [
     17.447,
     12.805
@@ -4860,8 +9604,8 @@
     "VI Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 448,
+   "depth_m": 323,
    "battalions": [
     "I./IR 9",
     "II./IR 9",
@@ -4872,9 +9616,114 @@
     "FJB 6"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    136,
+    20
    ],
+   "battalion_layout": [
+    [
+     -156,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     156,
+     38
+    ],
+    [
+     -156,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     156,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 6.6,
+    "morale": 5.0
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 9 (Ruthenian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 9 (Ruthenian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 9 (Ruthenian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 79 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Line infantry, IR 79 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Line infantry, IR 79 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     19.038,
     10.954
@@ -4898,8 +9747,8 @@
     "VI Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 448,
+   "depth_m": 323,
    "battalions": [
     "I./IR 41",
     "II./IR 41",
@@ -4910,9 +9759,114 @@
     "FJB 25"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    136,
+    20
    ],
+   "battalion_layout": [
+    [
+     -156,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     156,
+     38
+    ],
+    [
+     -156,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     156,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.0,
+    "morale": 5.9
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 41 (Romanian and Ruthenian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 41 (Romanian and Ruthenian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 41 (Romanian and Ruthenian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 56 (Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 56 (Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 56 (Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     19.362,
     11.846
@@ -4936,8 +9890,8 @@
     "VI Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 448,
+   "depth_m": 323,
    "battalions": [
     "I./IR 4",
     "II./IR 4",
@@ -4948,9 +9902,114 @@
     "FJB 17"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    136,
+    20
    ],
+   "battalion_layout": [
+    [
+     -156,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     156,
+     38
+    ],
+    [
+     -156,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     156,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.0,
+    "morale": 5.9
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 4 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 4 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 4 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 55 (Ruthenian and Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 55 (Ruthenian and Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 55 (Ruthenian and Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     19.742,
     10.697
@@ -4974,8 +10033,8 @@
     "VI Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 448,
+   "depth_m": 323,
    "battalions": [
     "I./IR 20",
     "II./IR 20",
@@ -4986,9 +10045,114 @@
     "FJB 14"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    136,
+    20
    ],
+   "battalion_layout": [
+    [
+     -156,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     156,
+     38
+    ],
+    [
+     -156,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     156,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.4,
+    "morale": 6.3
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 20 (Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 20 (Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 20 (Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 60 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 60 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 60 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     20.067,
     11.59
@@ -5015,10 +10179,15 @@
    "frontage_m": 328,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Uhlans",
+    "effective_m": 100,
+    "long_m": 200,
+    "fire": 1.0,
+    "melee": 8.0,
+    "morale": 8.0
+   },
+   "lance": 1.0,
    "at": [
     20.461,
     10.478
@@ -5045,10 +10214,15 @@
    "frontage_m": 720,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "gun_rating": {
+    "label": "4-pdr battery, 8-pdr battery, Rocket battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 7.3,
+    "melee": 1.8,
+    "morale": 7.5,
+    "shrapnel": true
+   },
    "at": [
     20.691,
     11.112
@@ -5072,8 +10246,8 @@
     "VIII Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 337,
+   "depth_m": 323,
    "battalions": [
     "I./IR 15",
     "II./IR 15",
@@ -5084,9 +10258,114 @@
     "FJB 5"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    99,
+    20
    ],
+   "battalion_layout": [
+    [
+     -119,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     119,
+     38
+    ],
+    [
+     -119,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     119,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.0,
+    "morale": 5.4
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 15 (Ruthenian and Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 15 (Ruthenian and Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 15 (Ruthenian and Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 77 (Ruthenian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 77 (Ruthenian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 77 (Ruthenian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     16.282,
     5.932
@@ -5110,8 +10389,8 @@
     "VIII Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 406,
+   "depth_m": 323,
    "battalions": [
     "I./IR 8",
     "II./IR 8",
@@ -5122,9 +10401,114 @@
     "FJB 31"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    122,
+    20
    ],
+   "battalion_layout": [
+    [
+     -142,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     142,
+     38
+    ],
+    [
+     -142,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     142,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.0,
+    "morale": 6.3
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 8 (Czech)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 8 (Czech)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 8 (Czech)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 74 (Czech and German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 74 (Czech and German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 74 (Czech and German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     16.118,
     6.868
@@ -5148,8 +10532,8 @@
     "VIII Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 523,
+   "depth_m": 210,
    "battalions": [
     "I./IR 25",
     "II./IR 25",
@@ -5159,9 +10543,102 @@
     "III./IR 71"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    161,
+    20
    ],
+   "battalion_layout": [
+    [
+     -181,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     181,
+     95
+    ],
+    [
+     -181,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     181,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.0,
+    "melee": 7.5,
+    "morale": 6.0
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 25 (Magyar and Slovak)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 25 (Magyar and Slovak)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 25 (Magyar and Slovak)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 71 (Slovak)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 71 (Slovak)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 71 (Slovak)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     17.021,
     6.062
@@ -5185,8 +10662,8 @@
     "VIII Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 526,
+   "depth_m": 323,
    "battalions": [
     "I./IR 21",
     "II./IR 21",
@@ -5197,9 +10674,114 @@
     "FJB 24"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    162,
+    20
    ],
+   "battalion_layout": [
+    [
+     -182,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     182,
+     38
+    ],
+    [
+     -182,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     182,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.4,
+    "morale": 6.3
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 21 (Czech)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 21 (Czech)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 21 (Czech)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 32 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 32 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 32 (Magyar)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     16.856,
     6.998
@@ -5226,10 +10808,15 @@
    "frontage_m": 410,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Uhlans",
+    "effective_m": 100,
+    "long_m": 200,
+    "fire": 1.0,
+    "melee": 8.0,
+    "morale": 8.0
+   },
+   "lance": 1.0,
    "at": [
     17.753,
     6.232
@@ -5256,10 +10843,15 @@
    "frontage_m": 720,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "gun_rating": {
+    "label": "4-pdr battery, 8-pdr battery, Rocket battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 7.3,
+    "melee": 1.8,
+    "morale": 7.5,
+    "shrapnel": true
+   },
    "at": [
     17.629,
     6.936
@@ -5283,8 +10875,8 @@
     "X Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 397,
+   "depth_m": 323,
    "battalions": [
     "I./IR 10",
     "II./IR 10",
@@ -5295,9 +10887,114 @@
     "FJB 12"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    119,
+    20
    ],
+   "battalion_layout": [
+    [
+     -139,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     139,
+     38
+    ],
+    [
+     -139,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     139,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.0,
+    "morale": 5.9
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 10 (Polish and Ruthenian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 10 (Polish and Ruthenian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 10 (Polish and Ruthenian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 24 (Ruthenian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 24 (Ruthenian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 24 (Ruthenian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     15.259,
     9.827
@@ -5321,8 +11018,8 @@
     "X Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 397,
+   "depth_m": 323,
    "battalions": [
     "I./IR 2",
     "II./IR 2",
@@ -5333,9 +11030,114 @@
     "FJB 16"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    119,
+    20
    ],
+   "battalion_layout": [
+    [
+     -139,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     139,
+     38
+    ],
+    [
+     -139,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     139,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.9,
+    "morale": 6.3
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 2 (Magyar and Romanian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 2 (Magyar and Romanian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 2 (Magyar and Romanian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 23 (Magyar and German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 23 (Magyar and German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 23 (Magyar and German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 8,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     15.341,
     10.773
@@ -5359,8 +11161,8 @@
     "X Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 397,
+   "depth_m": 323,
    "battalions": [
     "I./IR 1",
     "II./IR 1",
@@ -5371,9 +11173,114 @@
     "FJB 28"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    119,
+    20
    ],
+   "battalion_layout": [
+    [
+     -139,
+     38
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     139,
+     38
+    ],
+    [
+     -139,
+     -152
+    ],
+    [
+     0,
+     -152
+    ],
+    [
+     139,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Feldjäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.3,
+    "melee": 7.0,
+    "morale": 6.3
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 1 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 1 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 1 (German)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 3 (Czech)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 3 (Czech)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Line infantry, IR 3 (Czech)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 6
+    },
+    {
+     "label": "Feldjäger",
+     "fire": 5,
+     "effective_m": 400,
+     "long_m": 900,
+     "melee": 7,
+     "morale": 8
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     16.006,
     9.761
@@ -5397,8 +11304,8 @@
     "X Corps",
     ""
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 376,
+   "depth_m": 210,
    "battalions": [
     "I./IR 13",
     "II./IR 13",
@@ -5408,9 +11315,102 @@
     "III./IR 58"
    ],
    "battalion_footprint_m": [
-    170,
-    40
+    112,
+    20
    ],
+   "battalion_layout": [
+    [
+     -132,
+     95
+    ],
+    [
+     0,
+     95
+    ],
+    [
+     132,
+     95
+    ],
+    [
+     -132,
+     -95
+    ],
+    [
+     0,
+     -95
+    ],
+    [
+     132,
+     -95
+    ]
+   ],
+   "rating": {
+    "label": "Line infantry",
+    "effective_m": 300,
+    "long_m": 650,
+    "fire": 3.0,
+    "melee": 6.5,
+    "morale": 4.5
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry, IR 13 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Line infantry, IR 13 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Line infantry, IR 13 (Italian)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 6,
+     "morale": 4
+    },
+    {
+     "label": "Line infantry, IR 58 (Ruthenian and Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 58 (Ruthenian and Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    },
+    {
+     "label": "Line infantry, IR 58 (Ruthenian and Polish)",
+     "fire": 3,
+     "effective_m": 300,
+     "long_m": 650,
+     "melee": 7,
+     "morale": 5
+    }
+   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     16.089,
     10.708
@@ -5434,13 +11434,18 @@
     "X Corps",
     ""
    ],
-   "frontage_m": 300,
+   "frontage_m": 246,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Uhlans",
+    "effective_m": 100,
+    "long_m": 200,
+    "fire": 1.0,
+    "melee": 8.0,
+    "morale": 8.0
+   },
+   "lance": 1.0,
    "at": [
     16.767,
     9.855
@@ -5467,13 +11472,18 @@
    "frontage_m": 480,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "gun_rating": {
+    "label": "4-pdr battery, 8-pdr battery, Rocket battery",
+    "effective_m": 2500,
+    "long_m": 3750,
+    "fire": 7.0,
+    "melee": 1.8,
+    "morale": 7.2,
+    "shrapnel": true
+   },
    "at": [
-    16.814,
-    10.393
+    16.812,
+    10.367
    ],
    "bearing": 275
   },
@@ -5497,10 +11507,24 @@
    "frontage_m": 820,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Dragoons and Hussars",
+    "effective_m": 100,
+    "long_m": 200,
+    "fire": 1.0,
+    "melee": 8.0,
+    "morale": 8.0
+   },
+   "lance": 0.0,
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     15.932,
     4.088
@@ -5527,10 +11551,24 @@
    "frontage_m": 820,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Dragoons and Hussars",
+    "effective_m": 100,
+    "long_m": 200,
+    "fire": 1.0,
+    "melee": 8.0,
+    "morale": 8.0
+   },
+   "lance": 0.0,
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     15.6,
     5.0
@@ -5557,10 +11595,24 @@
    "frontage_m": 820,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Hussars",
+    "effective_m": 100,
+    "long_m": 200,
+    "fire": 1.0,
+    "melee": 8.0,
+    "morale": 8.0
+   },
+   "lance": 0.0,
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     15.268,
     5.912
@@ -5587,10 +11639,24 @@
    "frontage_m": 820,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Hussars",
+    "effective_m": 100,
+    "long_m": 200,
+    "fire": 1.0,
+    "melee": 8.0,
+    "morale": 8.0
+   },
+   "lance": 0.0,
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     19.522,
     13.484
@@ -5617,10 +11683,24 @@
    "frontage_m": 820,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Hussars",
+    "effective_m": 100,
+    "long_m": 200,
+    "fire": 1.0,
+    "melee": 8.0,
+    "morale": 8.0
+   },
+   "lance": 0.0,
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     20.478,
     13.316
@@ -5644,16 +11724,30 @@
     "1st Reserve Cavalry Division",
     ""
    ],
-   "frontage_m": 900,
+   "frontage_m": 1066,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Cuirassiers and Uhlans",
+    "effective_m": 0,
+    "long_m": 0,
+    "fire": 0.3,
+    "melee": 8.7,
+    "morale": 8.0
+   },
+   "lance": 0.33,
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
-    17.509,
-    7.683
+    17.494,
+    7.601
    ],
    "bearing": 280
   },
@@ -5674,16 +11768,30 @@
     "1st Reserve Cavalry Division",
     ""
    ],
-   "frontage_m": 900,
+   "frontage_m": 1066,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Cuirassiers and Uhlans",
+    "effective_m": 0,
+    "long_m": 0,
+    "fire": 0.3,
+    "melee": 8.7,
+    "morale": 8.0
+   },
+   "lance": 0.33,
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
-    17.691,
-    8.717
+    17.706,
+    8.799
    ],
    "bearing": 280
   },
@@ -5704,16 +11812,30 @@
     "2nd Reserve Cavalry Division",
     ""
    ],
-   "frontage_m": 900,
+   "frontage_m": 1066,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Cuirassiers and Uhlans",
+    "effective_m": 0,
+    "long_m": 0,
+    "fire": 0.3,
+    "melee": 8.7,
+    "morale": 8.0
+   },
+   "lance": 0.33,
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
-    18.709,
-    7.083
+    18.694,
+    7.001
    ],
    "bearing": 280
   },
@@ -5734,16 +11856,30 @@
     "2nd Reserve Cavalry Division",
     ""
    ],
-   "frontage_m": 900,
+   "frontage_m": 1066,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Cuirassiers and Uhlans",
+    "effective_m": 0,
+    "long_m": 0,
+    "fire": 0.3,
+    "melee": 8.7,
+    "morale": 8.0
+   },
+   "lance": 0.33,
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
-    18.891,
-    8.117
+    18.906,
+    8.199
    ],
    "bearing": 280
   },
@@ -5764,16 +11900,30 @@
     "3rd Reserve Cavalry Division",
     ""
    ],
-   "frontage_m": 900,
+   "frontage_m": 1066,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Cuirassiers and Uhlans",
+    "effective_m": 0,
+    "long_m": 0,
+    "fire": 0.3,
+    "melee": 8.7,
+    "morale": 8.0
+   },
+   "lance": 0.33,
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     17.2,
-    6.675
+    6.592
    ],
    "bearing": 270
   },
@@ -5794,16 +11944,30 @@
     "3rd Reserve Cavalry Division",
     ""
    ],
-   "frontage_m": 900,
+   "frontage_m": 1066,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "rating": {
+    "label": "Cuirassiers and Uhlans",
+    "effective_m": 0,
+    "long_m": 0,
+    "fire": 0.3,
+    "melee": 8.7,
+    "morale": 8.0
+   },
+   "lance": 0.33,
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     17.2,
-    7.725
+    7.808
    ],
    "bearing": 270
   },
@@ -5824,13 +11988,18 @@
     "Army Artillery Reserve",
     ""
    ],
-   "frontage_m": 1200,
+   "frontage_m": 1920,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    170,
-    40
-   ],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
    "at": [
     17.9,
     10.7
@@ -5854,8 +12023,8 @@
     "Saxon Corps (Crown Prince Albert)",
     "1st Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 422,
+   "depth_m": 429,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -5864,8 +12033,80 @@
     "5. Bataillon"
    ],
    "battalion_footprint_m": [
-    200,
-    100
+    201,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -110,
+     38
+    ],
+    [
+     110,
+     38
+    ],
+    [
+     -110,
+     -152
+    ],
+    [
+     110,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Jäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 600,
+    "fire": 4.2,
+    "melee": 6.0,
+    "morale": 7.0
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry",
+     "fire": 4,
+     "effective_m": 300,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line infantry",
+     "fire": 4,
+     "effective_m": 300,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line infantry",
+     "fire": 4,
+     "effective_m": 300,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line infantry",
+     "fire": 4,
+     "effective_m": 300,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Jäger",
+     "fire": 5,
+     "effective_m": 350,
+     "long_m": 700,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     14.541,
@@ -5890,8 +12131,8 @@
     "Saxon Corps (Crown Prince Albert)",
     "1st Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 420,
+   "depth_m": 429,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -5901,7 +12142,79 @@
    ],
    "battalion_footprint_m": [
     200,
-    100
+    126
+   ],
+   "battalion_layout": [
+    [
+     -110,
+     38
+    ],
+    [
+     110,
+     38
+    ],
+    [
+     -110,
+     -152
+    ],
+    [
+     110,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Jäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 600,
+    "fire": 4.2,
+    "melee": 6.0,
+    "morale": 7.0
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry",
+     "fire": 4,
+     "effective_m": 300,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line infantry",
+     "fire": 4,
+     "effective_m": 300,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line infantry",
+     "fire": 4,
+     "effective_m": 300,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line infantry",
+     "fire": 4,
+     "effective_m": 300,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Jäger",
+     "fire": 5,
+     "effective_m": 350,
+     "long_m": 700,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     14.459,
@@ -5926,13 +12239,18 @@
     "Saxon Corps (Crown Prince Albert)",
     "1st Division"
    ],
-   "frontage_m": 200,
+   "frontage_m": 180,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    200,
-    100
-   ],
+   "gun_rating": {
+    "label": "12-pdr shell gun battery, Rifled 6-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3800,
+    "fire": 5.5,
+    "melee": 2.0,
+    "morale": 7.0,
+    "shrapnel": true
+   },
    "at": [
     15.247,
     8.265
@@ -5956,8 +12274,8 @@
     "Saxon Corps (Crown Prince Albert)",
     "2nd Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 420,
+   "depth_m": 429,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -5967,7 +12285,79 @@
    ],
    "battalion_footprint_m": [
     200,
-    100
+    126
+   ],
+   "battalion_layout": [
+    [
+     -110,
+     38
+    ],
+    [
+     110,
+     38
+    ],
+    [
+     -110,
+     -152
+    ],
+    [
+     110,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Jäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 600,
+    "fire": 4.2,
+    "melee": 6.0,
+    "morale": 7.0
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry",
+     "fire": 4,
+     "effective_m": 300,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line infantry",
+     "fire": 4,
+     "effective_m": 300,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line infantry",
+     "fire": 4,
+     "effective_m": 300,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line infantry",
+     "fire": 4,
+     "effective_m": 300,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Jäger",
+     "fire": 5,
+     "effective_m": 350,
+     "long_m": 700,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     14.782,
@@ -5992,8 +12382,8 @@
     "Saxon Corps (Crown Prince Albert)",
     "2nd Division"
    ],
-   "frontage_m": 700,
-   "depth_m": 450,
+   "frontage_m": 426,
+   "depth_m": 429,
    "battalions": [
     "1. Bataillon",
     "2. Bataillon",
@@ -6002,8 +12392,80 @@
     "5. Bataillon"
    ],
    "battalion_footprint_m": [
-    200,
-    100
+    203,
+    126
+   ],
+   "battalion_layout": [
+    [
+     -112,
+     38
+    ],
+    [
+     112,
+     38
+    ],
+    [
+     -112,
+     -152
+    ],
+    [
+     112,
+     -152
+    ],
+    [
+     0,
+     152
+    ]
+   ],
+   "rating": {
+    "label": "Jäger and Line infantry",
+    "effective_m": 300,
+    "long_m": 600,
+    "fire": 4.2,
+    "melee": 6.0,
+    "morale": 7.0
+   },
+   "battalion_ratings": [
+    {
+     "label": "Line infantry",
+     "fire": 4,
+     "effective_m": 300,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line infantry",
+     "fire": 4,
+     "effective_m": 300,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line infantry",
+     "fire": 4,
+     "effective_m": 300,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Line infantry",
+     "fire": 4,
+     "effective_m": 300,
+     "long_m": 600,
+     "melee": 6,
+     "morale": 7
+    },
+    {
+     "label": "Jäger",
+     "fire": 5,
+     "effective_m": 350,
+     "long_m": 700,
+     "melee": 6,
+     "morale": 7
+    }
    ],
    "at": [
     14.618,
@@ -6028,13 +12490,18 @@
     "Saxon Corps (Crown Prince Albert)",
     "2nd Division"
    ],
-   "frontage_m": 200,
+   "frontage_m": 180,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    200,
-    100
-   ],
+   "gun_rating": {
+    "label": "12-pdr shell gun battery, Rifled 6-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3800,
+    "fire": 5.5,
+    "melee": 2.0,
+    "morale": 7.0,
+    "shrapnel": true
+   },
    "at": [
     15.439,
     7.13
@@ -6061,10 +12528,15 @@
    "frontage_m": 492,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    200,
-    100
-   ],
+   "rating": {
+    "label": "Reiter",
+    "effective_m": 100,
+    "long_m": 200,
+    "fire": 1.0,
+    "melee": 7.0,
+    "morale": 7.0
+   },
+   "lance": 0.0,
    "at": [
     15.953,
     6.996
@@ -6091,10 +12563,24 @@
    "frontage_m": 492,
    "depth_m": 10,
    "battalions": [],
-   "battalion_footprint_m": [
-    200,
-    100
-   ],
+   "rating": {
+    "label": "Reiter",
+    "effective_m": 100,
+    "long_m": 200,
+    "fire": 1.0,
+    "melee": 7.0,
+    "morale": 7.0
+   },
+   "lance": 0.0,
+   "gun_rating": {
+    "label": "12-pdr shell gun battery",
+    "effective_m": 1000,
+    "long_m": 1800,
+    "fire": 4.0,
+    "melee": 2.0,
+    "morale": 7.0,
+    "shrapnel": true
+   },
    "at": [
     15.897,
     7.636
@@ -6121,10 +12607,15 @@
    "frontage_m": 420,
    "depth_m": 25,
    "battalions": [],
-   "battalion_footprint_m": [
-    200,
-    100
-   ],
+   "gun_rating": {
+    "label": "12-pdr shell gun battery, Rifled 6-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3800,
+    "fire": 5.2,
+    "melee": 2.0,
+    "morale": 7.0,
+    "shrapnel": true
+   },
    "at": [
     15.844,
     8.24
@@ -6141,6 +12632,7 @@
    "loyalty": 9,
    "energy": 7,
    "staff": 10,
+   "leadership": 6,
    "name": "Moltke",
    "traits": [
     "Directive style"
@@ -6155,6 +12647,7 @@
    "loyalty": 6,
    "energy": 7,
    "staff": 7,
+   "leadership": 7,
    "name": "Prince Friedrich Karl",
    "traits": [
     "Royal blood"
@@ -6169,6 +12662,7 @@
    "loyalty": 7,
    "energy": 7,
    "staff": 9,
+   "leadership": 8,
    "name": "Crown Prince Friedrich Wilhelm",
    "traits": [
     "Royal blood"
@@ -6183,6 +12677,7 @@
    "loyalty": 8,
    "energy": 3,
    "staff": 5,
+   "leadership": 5,
    "name": "Herwarth von Bittenfeld",
    "traits": [
     "By the book"
@@ -6197,6 +12692,7 @@
    "loyalty": 8,
    "energy": 9,
    "staff": 7,
+   "leadership": 9,
    "name": "Fransecky",
    "traits": [
     "Lion",
@@ -6212,6 +12708,7 @@
    "loyalty": 7,
    "energy": 8,
    "staff": 6,
+   "leadership": 8,
    "name": "Hiller von Gärtringen",
    "traits": [
     "Marches to the guns"
@@ -6226,6 +12723,7 @@
    "loyalty": 8,
    "energy": 3,
    "staff": 5,
+   "leadership": 4,
    "name": "Bonin",
    "traits": [
     "By the book"
@@ -6240,6 +12738,7 @@
    "loyalty": 5,
    "energy": 9,
    "staff": 6,
+   "leadership": 8,
    "name": "Steinmetz",
    "traits": [
     "Lion"
@@ -6254,6 +12753,7 @@
    "loyalty": 8,
    "energy": 6,
    "staff": 6,
+   "leadership": 6,
    "name": "Mutius",
    "traits": [],
    "rated": true
@@ -6266,6 +12766,7 @@
    "loyalty": 9,
    "energy": 5,
    "staff": 4,
+   "leadership": 7,
    "name": "Benedek",
    "traits": [
     "Beloved by the troops",
@@ -6281,11 +12782,27 @@
    "loyalty": 5,
    "energy": 6,
    "staff": 5,
+   "leadership": 7,
    "name": "Festetics",
    "traits": [
     "Substitutes own judgement"
    ],
-   "rated": true
+   "rated": true,
+   "successor": {
+    "skill": 6,
+    "initiative": 8,
+    "aggression": 8,
+    "caution": 3,
+    "loyalty": 5,
+    "energy": 8,
+    "staff": 5,
+    "leadership": 7,
+    "name": "Mollinary",
+    "traits": [
+     "Substitutes own judgement"
+    ],
+    "rated": true
+   }
   },
   "North Army|II Corps": {
    "skill": 4,
@@ -6295,6 +12812,7 @@
    "loyalty": 6,
    "energy": 5,
    "staff": 4,
+   "leadership": 5,
    "name": "Thun und Hohenstein",
    "traits": [
     "Follows a neighbour"
@@ -6309,6 +12827,7 @@
    "loyalty": 8,
    "energy": 8,
    "staff": 6,
+   "leadership": 8,
    "name": "Gablenz",
    "traits": [],
    "rated": true
@@ -6321,6 +12840,7 @@
    "loyalty": 8,
    "energy": 7,
    "staff": 6,
+   "leadership": 7,
    "name": "Ramming",
    "traits": [],
    "rated": true
@@ -6333,6 +12853,7 @@
    "loyalty": 8,
    "energy": 4,
    "staff": 4,
+   "leadership": 4,
    "name": "Archduke Ernst",
    "traits": [
     "Royal blood",
@@ -6348,6 +12869,7 @@
    "loyalty": 7,
    "energy": 6,
    "staff": 4,
+   "leadership": 6,
    "name": "Gondrecourt",
    "traits": [],
    "rated": true
@@ -6360,6 +12882,7 @@
    "loyalty": 7,
    "energy": 7,
    "staff": 7,
+   "leadership": 8,
    "name": "Crown Prince Albert of Saxony",
    "traits": [
     "Royal blood"
@@ -6530,7 +13053,8 @@
     "caution": 5,
     "loyalty": 7,
     "energy": 6,
-    "staff": 6
+    "staff": 6,
+    "leadership": 6
    }
   },
   "austria": {
@@ -6565,7 +13089,8 @@
     "caution": 5,
     "loyalty": 7,
     "energy": 5,
-    "staff": 5
+    "staff": 5,
+    "leadership": 6
    }
   },
   "saxony": {
@@ -6600,7 +13125,8 @@
     "caution": 5,
     "loyalty": 7,
     "energy": 6,
-    "staff": 6
+    "staff": 6,
+    "leadership": 6
    }
   }
  },
@@ -6612,6 +13138,14 @@
     "d_small": 0.8,
     "d_art": 0.8,
     "breech": true
+   },
+   "supply": {
+    "rounds": 80,
+    "reserve": 40,
+    "rpm": 3.0,
+    "gun_rounds": 120,
+    "gun_reserve": 60,
+    "gun_rpm": 0.5
    },
    "infantry": {
     "label": "Line and fusilier infantry",
@@ -6643,7 +13177,8 @@
     "effective_m": 2200,
     "long_m": 3500,
     "melee": 2,
-    "morale": 6
+    "morale": 6,
+    "shrapnel": false
    }
   },
   "austria": {
@@ -6653,6 +13188,14 @@
     "d_small": 1.3,
     "d_art": 1.3,
     "breech": false
+   },
+   "supply": {
+    "rounds": 60,
+    "reserve": 40,
+    "rpm": 1.0,
+    "gun_rounds": 120,
+    "gun_reserve": 60,
+    "gun_rpm": 0.5
    },
    "infantry": {
     "label": "Line infantry (German, Bohemian regiments)",
@@ -6676,7 +13219,8 @@
     "effective_m": 2200,
     "long_m": 3375,
     "melee": 2,
-    "morale": 8
+    "morale": 8,
+    "shrapnel": true
    }
   },
   "saxony": {
@@ -6686,6 +13230,14 @@
     "d_small": 1.2,
     "d_art": 1.2,
     "breech": false
+   },
+   "supply": {
+    "rounds": 60,
+    "reserve": 40,
+    "rpm": 1.2,
+    "gun_rounds": 120,
+    "gun_reserve": 60,
+    "gun_rpm": 0.5
    },
    "infantry": {
     "label": "Line infantry",
@@ -6709,7 +13261,8 @@
     "effective_m": 2200,
     "long_m": 3800,
     "melee": 2,
-    "morale": 7
+    "morale": 7,
+    "shrapnel": true
    }
   }
  },

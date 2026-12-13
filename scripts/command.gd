@@ -8,7 +8,7 @@ extends RefCounted
 ## Dice are Reisswitz style: 2d6 against a target, and a weighted draw for the response.
 ## Every number in this file is a first guess for playtesting.
 
-const ATTRS := ["skill", "initiative", "aggression", "caution", "loyalty", "energy", "staff"]
+const ATTRS := ["skill", "initiative", "aggression", "caution", "loyalty", "energy", "staff", "leadership"]
 const LEVEL_NAMES := [
 	"", "1  Detailed steps (Befehl)", "2  Directed task", "3  Mission (Auftrag)",
 	"4  Directive (Direktive)", "5  Free hand"]
@@ -76,11 +76,16 @@ func commander_for(prefix: Array, side: String) -> Dictionary:
 
 
 ## A brigade (or other single unit) commander: named in the order of battle, not yet rated.
-func unit_commander(info: Dictionary) -> Dictionary:
+## `leader` is the record combat keeps of him: a wound lowers his Energy, and if he falls
+## his successor's ratings replace the national defaults.
+func unit_commander(info: Dictionary, leader: Dictionary = {}) -> Dictionary:
 	var who := str(info["commander"])
 	if who == "":
 		who = "The commander of %s" % info["name"]
-	return _filled({"name": who, "traits": [], "rated": false}, "", 4, info["side"])
+	var entry := {"name": who, "traits": [], "rated": false}
+	for k in leader:
+		entry[k] = leader[k]
+	return _filled(entry, "", 4, info["side"])
 
 
 ## How many commanders stand between the sender and this formation and were bypassed.
@@ -181,8 +186,8 @@ func receive(order: Dictionary) -> Dictionary:
 		comfort = "below his comfort band %d to %d, obeys but frustrated" % [band[0], band[1]]
 	why.append("Response: %s (%d%% chance). Freedom level %d is %s." % [
 		RESPONSE_NAMES[response], chance, level, comfort])
-	why.append("Skill %d Initiative %d Aggression %d Caution %d Loyalty %d Energy %d Staff %d%s." % [
-		int(sk), int(ini), int(ag), int(ca), int(lo), int(en), int(cmd["staff"]),
+	why.append("Skill %d Initiative %d Aggression %d Caution %d Loyalty %d Energy %d Staff %d Leadership %d%s." % [
+		int(sk), int(ini), int(ag), int(ca), int(lo), int(en), int(cmd["staff"]), int(cmd.get("leadership", 5)),
 		"" if cmd["rated"] else " (national defaults, not yet rated)"])
 	if skipped > 0:
 		why.append("%d commander(s) above him were bypassed." % skipped)
