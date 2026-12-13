@@ -42,6 +42,19 @@ func _process(_delta: float) -> bool:
 	game._insert_from_map(Vector2(135.0, game.terrain.size.y - 125.0))              # Sadowa
 	game._right_click(Vector2(400, 300), false)
 	game._send_order()
+	# Several real orders by courier, so that delivery, the dice and execution all run.
+	var sent := 0
+	for c in game.counters:
+		if c.kind == "infantry" and c.info["side"] == "prussia" and c.morale_state == 0 and sent < 8:
+			game._select(c)
+			game._open_order_panel(["Attack Chlum by way of Lipa. Keep one battalion in reserve. Do not go beyond Rosberitz.",
+				"Support Fransecky.", "Hold your present position.", "Attack the enemy to your front as you see fit."][sent % 4])
+			game._send_order()
+			sent += 1
+	game._recall_courier()
+	for i in 200:
+		game._process(0.1)
+	print("Orders being carried out: ", game.missions.size(), "   questions waiting: ", game.queries.size())
 	var brigade = game.selected
 	game._toggle_breakdown()
 	game._update_hud()

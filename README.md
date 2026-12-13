@@ -45,6 +45,7 @@ and prints any script errors:
 `godot --headless --path . --import` once, then `godot --headless --path . --script res://tests/smoke.gd`.
 `res://tests/combat_checks.gd` stages one small fight for each combat rule and prints what happened.
 `res://tests/orders_checks.gd` reads the example orders from the design and prints each read-back.
+`res://tests/orders_play.gd` stages each rule for carrying orders out (steps, limits, misreads, questions, counter-orders, recall).
 
 ### How orders work
 
@@ -68,14 +69,40 @@ You sit at a headquarters: Moltke at the Royal Headquarters, or Benedek at HQ No
      is a free hand (5). A list under the read-back lets you override it.
    - A place that is not on the map, or a name that is not in the order of battle, stops the
      order before it is sent. A vague order goes out as written.
-   - Send. For now the troops act on one task and one point from the reading (the last
-     located step); steps, limits, reserves, misreads by content, queries and counter-orders
-     come in the next stages. The parser is `scripts/order_parser.gd` and runs offline.
+   - Send. The parser is `scripts/order_parser.gd` and runs offline.
 3. A courier (yellow dot) rides from your headquarters at 12 km/h. He may be lost.
 4. On arrival the commander is checked three ways with dice: does he understand it,
    how does he respond (comply, use judgement, exceed, query, delay, commit part,
    substitute his own plan, ignore), and how long he takes to get his troops moving.
-5. His acknowledgement or query rides back to you and appears under Reports.
+5. His acknowledgement or question rides back to you and appears under Reports.
+
+What he then does with the order:
+- **Steps** are taken in turn: each starts when the troops on the one before have arrived.
+  "With two battalions" sends the nearest units and leaves the others; a brigade told to
+  send some battalions and keep the rest deploys its battalions to do it.
+- **A reserve** is kept back, at the place named if there is one.
+- **Limits** hold: "do not go beyond X" draws a line through X square to his line of
+  advance and no march target crosses it, even for a commander who exceeds his orders.
+  "Do not attack" keeps him to fire. A later order with only limits or a reserve in it is
+  added to what he is doing.
+- **Position words.** A commander given a mission or more (freedom 3 to 5) reads "the
+  enemy's right" or "the wood to your front" again against the positions when the order
+  arrives. One given detailed steps goes for the places named in the read-back.
+- **Vague orders** are filled in by character. "Support Fransecky": an aggressive commander
+  attacks the enemy in front of him, a cautious one sends half and holds the rest, others
+  move up behind and wait. A by-the-book commander sends back a question.
+- **Misreads** get something in the order wrong: the place (a neighbour or a name that
+  looks alike), a clause (a limit, the reserve or a step is lost), or the scale (the whole
+  force goes, nothing is kept back). You are not told; you find out from reports or with T.
+  Every clause beyond two makes a misread a little likelier, and a stated intent less likely.
+- **Questions.** A commander who asks waits where he is. Select him and write a clearer
+  order, or just "Confirmed". If no answer comes within two rides and 20 minutes he acts on
+  his own reading.
+- **Counter-orders.** A new order replaces the old one when it arrives, not when it is
+  sent. A change within the hour makes him half as slow again and disorders troops on the
+  move; troops in contact need 6 more minutes to break off and may be shaken.
+- **Recall.** R sends a fast rider (20 km/h, blue dot) after the last courier still on the
+  road. If he catches him the order is never delivered.
 
 Press T to see the umpire's notes: every roll and the reason for every decision.
 

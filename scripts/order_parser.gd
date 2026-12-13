@@ -720,6 +720,27 @@ func place_at(p: Vector2, reach: float = 5.0) -> Dictionary:
 	return best
 
 
+## Places a hurried reader could take this one for: the same sort of feature within 3 km,
+## or one whose name looks alike. Nearest and most alike first, three at most.
+func confusable(g: Dictionary) -> Array:
+	var kinds: Array = [g["kind"]]
+	if ["village", "town", "fortress"].has(g["kind"]):
+		kinds = ["village", "town"]
+	var scored: Array = []
+	for other in gazetteer:
+		if other["norm"] == g["norm"] or not kinds.has(other["kind"]) or other["kind"] == "stream":
+			continue
+		var d: float = Vector2(other["at"]).distance_to(g["at"])
+		var alike := _edit_distance(str(other["norm"]), str(g["norm"]))
+		if d <= 30.0 or alike <= 3:
+			scored.append([d - (20.0 if alike <= 3 else 0.0), other])
+	scored.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
+	var out: Array = []
+	for i in mini(3, scored.size()):
+		out.append(scored[i][1])
+	return out
+
+
 func _right_of(f: Vector2) -> Vector2:
 	return Vector2(-f.y, f.x)
 

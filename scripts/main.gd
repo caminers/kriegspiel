@@ -24,6 +24,12 @@ const BRIGADE_LABELS_BELOW := 80.0
 const BATTALION_LABELS_BELOW := 30.0
 const COURIER_SPEED := 12.0 * 10.0 / 3600.0   # mounted orderly, 12 km/h, in map units per second
 const LOG_LINES := 9
+const RECALL_SPEED := 20.0 * 10.0 / 3600.0    # a picked rider on a good horse, 20 km/h
+const COUNTER_ORDER_WINDOW := 3600.0   # a change of orders within the hour costs time and order
+const BREAK_OFF_MIN := 6.0             # extra minutes to break off troops who are in contact
+const QUERY_PATIENCE := 1200.0         # seconds a commander waits for an answer beyond the two rides
+const CONFIRM_WORDS := ["yes", "confirmed", "i confirm", "carry on", "carry out the order", "carry out your orders",
+	"do as ordered", "proceed", "obey", "the order stands", "as ordered"]
 const SUCCESSION_DELAY := 600.0   # seconds before a fallen commander's successor acts on his orders
 
 var scenario := {}
@@ -64,7 +70,8 @@ var hq_by_key := {}             # formation key -> headquarters counter
 var couriers: Array = []        # orders on their way
 var pending: Array = []         # orders received, waiting out the commander's decision time
 var messages: Array = []        # {"text", "visible_at"}; INF = only the umpire knows
-var queried := {}               # recipients who asked for confirmation
+var queries := {}               # recipient key -> the question he sent back and the order it was about
+var missions: Array = []        # orders being carried out, step by step
 var pending_order := {}
 var ui_layer: CanvasLayer
 var order_panel: PanelContainer
@@ -266,6 +273,7 @@ func _process(delta: float) -> void:
 	if _contact_clock >= 20.0:
 		_contact_clock = 0.0
 		_check_contacts()
+		_tick_missions()
 	_pulse_clock += dt
 	while _pulse_clock >= Combat.PULSE_MIN * 60.0:
 		_pulse_clock -= Combat.PULSE_MIN * 60.0
@@ -438,6 +446,9 @@ func _on_key(key: Key) -> void:
 			_say("You now command from %s." % seat_hq[player_side].info["name"])
 		KEY_B:
 			_toggle_breakdown()
+		KEY_R:
+			if not umpire_mode:
+				_recall_courier()
 		KEY_O, KEY_ENTER, KEY_KP_ENTER:
 			if not umpire_mode:
 				_open_order_panel("")
@@ -529,7 +540,7 @@ func _toggle_breakdown() -> void:
 		_break_down(selected)
 
 
-func _break_down(brigade: Counter) -> void:
+func _break_down(brigade: Counter, quiet: bool = false) -> void:
 	var names: Array = brigade.info["battalions"]
 	var foot: Array = brigade.info["battalion_footprint_m"]
 	var n := names.size()
@@ -586,6 +597,9 @@ func _break_down(brigade: Counter) -> void:
 	brigade.halt()
 	brigade.active = false
 	brigade.visible = false
+	if quiet and selected != brigade:
+		_scale_labels()
+		return                              # deployed by its commander, not by the player
 	_select(first)
 	scope = 1                           # orders go to the whole brigade until Tab changes it
 	_refresh_group()
@@ -759,7 +773,7 @@ func _update_hud() -> void:
 	lines.append("Left-click: select   Tab: address the brigade, division, corps or army")
 	lines.append("O or Enter: write an order in your own words (it travels by courier)")
 	lines.append("   While writing: click a place or a unit to put its name in; right-click marks a point")
-	lines.append("B: show battalions")
+	lines.append("R: send a fast rider to recall the last courier   B: show battalions")
 	lines.append("Space: run / pause   [ ]: slower / faster   T: umpire's notes   P: change sides")
 	lines.append("U: umpire mode (drag, stretch, turn, 1 2 3 formations, H halt, instant orders,")
 	lines.append("   right-click = advance, Shift + right-click = attack)")
@@ -1006,8 +1020,13 @@ func _reparse() -> void:
 	var extra := PackedStringArray()
 	if r["key"] == seat.info["hq_of"]:
 		extra.append("CANNOT SEND: That is your own command. Address one of its armies or corps.")
-	elif not p["blocked"] and p["steps"].is_empty():
-		extra.append("CANNOT SEND: This build acts only on orders with a task (attack, march, hold, support...). Limits, reserves and reports on their own come with the next stage.")
+	elif queries.has(r["key"]) and CONFIRM_WORDS.has(OrderParser.norm(order_text.text)):
+		# A bare "Confirmed" in answer to his question sends the same order again.
+		p = queries[r["key"]]["order"]["parsed"].duplicate()
+		p["readback"] = "Confirm the order he asked about: %s." % p["summary"]
+		p["blocked"] = false
+	elif not p["blocked"] and p["steps"].is_empty() and p["limits"].is_empty() and p["reserve"].is_empty():
+		extra.append("CANNOT SEND: There is no task, limit or reserve in this to act on. Reports on demand come with the next stage.")
 	if not extra.is_empty():
 		p["blocked"] = true
 		p["readback"] += "\n" + "\n".join(extra)
@@ -1018,6 +1037,8 @@ func _reparse() -> void:
 	var dest: Counter = r["dest"]
 	order_title.text = "Order to %s, %s\nComfortable with freedom levels %d to %d.  %.1f km by courier from your headquarters." % [
 		cmd["name"], r["label"], band[0], band[1], seat.center.distance_to(dest.center) / 10.0]
+	if queries.has(r["key"]):
+		order_title.text += "\n%s  Answer with a clearer order, or write \"Confirmed\"." % queries[r["key"]]["question"]
 	order_readback.text = "Your chief of staff reads it back:\n" + str(p["readback"])
 	order_readback.add_theme_color_override("font_color", Color(1.0, 0.6, 0.5) if p["blocked"] else Color(0.85, 0.95, 0.85))
 	order_send.disabled = p["blocked"]
@@ -1181,25 +1202,33 @@ func _close_order_panel() -> void:
 		order_text.release_focus()
 
 
-func _send_order() -> void:
-	if order_parse.is_empty() or order_parse["blocked"]:
-		return
-	_close_order_panel()
+## The order as it will ride: the recipient, the words and the staff's reading of them.
+func _compose_order() -> Dictionary:
 	var p := order_parse
 	var o := pending_order.duplicate()
 	var seat: Counter = seat_hq[player_side]
 	var cmd: Dictionary = o["to"]
-	# The troops act on the staff's reading: one task and one point for now. The whole
-	# reading rides with the order so that later stages can act on steps and limits.
-	o["text"] = order_text.text.strip_edges()
+	o["text"] = str(p["text"]) if str(p["text"]) != "" else order_text.text.strip_edges()
 	o["parsed"] = p
 	o["task"] = p["main_task"]
 	o["target"] = p["main_target"] if p["main_target"] != null else o["dest"].center
 	o["level"] = order_freedom.selected if order_freedom.selected > 0 else int(p["level"])
 	o["intent"] = str(p["intent"]) != ""
-	o["confirmed"] = queried.has(o["key"])
+	o["confirmed"] = queries.has(o["key"])
+	o["marked"] = marked_point
+	o["clauses"] = p["steps"].size() + p["limits"].size() + (0 if p["reserve"].is_empty() else 1)
 	o["skipped"] = command.levels_skipped(o["prefix"], cmd["key"], seat.info["hq_of"])
-	queried.erase(o["key"])
+	return o
+
+
+func _send_order() -> void:
+	if order_parse.is_empty() or order_parse["blocked"]:
+		return
+	var o := _compose_order()
+	var p: Dictionary = o["parsed"]
+	var cmd: Dictionary = o["to"]
+	var seat: Counter = seat_hq[player_side]
+	_close_order_panel()
 	var dest: Counter = o["dest"]
 	var km := seat.center.distance_to(dest.center) / 10.0
 	_say("Order sent to %s (%s): \"%s\" Read as: %s, freedom level %d. The courier has %.1f km to ride." % [
@@ -1209,20 +1238,7 @@ func _send_order() -> void:
 		_say("The courier to %s never arrives (2d6 = %d)." % [cmd["name"], roll], INF)
 		_update_hud()
 		return
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.5
-	mesh.height = 1.0
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.85, 0.1)
-	mat.no_depth_test = true
-	mat.render_priority = 5
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.material_override = mat
-	node.scale = Vector3.ONE * cam.size * 0.012
-	node.position = terrain.point(seat.center.x, seat.center.y, 0.5)
-	add_child(node)
+	var node := _courier_node(Color(1.0, 0.85, 0.1), seat.center)
 	couriers.append({"node": node, "pos": seat.center, "dest": dest, "last": dest.center, "order": o})
 	_update_hud()
 
@@ -1230,10 +1246,35 @@ func _send_order() -> void:
 func _tick_command(dt: float) -> void:
 	var step := COURIER_SPEED * dt
 	for cr in couriers.duplicate():
+		if not couriers.has(cr):
+			continue                                # recalled earlier in this same tick
+		var pos: Vector2 = cr["pos"]
+		if cr.has("chase"):
+			# The recall rider makes for the courier, not for where the courier is going.
+			var quarry: Dictionary = cr["chase"]
+			var back: float = pos.distance_to(seat_hq[player_side].center) / COURIER_SPEED
+			if not couriers.has(quarry):
+				couriers.erase(cr)
+				cr["node"].queue_free()
+				_say("The rider was too late: the order to %s had been delivered." % quarry["order"]["to"]["name"], game_seconds + back)
+				continue
+			var to: Vector2 = quarry["pos"]
+			var gap := pos.distance_to(to)
+			var fast := RECALL_SPEED * dt
+			if gap <= fast + 0.3:
+				couriers.erase(cr)
+				couriers.erase(quarry)
+				cr["node"].queue_free()
+				quarry["node"].queue_free()
+				_say("The order to %s has been recalled before it reached him." % quarry["order"]["to"]["name"], game_seconds + back)
+			else:
+				pos += (to - pos) / gap * fast
+				cr["pos"] = pos
+				cr["node"].position = terrain.point(pos.x, pos.y, 0.5)
+			continue
 		if is_instance_valid(cr["dest"]):
 			cr["last"] = cr["dest"].center
 		var goal: Vector2 = cr["last"]
-		var pos: Vector2 = cr["pos"]
 		var d := pos.distance_to(goal)
 		if d <= step + 0.3:
 			couriers.erase(cr)
@@ -1247,21 +1288,498 @@ func _tick_command(dt: float) -> void:
 		if game_seconds >= float(ex["at"]):
 			pending.erase(ex)
 			_execute(ex["order"], ex["result"])
+	# A commander whose question has gone unanswered acts on his own reading in the end.
+	for key in queries.keys():
+		var q: Dictionary = queries[key]
+		if game_seconds >= float(q["deadline"]):
+			queries.erase(key)
+			var res: Dictionary = q["result"].duplicate()
+			res["response"] = "judgement"
+			var o: Dictionary = q["order"]
+			var from: Vector2 = o["dest"].center if is_instance_valid(o["dest"]) else seat_hq[player_side].center
+			_say("%s has had no answer to his question and acts on his own reading of the order." % o["to"]["name"], INF)
+			_say("%s reports: having had no answer to my question, I am acting on your order as I understand it." % o["to"]["name"],
+				game_seconds + from.distance_to(seat_hq[player_side].center) / COURIER_SPEED)
+			_execute(o, res)
 
 
 ## The order arrives: the commander makes up his mind, and word goes back to the player.
+## A new order replaces the old one now, on arrival, not when it was sent.
 func _deliver(o: Dictionary, at: Vector2) -> void:
 	var cmd: Dictionary = o["to"]
 	var result := command.receive(o)
+	var ride: float = at.distance_to(seat_hq[player_side].center) / COURIER_SPEED
+	if int(o["level"]) >= 4 and cmd["traits"].has("By the book") and not o["confirmed"] and result["response"] != "ignore":
+		result["response"] = "query"
+		result["explain"] = str(result["explain"]) + " By the book: he will not act on so open an order without asking."
+	var plan := _plan_from(o)
+	if not result["understood"]:
+		result["explain"] = str(result["explain"]) + " " + _misread(plan)
+	result["plan"] = plan
+	# Counter-orders. An order with no task in it only adds to what he is already doing.
+	var addition: bool = plan["steps"].is_empty()
+	var superseded := false
+	if not addition:
+		for ex in pending.duplicate():
+			if str(ex["order"]["key"]) == str(o["key"]):
+				pending.erase(ex)                       # the earlier order had not been acted on yet
+				superseded = true
+		var prev = _mission_for(str(o["key"]))
+		if prev != null and game_seconds - float(prev["at"]) < COUNTER_ORDER_WINDOW:
+			superseded = true
+	if superseded:
+		var engaged := false
+		for c in _order_units(o):
+			if c.blocked or c.firing or c.in_melee:
+				engaged = true
+		result["delay_min"] = float(result["delay_min"]) * 1.5 + (BREAK_OFF_MIN if engaged else 0.0)
+		result["counter"] = true
+		result["engaged"] = engaged
+		result["explain"] = str(result["explain"]) + " Order, counter-order, disorder: this changes orders he had within the hour, so he is slower by half%s." % (
+			", and his troops are in contact and must break off first" if engaged else "")
 	_say("%s receives the order at %s. %s" % [cmd["name"], _clock(game_seconds), result["explain"]], INF)
-	pending.append({"at": game_seconds + float(result["delay_min"]) * 60.0, "order": o, "result": result})
+	queries.erase(o["key"])                         # any question he had is answered by this
 	if result["response"] == "query":
-		queried[o["key"]] = true
-	var text := command.report_text(o, result)
-	if text != "":
-		var ride: float = at.distance_to(seat_hq[player_side].center) / COURIER_SPEED
-		_say(text, game_seconds + ride)
+		# He waits where he is and asks. If no answer comes he will act on his own reading.
+		var question := _question(o, plan)
+		queries[o["key"]] = {
+			"order": o, "result": result, "question": question,
+			"deadline": game_seconds + 2.0 * ride + QUERY_PATIENCE}
+		_say(question, game_seconds + ride)
+	else:
+		pending.append({"at": game_seconds + float(result["delay_min"]) * 60.0, "order": o, "result": result})
+		var text := command.report_text(o, result)
+		if text != "":
+			_say(text, game_seconds + ride)
 	_update_hud()
+
+
+## What a commander who will not act without asking sends back.
+func _question(o: Dictionary, plan: Dictionary) -> String:
+	var who: String = o["to"]["name"]
+	var steps: Array = plan["steps"]
+	if int(o["skipped"]) > 0:
+		return "%s asks: this order reached me directly and not through my superior. Am I to act on it?" % who
+	if steps.size() == 1 and steps[0]["task_given"] == "support" and steps[0]["entity"] != null:
+		return "%s asks: am I to join %s in his fight, or stand in support behind him?" % [who, steps[0]["entity"]["commander"] if str(steps[0]["entity"]["commander"]) != "" else steps[0]["entity"]["label"]]
+	if steps.size() >= 1 and steps[steps.size() - 1]["at"] == null:
+		return "%s asks: your order names no objective. Where am I to go?" % who
+	return "%s asks: am I to %s? I request that the order be confirmed." % [who, o["parsed"]["summary"]]
+
+
+## Turn the staff's reading into something the troops can carry out: steps with points on
+## the map, limits and a reserve. A commander given a mission or more (freedom 3 to 5)
+## reads the position words again against what he sees now; one given detailed steps goes
+## for the places as they were named when the order was written.
+func _plan_from(o: Dictionary) -> Dictionary:
+	var p: Dictionary = o["parsed"]
+	if int(o["level"]) >= 3:
+		var ctx := _build_order_ctx()
+		ctx["marked"] = o.get("marked", null)
+		ctx["recipient"] = ctx["by_id"].get(o.get("entity_id", ""), null)
+		var again: Dictionary = parser.parse(o["text"], ctx)
+		if not again["blocked"] and again["steps"].size() == p["steps"].size():
+			p = again
+	var plan := {"steps": [], "limits": [], "reserve": {}, "halt_first": p["halt_first"], "notes": []}
+	for s in p["steps"]:
+		for v in s["via"]:
+			if v["at"] != null:
+				plan["steps"].append({"task": "advance", "task_given": "advance", "at": v["at"], "label": v["label"],
+					"partial": false, "force": "", "gaz": v.get("gaz", null), "entity": null})
+		var obj = s["objective"]
+		plan["steps"].append({
+			"task": s["task"], "task_given": s["task"], "at": obj["at"] if obj != null else null,
+			"label": obj["label"] if obj != null else "", "partial": s["partial"], "force": s["force"],
+			"gaz": obj.get("gaz", null) if obj != null else null,
+			"entity": obj.get("entity", null) if obj != null else null})
+	for l in p["limits"]:
+		var place = l["place"]
+		plan["limits"].append({"kind": l["kind"], "at": place["at"] if place != null else null,
+			"label": place["label"] if place != null else ""})
+	if not p["reserve"].is_empty():
+		var place = p["reserve"]["place"]
+		plan["reserve"] = {"force": p["reserve"]["force"], "at": place["at"] if place != null else null,
+			"label": place["label"] if place != null else ""}
+	for s in plan["steps"]:
+		if s["task"] == "support" and s["entity"] != null:
+			_fill_support(s, o, plan)
+	return plan
+
+
+## "Support Fransecky" leaves the how to the man. His character fills the gap: a fighter
+## marches in beside him, a cautious man sends part and keeps the rest back, the rest move
+## up close behind and wait.
+func _fill_support(s: Dictionary, o: Dictionary, plan: Dictionary) -> void:
+	var cmd: Dictionary = o["to"]
+	var friend: Vector2 = s["entity"]["pos"]
+	var mine := Vector2.ZERO
+	var units := _order_units(o)
+	for c in units:
+		mine += c.center
+	if units.is_empty():
+		return
+	mine /= float(units.size())
+	var bold: bool = int(cmd["aggression"]) >= 7 or cmd["traits"].has("Lion") or cmd["traits"].has("Marches to the guns")
+	if bold:
+		var best = null
+		for c in counters:
+			if c.active and c.kind != "hq" and Combat.camp(c.info["side"]) != Combat.camp(str(units[0].info["side"])):
+				if best == null or c.center.distance_to(friend) < best.center.distance_to(friend):
+					best = c
+		if best != null:
+			s["task"] = "attack"
+			s["at"] = best.center
+			plan["notes"].append("Aggression %d: he takes \"support\" to mean joining the fight, and attacks the enemy in front of %s." % [
+				int(cmd["aggression"]), s["entity"]["label"]])
+			return
+	var short := (mine - friend).normalized() * 5.0 if mine.distance_to(friend) > 5.0 else Vector2.ZERO
+	s["task"] = "advance"
+	s["at"] = friend + short
+	if int(cmd["caution"]) >= 7:
+		s["partial"] = true
+		s["force"] = "with half"
+		plan["notes"].append("Caution %d: he sends half his force up behind %s and keeps the rest back." % [
+			int(cmd["caution"]), s["entity"]["label"]])
+	else:
+		plan["notes"].append("He moves up close behind %s and waits to be called on." % s["entity"]["label"])
+
+
+## A commander who misreads an order gets something in it wrong: the place, a clause, or
+## the scale. Changes the plan and returns the umpire's note. The player is not told.
+func _misread(plan: Dictionary) -> String:
+	var steps: Array = plan["steps"]
+	var kinds: Array = []
+	var named: Array = []
+	for s in steps:
+		if s["gaz"] != null and not parser.confusable(s["gaz"]).is_empty():
+			named.append(s)
+	if not named.is_empty():
+		kinds.append("place")
+	if not plan["limits"].is_empty() or not plan["reserve"].is_empty() or steps.size() > 1:
+		kinds.append("clause")
+	var scaled: bool = not plan["reserve"].is_empty()
+	for s in steps:
+		if s["partial"]:
+			scaled = true
+	if scaled:
+		kinds.append("scale")
+	if kinds.is_empty():
+		# Nothing in the order to confuse: he simply goes astray, as in the earlier builds.
+		for i in range(steps.size() - 1, -1, -1):
+			if steps[i]["at"] != null:
+				steps[i]["at"] = steps[i]["at"] + Vector2.from_angle(command.rng.randf() * TAU) * command.rng.randf_range(10.0, 25.0)
+				return "Misread: he goes astray, 1 to 2.5 km off the mark."
+		return "Misread, but there was nothing in the order to get wrong."
+	match str(kinds[command.rng.randi_range(0, kinds.size() - 1)]):
+		"place":
+			var s: Dictionary = named[command.rng.randi_range(0, named.size() - 1)]
+			var options: Array = parser.confusable(s["gaz"])
+			var other: Dictionary = options[command.rng.randi_range(0, options.size() - 1)]
+			var was: String = s["label"]
+			s["at"] = other["at"]
+			s["label"] = str(other["name"])
+			s["gaz"] = other
+			return "Misread, wrong place: he takes \"%s\" for %s." % [was, other["name"]]
+		"clause":
+			var drops: Array = []
+			for i in plan["limits"].size():
+				drops.append(["limit", i])
+			if not plan["reserve"].is_empty():
+				drops.append(["reserve", 0])
+			for i in steps.size() - 1:
+				drops.append(["step", i])
+			var pick: Array = drops[command.rng.randi_range(0, drops.size() - 1)]
+			match str(pick[0]):
+				"limit":
+					var gone: Dictionary = plan["limits"][pick[1]]
+					plan["limits"].remove_at(pick[1])
+					return "Misread, dropped clause: he loses the limit \"%s\"." % (
+						("do not go beyond " + str(gone["label"])) if gone["kind"] == "not_beyond" else str(gone["kind"]))
+				"reserve":
+					plan["reserve"] = {}
+					return "Misread, dropped clause: he keeps no reserve."
+				_:
+					var gone: Dictionary = steps[pick[1]]
+					steps.remove_at(pick[1])
+					return "Misread, dropped clause: he leaves out the step \"%s %s\"." % [gone["task"], gone["label"]]
+		_:
+			for s in steps:
+				s["partial"] = false
+				s["force"] = ""
+			plan["reserve"] = {}
+			return "Misread, wrong scale: he commits his whole force and keeps nothing back."
+	return ""
+
+
+func _mission_for(key: String) -> Variant:
+	for m in missions:
+		if str(m["key"]) == key:
+			return m
+	return null
+
+
+## How many units a phrase such as "with two battalions" or "the rest" means, out of n.
+func _force_count(text: String, units: Array) -> int:
+	var n := units.size()
+	if n <= 1:
+		return n
+	var words := {"a": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+	var count := -1
+	for w in text.split(" ", false):
+		if words.has(w):
+			count = int(words[w])
+		elif w.is_valid_int():
+			count = int(w)
+	if count < 0 or text.contains("half") or text.contains("part"):
+		return clampi(int(round(n / 2.0)), 1, n - 1)
+	if text.contains("battalion") and units[0].parent_counter == null:
+		# The units are brigades: work out how many brigades that many battalions come to.
+		var per := 0.0
+		for c in units:
+			per += float(c.info.get("battalion_count", 0))
+		per = maxf(1.0, per / n)
+		count = int(round(count / per))
+	return clampi(count, 1, n - 1)
+
+
+## The commander's decision time is up: his troops do what he made of the order.
+func _execute(o: Dictionary, result: Dictionary) -> void:
+	var response: String = result["response"]
+	var plan: Dictionary = result["plan"]
+	if response == "query" or response == "ignore":
+		return
+	# A single brigade told to send some battalions and keep the rest back has to deploy them.
+	var wants_split: bool = not plan["reserve"].is_empty()
+	for s in plan["steps"]:
+		if s["partial"]:
+			wants_split = true
+	if o.has("unit") and is_instance_valid(o["unit"]) and o["unit"].active and wants_split \
+			and o["unit"].info.get("battalions", []).size() > 1 and response != "substitute":
+		_break_down(o["unit"], true)
+	var units: Array = []
+	for c in _order_units(o):
+		if c.morale_state < Combat.RETREATING and not combat.brigade_of(c).broken:
+			units.append(c)                         # broken troops are past obeying
+	if units.is_empty():
+		return
+	for nt in plan["notes"]:
+		_say("%s: %s" % [o["to"]["name"], nt], INF)
+	var prev = _mission_for(str(o["key"]))
+	if plan["steps"].is_empty():
+		# No task in it: the new limits and reserve are added to what he is doing already.
+		if prev != null:
+			prev["plan"]["limits"].append_array(plan["limits"])
+			for c in prev["moving"]:
+				if is_instance_valid(c) and c.has_order:
+					c.order_march(_within_limits(prev, c.order_target))
+					if _forbids_attack(prev):
+						c.stance = "advance"
+		else:
+			missions.append({"key": o["key"], "order": o, "plan": plan, "at": game_seconds, "step": 0,
+				"moving": [], "main": units, "reserve": [], "origin": Vector2.ZERO, "done": true, "response": response})
+		return
+	if result.get("counter", false):
+		for c in units:
+			if c.has_order or c.blocked or c.firing:
+				c.disordered = true                 # order, counter-order, disorder
+			if result.get("engaged", false) and (c.blocked or c.in_melee) and command.dice2() <= 5 \
+					and c.morale_state < Combat.SHAKEN:
+				c.morale_state = Combat.SHAKEN      # breaking off under fire shakes them
+			c.dirty = true
+	# The new order takes these troops out of whatever they were doing before.
+	for m in missions.duplicate():
+		if str(m["key"]) == str(o["key"]):
+			missions.erase(m)
+			continue
+		for c in units:
+			m["moving"].erase(c)
+			m["main"].erase(c)
+			m["reserve"].erase(c)
+	if response == "substitute":
+		for c in units:
+			c.halt()
+		return
+	var mid := Vector2.ZERO
+	for c in units:
+		mid += c.center
+	mid /= float(units.size())
+	var steps: Array = plan["steps"]
+	var goal := mid
+	for s in steps:
+		if s["at"] != null:
+			goal = s["at"]
+	var main: Array = units.duplicate()
+	var reserve: Array = []
+	if response == "partial" and main.size() > 1:   # the nearer half goes, the rest stays
+		main.sort_custom(func(a, b): return a.center.distance_to(goal) < b.center.distance_to(goal))
+		reserve = main.slice(int(ceil(main.size() / 2.0)))
+		main = main.slice(0, int(ceil(main.size() / 2.0)))
+	# Partial steps: the nearest units go, the others stand fast or form the reserve.
+	var subsets := {}
+	for i in steps.size():
+		var s: Dictionary = steps[i]
+		if s["partial"] and main.size() > 1 and s["at"] != null:
+			var at: Vector2 = s["at"]
+			var near: Array = main.duplicate()
+			near.sort_custom(func(a, b): return a.center.distance_to(at) < b.center.distance_to(at))
+			subsets[i] = near.slice(0, _force_count(str(s["force"]), main))
+	if not plan["reserve"].is_empty() and main.size() > 1:
+		var held: Array = []
+		if not subsets.is_empty():
+			for c in main:
+				var used := false
+				for i in subsets:
+					if subsets[i].has(c):
+						used = true
+				if not used:
+					held.append(c)
+		else:
+			var far: Array = main.duplicate()
+			far.sort_custom(func(a, b): return a.center.distance_to(goal) > b.center.distance_to(goal))
+			var want := str(plan["reserve"]["force"])
+			var n := maxi(1, main.size() / 3)
+			if want != "" and want != "rest" and want != "remainder":
+				n = _force_count(want, main)
+			held = far.slice(0, n)
+		for c in held:
+			main.erase(c)
+			reserve.append(c)
+		var at = plan["reserve"]["at"]
+		for c in held:
+			c.stance = "advance"
+			c.blocked = false
+			if at != null:
+				c.order_march(at + (c.center - mid) * 0.3)
+			else:
+				c.halt()
+	var m := {"key": o["key"], "order": o, "plan": plan, "at": game_seconds, "step": -1, "moving": [],
+		"main": main, "reserve": reserve, "subsets": subsets, "origin": mid, "done": false, "response": response}
+	missions.append(m)
+	_next_step(m)
+
+
+func _forbids_attack(m: Dictionary) -> bool:
+	for l in m["plan"]["limits"]:
+		if l["kind"] == "no_attack":
+			return true
+	return false
+
+
+## Pull a march target back to any "do not go beyond" line in the order. The line runs
+## through the named place, square to the way the troops came.
+func _within_limits(m: Dictionary, t: Vector2) -> Vector2:
+	var out := t
+	var origin: Vector2 = m["origin"]
+	for l in m["plan"]["limits"]:
+		if l["kind"] != "not_beyond" or l["at"] == null:
+			continue
+		var at: Vector2 = l["at"]
+		if at.distance_to(origin) < 0.5:
+			continue
+		var d := (at - origin).normalized()
+		var over := (out - at).dot(d)
+		if over > 0.0:
+			out -= d * over
+	return out
+
+
+## Start the next step of an order that is being carried out, or finish it.
+func _next_step(m: Dictionary) -> void:
+	var steps: Array = m["plan"]["steps"]
+	while true:
+		m["step"] = int(m["step"]) + 1
+		var i: int = m["step"]
+		if i >= steps.size():
+			m["done"] = true
+			m["moving"] = []
+			return
+		var s: Dictionary = steps[i]
+		var units: Array = []
+		for c in (m["subsets"][i] if m["subsets"].has(i) else m["main"]):
+			if is_instance_valid(c) and c.active and c.morale_state < Combat.RETREATING:
+				units.append(c)
+		if units.is_empty():
+			continue
+		if s["at"] == null:
+			if s["task"] == "hold":
+				for c in units:
+					c.halt()
+			continue
+		var mid := Vector2.ZERO
+		for c in units:
+			mid += c.center
+		mid /= float(units.size())
+		var target: Vector2 = s["at"]
+		var last := i == steps.size() - 1
+		if last and m["response"] == "exceed":      # presses on 1.5 km past the objective
+			target += (target - mid).normalized() * 15.0
+		for c in units:
+			var t := _within_limits(m, target + (c.center - mid))
+			t.x = clampf(t.x, 0.0, terrain.size.x)
+			t.y = clampf(t.y, 0.0, terrain.size.y)
+			if m["response"] == "judgement" and c.kind == "infantry" and c.frontage > c.depth and c.center.distance_to(t) > 10.0:
+				c.deploy_ratio = c.frontage / c.depth   # marches in column, deploys again on arrival
+				c.set_shape(0.35)
+			var attacking: bool = s["task"] == "attack" or (last and m["response"] == "exceed")
+			c.stance = "attack" if attacking and not _forbids_attack(m) else "advance"
+			if s["task"] == "withdraw" and (c.blocked or c.in_melee):
+				c.disordered = true                 # pulling out of contact is never tidy
+			c.blocked = false
+			c.order_march(t)
+		m["moving"] = units
+		return
+
+
+## Orders in several steps: when everyone on the present step has arrived, start the next.
+func _tick_missions() -> void:
+	for m in missions.duplicate():
+		if m["done"]:
+			if game_seconds - float(m["at"]) > COUNTER_ORDER_WINDOW and m["plan"]["limits"].is_empty():
+				missions.erase(m)
+			continue
+		var marching := false
+		for c in m["moving"]:
+			if is_instance_valid(c) and c.active and c.has_order and c.morale_state < Combat.RETREATING:
+				marching = true
+		if not marching:
+			_next_step(m)
+
+
+## A fast rider goes after the last courier still on the road, to bring the order back.
+func _recall_courier() -> void:
+	var target = null
+	for cr in couriers:
+		if not cr.has("chase"):
+			target = cr
+	if target == null:
+		_say("No courier of yours is on the road.")
+		return
+	for cr in couriers:
+		if cr.has("chase") and cr["chase"] == target:
+			_say("A rider is already after that courier.")
+			return
+	var seat: Counter = seat_hq[player_side]
+	var node := _courier_node(Color(0.2, 0.9, 1.0), seat.center)
+	couriers.append({"node": node, "pos": seat.center, "chase": target})
+	_say("A fast rider leaves to recall the order to %s." % target["order"]["to"]["name"])
+
+
+func _courier_node(colour: Color, at: Vector2) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = colour
+	mat.no_depth_test = true
+	mat.render_priority = 5
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = mat
+	node.scale = Vector3.ONE * cam.size * 0.012
+	node.position = terrain.point(at.x, at.y, 0.5)
+	add_child(node)
+	return node
 
 
 func _order_units(o: Dictionary) -> Array:
@@ -1278,44 +1796,6 @@ func _order_units(o: Dictionary) -> Array:
 		if c.active and _under(c, o["prefix"]) and str(c.info.get("seat", "")) == "":
 			units.append(c)
 	return units
-
-
-## The commander's decision time is up: his troops do what he made of the order.
-func _execute(o: Dictionary, result: Dictionary) -> void:
-	var units: Array = []
-	for c in _order_units(o):
-		if c.morale_state < Combat.RETREATING and not combat.brigade_of(c).broken:
-			units.append(c)                         # broken troops are past obeying
-	var response: String = result["response"]
-	if units.is_empty() or response == "query" or response == "ignore":
-		return
-	if response == "substitute" or o["task"] == "hold":
-		for c in units:
-			c.halt()
-		return
-	var mid := Vector2.ZERO
-	for c in units:
-		mid += c.center
-	mid /= float(units.size())
-	var target: Vector2 = o["target"] + result["misread_offset"]
-	if response == "exceed":                        # presses on 1.5 km past the objective
-		target += (target - mid).normalized() * 15.0
-	var offsets := {}
-	for c in units:
-		offsets[c] = c.center - mid
-	if response == "partial":                       # the nearer half goes, the rest stays
-		units.sort_custom(func(a, b): return a.center.distance_to(target) < b.center.distance_to(target))
-		units = units.slice(0, int(ceil(units.size() / 2.0)))
-	for c in units:
-		var t: Vector2 = target + offsets[c]
-		t.x = clampf(t.x, 0.0, terrain.size.x)
-		t.y = clampf(t.y, 0.0, terrain.size.y)
-		if response == "judgement" and c.kind == "infantry" and c.frontage > c.depth:
-			c.deploy_ratio = c.frontage / c.depth   # marches in column, deploys again on arrival
-			c.set_shape(0.35)
-		c.stance = "attack" if o["task"] == "attack" else "advance"
-		c.blocked = false
-		c.order_march(t)
 
 
 ## A marching unit that comes within 100 m of the enemy stops: it fires, or assaults at the next pulse.
