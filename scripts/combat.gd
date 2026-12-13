@@ -50,6 +50,16 @@ const CONTACT := 1.5            # map units (150 m): closer than this, an attack
 const CHARGE_REACH := 3.0       # cavalry launches its charge from up to 300 m
 const GALLOP := 1.5             # a charge that covers 150 m or more has momentum
 ## Odds dice from the combat doc: one row per force ratio band, one entry per face.
+# Attacks in company with others, and the decision to close (research/division-attacks-1866.md).
+# Troops within 400 m of a fight weigh in it at half, as the staff estimate has always
+# reckoned; attackers in contact with the same defender go in together at full weight.
+# A brigadier ordered to attack closes with the bayonet at even weight or better. At worse
+# he decides for himself, on Aggression and his army's doctrine, and thinks again every
+# 15 minutes; one who decides against it engages by fire and says so.
+const SUPPORT_NEAR := 4.0
+const SUPPORT_WEIGHT := 0.5
+const CLOSE_ODDS := 1.0
+const THINK_AGAIN := 5
 const ODDS_BANDS := [0.5, 0.667, 1.0, 1.5, 2.0, 3.0]
 const ODDS_DICE := [
 	["AR", "AR", "AP", "AP", "AP", "SO"],
@@ -851,46 +861,147 @@ func _guns_taken(_a, _d, _had: int) -> String:
 
 
 ## Both sides stood: roll the odds die and apply the result.
-func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: String) -> void:
+func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: String, partners: Array = []) -> void:
 	var name_a: String = a.info["name"]
 	var name_d: String = d.info["name"]
 	var odds := va / maxf(1.0, vd)
 	var result: String = ODDS_DICE[_odds_band(odds)][_d6(a, "odds") - 1]
 	var row: Array = MELEE[result]
+	var outcome: String = row[2]
 	var had: int = d.guns
+	var group: Array = [a]
+	group.append_array(partners)
 	# Only the battalions in contact pay the butcher's bill: half of a brigade counter.
-	var lost_a := _lose(a, int(round(a.men * float(row[0]) * _front_share(a))))
+	var lost_a := 0
+	for x in group:
+		lost_a += _lose(x, int(round(x.men * float(row[0]) * _front_share(x))))
+		x.disordered = true
+		x.in_melee = true
+		x.dirty = true
+		_tire(x, FATIGUE_MELEE)
 	var lost_d := _lose(d, int(round(d.men * float(row[1]) * _front_share(d))))
-	a.disordered = true
 	d.disordered = true
-	a.in_melee = true
 	d.in_melee = true
-	a.dirty = true
 	d.dirty = true
-	_tire(a, FATIGUE_MELEE)
 	_tire(d, FATIGUE_MELEE)
 	match result:
 		"AR":
-			_fall_back(a, d.center, true)
+			for x in group:
+				# Company columns thrown back go back to their supports and re-form: they
+				# are beaten, not broken up.
+				_fall_back(x, d.center, not _open_order(x))
+			if _open_order(a):
+				outcome = "the attackers were thrown back in disorder"
 		"AP":
-			_fall_back(a, d.center, false)
+			for x in group:
+				_fall_back(x, d.center, false)
 		"SO":
 			if a.kind == "cavalry":
 				_fall_back(a, d.center, false)          # horsemen draw off to rally
 		"DB":
 			_fall_back(d, a.center, false)
-			a.blocked = false
+			for x in group:
+				x.blocked = false
 		"DR":
-			_fall_back(d, a.center, true)
-			a.blocked = false
+			_fall_back(d, a.center, not _open_order(d))
+			if _open_order(d):
+				outcome = "the defenders were thrown out in disorder"
+			for x in group:
+				x.blocked = false
 		"DS":
 			d.prisoners += _lose(d, int(round(d.men * 0.4)))
 			_fall_back(d, a.center, true)
-			a.blocked = false
-	var text := "%s %s %s%s%s at odds of %.1f to 1: %s. Losses %d and %d.%s" % [
-		name_a, verb, name_d, where, side_text, odds, row[2], lost_a, lost_d, _guns_taken(a, d, had)]
+			for x in group:
+				x.blocked = false
+	var with := ""
+	if not partners.is_empty():
+		var names: Array = []
+		for x in partners:
+			names.append(str(x.info["name"]))
+		with = " with %s" % " and ".join(names)
+	var text := "%s%s %s %s%s%s at odds of %.1f to 1: %s. Losses %d and %d.%s" % [
+		name_a, with, verb, name_d, where, side_text, odds, outcome, lost_a, lost_d, _guns_taken(a, d, had)]
 	_say(a, text)
 	_say(d, text)
+
+
+## Infantry whose battle formation is a skirmish line fed from small columns behind it.
+func _open_order(u) -> bool:
+	return u.kind == "infantry" and bool(ratings[u.info["side"]]["formation"].get("open", false))
+
+
+## Other brigades of the attacker's army in contact with the same defender and able to go in.
+func _attack_partners(a, d) -> Array:
+	var out: Array = []
+	var mine := camp(a.info["side"])
+	for x in _fighters:
+		if x == a or x.kind != "infantry" or camp(x.info["side"]) != mine:
+			continue
+		if x.stance != "attack" or not x.blocked or x.in_melee or x.morale_state != STEADY or brigade_of(x).broken:
+			continue
+		if gap(x, d) <= CONTACT:
+			out.append(x)
+	return out
+
+
+## The weight of an attack on d by a and its partners, with half the weight of formed friends
+## coming on within 400 m of the defender.
+func _attack_weight(a, d, partners: Array) -> float:
+	var v := 0.0
+	var mine := camp(a.info["side"])
+	var group: Array = [a]
+	group.append_array(partners)
+	for x in group:
+		v += _melee_value(x) * float([1.0, 1.5, 2.0][_aspect(x, d)])
+	for x in _fighters:
+		if group.has(x) or x.kind != "infantry" or camp(x.info["side"]) != mine:
+			continue
+		if x.morale_state >= RETREATING or x.in_melee or gap(x, d) > SUPPORT_NEAR:
+			continue
+		if x.stance != "attack" or not (x.has_order or x.blocked):
+			continue                                    # troops standing by are not part of this attack
+		v += _melee_value(x) * SUPPORT_WEIGHT
+	return v
+
+
+## The weight of the defence of d: itself behind its cover, and half the weight of formed
+## friends within 400 m who have no enemy of their own on their hands.
+func _defence_weight(d, attackers: Array) -> float:
+	var v: float = _melee_value(d) * _cover_melee(cover_at(d.center, d.info["side"]))
+	var mine := camp(d.info["side"])
+	for f in _fighters:
+		if f == d or f.kind != "infantry" or camp(f.info["side"]) != mine:
+			continue
+		if f.morale_state >= RETREATING or f.in_melee or _moving(f) or gap(f, d) > SUPPORT_NEAR:
+			continue
+		var own = _formed_enemy_near(f, CONTACT, false)
+		if own != null and not attackers.has(own):
+			continue
+		v += _melee_value(f) * _cover_melee(cover_at(f.center, f.info["side"])) * SUPPORT_WEIGHT
+	return v
+
+
+## Does the brigadier take his men in with the bayonet? At even weight or better, yes. At
+## worse he makes up his own mind, and keeps to it for 15 minutes against the same enemy.
+func _will_close(a, d, odds: float) -> bool:
+	if odds >= CLOSE_ODDS:
+		return true
+	var mind: Dictionary = a.close_mind
+	if not mind.is_empty() and mind["enemy"] == d.uid and pulse - int(mind["pulse"]) < THINK_AGAIN:
+		return bool(mind["go"])
+	var side: String = a.info["side"]
+	var leader: Dictionary = brigade_of(a).leader
+	var target: int = _attr(leader, side, "aggression") - maxi(0, _attr(leader, side, "caution") - 6)
+	target += reactions._shock(side) if reactions != null else int(Reactions.SHOCK.get(side, 0))
+	if d.disordered or d.morale_state == SHAKEN:
+		target += 1
+	var roll := _2d6(a, "storm")
+	var go: bool = roll != 12 and roll <= target
+	a.close_mind = {"enemy": d.uid, "pulse": pulse, "go": go}
+	if not go:
+		_say(a, "%s halts %s in front of %s: he judges it too strong to storm at %.1f to 1 and engages it by fire." % [
+			leader["name"], a.info["name"], d.info["name"], odds])
+	return go
 
 
 func _assault(a, d) -> void:
@@ -899,6 +1010,13 @@ func _assault(a, d) -> void:
 		return
 	var name_a: String = a.info["name"]
 	var name_d: String = d.info["name"]
+	var partners := _attack_partners(a, d)
+	var group: Array = [a]
+	group.append_array(partners)
+	var va: float = _attack_weight(a, d, partners)
+	var vd: float = _defence_weight(d, group)
+	if not _will_close(a, d, va / maxf(1.0, vd)):
+		return
 	# The defenders' rapid fire as the attack comes on: infantry standing its ground, taken
 	# from the front, fires as fast as it can load for the last two minutes. Breech-loaders
 	# load half as fast again, which is what broke the Austrian bayonet charges of 1866.
@@ -924,8 +1042,8 @@ func _assault(a, d) -> void:
 		return                                      # stalls 100 m short and tries again next pulse
 	var cover := cover_at(d.center, d.info["side"])
 	var aspect := _aspect(a, d)
-	var va: float = _melee_value(a) * float([1.0, 1.5, 2.0][aspect])
-	var vd: float = _melee_value(d) * _cover_melee(cover)
+	# Weighed again: the lead brigade has just been through the defenders' fire.
+	va = _attack_weight(a, d, partners)
 	# Defender's closing test.
 	var mod_d := 0
 	if va >= 2.0 * vd:
@@ -947,15 +1065,16 @@ func _assault(a, d) -> void:
 	var fail_d := morale_test(d, "stand", mod_d)
 	if fail_d >= 1:
 		var had: int = d.guns
-		_fall_back(d, a.center, fail_d >= 5)
-		a.disordered = true
-		a.blocked = false
-		a.dirty = true
+		_fall_back(d, a.center, fail_d >= 5 and not _open_order(d))
+		for x in group:
+			x.disordered = true
+			x.blocked = false
+			x.dirty = true
 		_say(a, "%s attacked %s%s%s, who gave way before contact.%s" % [
 			name_a, name_d, where, side_text, _guns_taken(a, d, had)])
 		_say(d, "%s gave way before %s's attack%s." % [name_d, name_a, side_text])
 		return
-	_melee(a, d, va, vd, where, side_text, "against")
+	_melee(a, d, va, vd, where, side_text, "against", partners)
 
 
 func _can_charge(u) -> bool:

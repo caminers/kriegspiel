@@ -298,6 +298,47 @@ Not found in any usable source: the range at which Austrian infantry opened defe
 
 The battle as a whole is still about three times too costly for Prussia, with or without reactions. The largest single error is 13,000 Prussian prisoners against none in history, which comes from Prussian brigades attacking singly and routing, not from the reaction rules.
 
+## Attacks in company, the decision to close, and how a repulse ends
+
+Three rules for every army, from the 1866 record. The research report with every source and confidence mark is `research/division-attacks-1866.md`.
+
+### What the 1866 record supports
+
+| Finding | Source | Confidence |
+|---|---|---|
+| Beaten or thrown back, Prussian infantry lost 2 to 6% of its loss as missing in three of four cases (Swiepwald 1.8%, Rosberitz 6.4%, Trautenau 6.4%); Langensalza is the exception at 54% | Prussian staff history loss tables; [historyofwar.org](https://www.historyofwar.org/articles/battles_trautenau.html) | Primary for Königgrätz, tertiary for the rest |
+| Beaten Austrian attacks lost 27 to 52% of their loss as prisoners (I Corps 27%, Skalitz 41%, Podol 48%, the army at Königgrätz 52%), with or without troops behind them | *Österreichs Kämpfe* III; [historyofwar.org](https://www.historyofwar.org/articles/battles_skalitz.html) | Primary and tertiary |
+| Prussian infantry fought as a skirmish line fed from company columns; Austrian infantry closed in battalion masses to 50 or 60 paces | [Bennett 2022](https://durham-repository.worktribe.com/OutputFile/1195145) | Secondary |
+| A Prussian division came into action advanced guard first, the main body and reserve behind it on the same axis: 4 battalions of the 7th Division at 08:30, 12 by 10:00 | [Prussian staff history on the Swiepwald](https://battlefieldanomalies.com/category-austro-prussian-war-1866campaign/the-fighting-in-the-swiepwald-wood/) | Primary, one division |
+| Prussian brigades that met a position too strong for them stopped and fired, and the decision came from a flank (Gitschin, Skalitz, Problus) | [Moltke's 1861 memorandum](https://germanhistorydocs.org/en/from-vormaerz-to-prussian-dominance-1815-1866/helmuth-von-moltke-memorandum-on-the-effect-of-improvements-in-firearms-on-battlefield-tactics-1861.pdf); Wikipedia summarising Wawro | Primary for doctrine, tertiary for cases |
+
+Not found: the order of attack of the Guard and VI Corps divisions at Königgrätz, distances between lines, and why Langensalza went differently.
+
+### Rules
+
+1. **Attacks in company.** Brigades in contact with the same defender go in together: one closing test by the leading brigade, one fight at their combined weight, one result for all. Formed troops within 400 m count at half: attackers if they are part of the attack, defenders if they have no enemy of their own in contact. *The half weight within 400 m is the staff estimate's long-standing convention; judgement.*
+2. **The decision to close.** At even weight or better an ordered attack goes in. At worse odds the brigadier tests 2d6 at or under Aggression plus doctrine (Austria +1, Prussia −2, Saxony −2), −1 per point of Caution above 6, +1 against a shaken or disordered enemy. He keeps to the decision for 15 minutes against the same enemy. If he declines, the brigade halts in contact, fires, and he reports the position too strong to storm. *The test is rule 5 of the reactions section, unchanged: an average Austrian storms 58% of the time, a Prussian or Saxon 17%. "Even weight" is judgement.*
+3. **Beaten open-order infantry falls back.** Infantry whose formation is marked open (Prussia's line of company columns) retreats instead of routing when it loses a hand-to-hand fight as attacker or defender, or gives way before contact. It still routs under fire and when its brigade breaks. *Evidence-shaped: four Prussian cases, one contrary.*
+
+Not built, because the record is against it: supports behind a beaten line shielding it from capture.
+
+### Effect on the Königgrätz history test
+
+32 scripted battles, seeds 1 to 32, the same seeds as the reactions test. The rules were written from the record above and were not adjusted after this run.
+
+| | History | Before (reactions-evidence branch) | With these rules |
+|---|---|---|---|
+| Prussia, all losses | 9,172 | 33,121 | 23,596 |
+| of which prisoners | 278 missing | about 13,000 | 4,960 |
+| of which Second Army | 2,265 | not recorded | 14,072 |
+| Austria, all losses | 42,812 | 52,280 | 62,252 |
+| of which prisoners | 22,170 | not recorded | 11,254 |
+| Saxony, all losses | 1,501 | 13,747 | 14,994 |
+| Austro-Saxon losses per Prussian loss | 4.8 | 2.1 | 3.3 |
+| Chlum cleared (median) | 14:45 | not recorded | 16:23 |
+
+Prussian brigades now halt in front of a position too strong for them about 13 times a battle and break up less than once (0.9 routs a battle). The remaining Prussian prisoners come from brigades broken by fire and then ridden down by cavalry. Three gaps are untouched by these rules: the Second Army still loses six times its historical figure, because the script sends VI Corps and the Guard against corps that in history were caught changing position; Austrian and Saxon losses are now too high, mostly from fire; and Chlum still falls ninety minutes late.
+
 ## Morale, disorder, rout and rally
 
 A unit passes a morale test when 2d6 is at or under its Morale rating + 2 + modifiers; Morale 7 passes 83% of the time unmodified, Morale 4 passes 42%. Disorder is tracked separately: a brave battalion can still be a jumble after a wood fight.

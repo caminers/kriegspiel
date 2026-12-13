@@ -182,6 +182,68 @@ func _process(_delta: float) -> bool:
 		cb.events.clear()
 	_check(light == 0, "a few stray casualties do not endanger him (%d events in 400)" % light)
 
+	print("Attacks in company, the decision to close, and beaten company columns")
+	var here := Vector2(220.0, 215.0)
+	var holder = _unit("Brigade Waldstätten", "austria")
+	var first = _unit("11th Brigade", "prussia")
+	var second = _unit("12th Brigade", "prussia")
+	_stage(first, holder, 100.0, here)
+	_stage(second, holder, 100.0, here, true)
+	cb._fighters = [holder, first]
+	var alone: float = cb._attack_weight(first, holder, [])
+	cb._fighters = [holder, first, second]
+	var partners: Array = cb._attack_partners(first, holder)
+	_check(partners == [second], "a second brigade in contact with the same defender joins the attack")
+	_check(cb._attack_weight(first, holder, partners) > 1.9 * alone, "together they weigh at least twice one brigade")
+	var friend = _unit("Brigade Rosenzweig", "austria")
+	friend.center = here + Vector2(0.0, 4.0)
+	friend.bearing = 270.0
+	friend.halt()
+	var bare: float = cb._defence_weight(holder, [first, second])
+	cb._fighters = [holder, first, second, friend]
+	_check(cb._defence_weight(holder, [first, second]) > 1.3 * bare, "a formed brigade 400 m away weighs in the defence at half")
+	friend.center = here + Vector2(0.0, 40.0)
+	var prussians := 0
+	var austrians := 0
+	for i in 200:
+		cb.seed_value = 5000 + i
+		first.close_mind = {}
+		holder.close_mind = {}
+		if cb._will_close(first, holder, 0.5):
+			prussians += 1
+		if cb._will_close(holder, first, 0.5):
+			austrians += 1
+	cb.events.clear()
+	cb.seed_value = 1866
+	print("      at 1 to 2: Prussian brigadier storms %d times in 200, Austrian %d" % [prussians, austrians])
+	_check(austrians > 2 * prussians and prussians > 0, "at poor odds an Austrian brigadier storms far more often than a Prussian")
+	_check(cb._will_close(first, holder, 1.0), "at even weight an ordered attack goes in")
+	cb._melee(first, holder, 1.0, 1000.0, "", "", "against", [second])
+	var thrown := false
+	for i in 40:
+		if first.morale_state == cb.RETREATING:
+			thrown = true
+			break
+		first.morale_state = cb.STEADY
+		second.morale_state = cb.STEADY
+		cb.seed_value = 6000 + i
+		cb._melee(first, holder, 1.0, 1000.0, "", "", "against", [second])
+	_check(thrown and second.morale_state == cb.RETREATING and first.routs == 0,
+		"beaten company columns fall back with their partner and are not broken up")
+	holder.morale_state = cb.STEADY
+	first.morale_state = cb.STEADY
+	var broke := false
+	for i in 40:
+		cb.seed_value = 7000 + i
+		holder.morale_state = cb.STEADY
+		cb._melee(holder, first, 1.0, 1000.0, "", "", "against")
+		if holder.morale_state == cb.ROUTED:
+			broke = true
+			break
+	_check(broke, "a beaten Austrian mass can be routed")
+	cb.events.clear()
+	cb.seed_value = 1866
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")
