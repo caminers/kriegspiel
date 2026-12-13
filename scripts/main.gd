@@ -80,6 +80,9 @@ var order_text: TextEdit
 var order_readback: Label
 var order_freedom: OptionButton
 var order_send: Button
+var order_copies: CheckBox
+var report_state := {}          # recipient key -> which reports his present order has produced
+var routine_state := {}         # formation key -> when its commander next writes, and what he last said
 var order_estimate: Label
 var parser: OrderParser
 var order_ctx := {}             # entities and positions the parser reads names against
@@ -1025,8 +1028,17 @@ func _reparse() -> void:
 		p = queries[r["key"]]["order"]["parsed"].duplicate()
 		p["readback"] = "Confirm the order he asked about: %s." % p["summary"]
 		p["blocked"] = false
-	elif not p["blocked"] and p["steps"].is_empty() and p["limits"].is_empty() and p["reserve"].is_empty():
-		extra.append("CANNOT SEND: There is no task, limit or reserve in this to act on. Reports on demand come with the next stage.")
+	elif not p["blocked"] and p["steps"].is_empty() and p["limits"].is_empty() and p["reserve"].is_empty() and not p["report"]:
+		extra.append("CANNOT SEND: There is no task, limit or reserve in this to act on.")
+	# An order that skips commanders: say so, and offer them copies.
+	var skipped: Array = command.skipped_names(r["prefix"], r["to"]["key"], seat.info["hq_of"])
+	order_copies.visible = not skipped.is_empty()
+	if not skipped.is_empty():
+		var names := PackedStringArray()
+		for sk in skipped:
+			names.append(str(sk["name"]))
+		order_copies.text = "Send copies to %s (one more courier each)" % " and ".join(names)
+		p["readback"] += "\nThis bypasses %s. Without copies he is likelier to ask before acting, and they may give his troops other orders." % " and ".join(names)
 	if not extra.is_empty():
 		p["blocked"] = true
 		p["readback"] += "\n" + "\n".join(extra)
@@ -1138,7 +1150,7 @@ func _build_order_panel() -> void:
 	var pickers := HBoxContainer.new()
 	box.add_child(pickers)
 	_add_picker(pickers, "Verbs...", ["Attack ", "Hold ", "March to ", "Support ", "Screen ", "Pin ",
-		"Withdraw to ", "Keep the rest in reserve at ", "Form up at "])
+		"Withdraw to ", "Keep the rest in reserve at ", "Form up at ", "Report your situation."])
 	_add_picker(pickers, "Qualifiers...", ["at once", "with all your forces", "with part of your force",
 		"by way of ", "the north edge of ", "the enemy to your front", "to your left", "to your right",
 		"Do not go beyond ", "as you see fit"])
@@ -1147,6 +1159,11 @@ func _build_order_panel() -> void:
 	order_readback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	order_readback.custom_minimum_size = Vector2(460.0, 0.0)
 	box.add_child(order_readback)
+	order_copies = CheckBox.new()
+	order_copies.button_pressed = true
+	order_copies.focus_mode = Control.FOCUS_NONE
+	order_copies.visible = false
+	box.add_child(order_copies)
 	order_freedom = OptionButton.new()
 	order_freedom.add_item("Freedom: as the staff read it")
 	for i in range(1, 6):
@@ -1218,6 +1235,10 @@ func _compose_order() -> Dictionary:
 	o["marked"] = marked_point
 	o["clauses"] = p["steps"].size() + p["limits"].size() + (0 if p["reserve"].is_empty() else 1)
 	o["skipped"] = command.levels_skipped(o["prefix"], cmd["key"], seat.info["hq_of"])
+	o["bypassed"] = command.skipped_names(o["prefix"], cmd["key"], seat.info["hq_of"])
+	o["copied"] = not o["bypassed"].is_empty() and order_copies.button_pressed
+	if o["copied"]:
+		o["skipped"] = 0                            # his superiors know, so he need not wonder
 	return o
 
 
@@ -1240,6 +1261,12 @@ func _send_order() -> void:
 		return
 	var node := _courier_node(Color(1.0, 0.85, 0.1), seat.center)
 	couriers.append({"node": node, "pos": seat.center, "dest": dest, "last": dest.center, "order": o})
+	if o["copied"]:
+		for sk in o["bypassed"]:
+			var hq: Counter = hq_by_key.get(sk["key"], null)
+			if hq != null:
+				couriers.append({"node": _courier_node(Color(1.0, 0.95, 0.6), seat.center), "pos": seat.center,
+					"dest": hq, "last": hq.center, "copy_for": str(sk["name"]), "order": o})
 	_update_hud()
 
 
@@ -1266,6 +1293,10 @@ func _tick_command(dt: float) -> void:
 				couriers.erase(quarry)
 				cr["node"].queue_free()
 				quarry["node"].queue_free()
+				for other in couriers.duplicate():      # the copies are called back with it
+					if other.has("copy_for") and other["order"] == quarry["order"]:
+						couriers.erase(other)
+						other["node"].queue_free()
 				_say("The order to %s has been recalled before it reached him." % quarry["order"]["to"]["name"], game_seconds + back)
 			else:
 				pos += (to - pos) / gap * fast
@@ -1279,7 +1310,10 @@ func _tick_command(dt: float) -> void:
 		if d <= step + 0.3:
 			couriers.erase(cr)
 			cr["node"].queue_free()
-			_deliver(cr["order"], goal)
+			if cr.has("copy_for"):
+				_say("%s has his copy of the order to %s." % [cr["copy_for"], cr["order"]["to"]["name"]], INF)
+			else:
+				_deliver(cr["order"], goal)
 		else:
 			pos += (goal - pos) / d * step
 			cr["pos"] = pos
@@ -1312,6 +1346,14 @@ func _deliver(o: Dictionary, at: Vector2) -> void:
 	if int(o["level"]) >= 4 and cmd["traits"].has("By the book") and not o["confirmed"] and result["response"] != "ignore":
 		result["response"] = "query"
 		result["explain"] = str(result["explain"]) + " By the book: he will not act on so open an order without asking."
+	if o["parsed"]["report"]:
+		# "Report your situation": he writes at once; it costs a courier each way.
+		var sit := _situation(_order_units(o), cmd)
+		_send_report(cmd["name"], at, sit["text"] if sit["text"] != "" else "I have nothing to report.", 300.0)
+		if o["parsed"]["steps"].is_empty() and o["parsed"]["limits"].is_empty() and o["parsed"]["reserve"].is_empty():
+			_say("%s receives the request for a report at %s and writes it." % [cmd["name"], _clock(game_seconds)], INF)
+			_update_hud()
+			return
 	var plan := _plan_from(o)
 	if not result["understood"]:
 		result["explain"] = str(result["explain"]) + " " + _misread(plan)
@@ -1513,9 +1555,17 @@ func _misread(plan: Dictionary) -> String:
 
 func _mission_for(key: String) -> Variant:
 	for m in missions:
-		if str(m["key"]) == key:
+		if str(m["key"]) == key or str(m["key"]).begins_with(key + ">"):
 			return m
 	return null
+
+
+func _missions_for(key: String) -> Array:
+	var out: Array = []
+	for m in missions:
+		if str(m["key"]) == key or str(m["key"]).begins_with(key + ">"):
+			out.append(m)
+	return out
 
 
 ## How many units a phrase such as "with two battalions" or "the rest" means, out of n.
@@ -1560,22 +1610,33 @@ func _execute(o: Dictionary, result: Dictionary) -> void:
 	for c in _order_units(o):
 		if c.morale_state < Combat.RETREATING and not combat.brigade_of(c).broken:
 			units.append(c)                         # broken troops are past obeying
+	if not o.has("unit"):
+		# Troops acting on a direct order from above, of which their superior had a copy,
+		# are left to it: he knows not to give them something else.
+		for m in missions:
+			if m.get("copied", false) and not m["done"] and str(m["key"]) != str(o["key"]):
+				for c in m["main"] + m["reserve"]:
+					units.erase(c)
 	if units.is_empty():
 		return
+	if response == "exceed" and not plan["steps"].is_empty():
+		_send_report(o["to"]["name"], _mid_of(units), "I judge the moment favourable and mean to press on beyond %s." % (
+			plan["steps"][plan["steps"].size() - 1]["label"]))
 	for nt in plan["notes"]:
 		_say("%s: %s" % [o["to"]["name"], nt], INF)
 	var prev = _mission_for(str(o["key"]))
 	if plan["steps"].is_empty():
 		# No task in it: the new limits and reserve are added to what he is doing already.
 		if prev != null:
-			prev["plan"]["limits"].append_array(plan["limits"])
-			for c in prev["moving"]:
-				if is_instance_valid(c) and c.has_order:
-					c.order_march(_within_limits(prev, c.order_target))
-					if _forbids_attack(prev):
-						c.stance = "advance"
+			for pm in _missions_for(str(o["key"])):
+				pm["plan"]["limits"].append_array(plan["limits"])
+				for c in pm["moving"]:
+					if is_instance_valid(c) and c.has_order:
+						c.order_march(_within_limits(pm, c.order_target))
+						if _forbids_attack(pm):
+							c.stance = "advance"
 		else:
-			missions.append({"key": o["key"], "order": o, "plan": plan, "at": game_seconds, "step": 0,
+			missions.append({"key": o["key"], "order": o, "plan": plan, "at": game_seconds, "step": 0, "subsets": {},
 				"moving": [], "main": units, "reserve": [], "origin": Vector2.ZERO, "done": true, "response": response})
 		return
 	if result.get("counter", false):
@@ -1588,7 +1649,7 @@ func _execute(o: Dictionary, result: Dictionary) -> void:
 			c.dirty = true
 	# The new order takes these troops out of whatever they were doing before.
 	for m in missions.duplicate():
-		if str(m["key"]) == str(o["key"]):
+		if str(m["key"]) == str(o["key"]) or str(m["key"]).begins_with(str(o["key"]) + ">"):
 			missions.erase(m)
 			continue
 		for c in units:
@@ -1652,10 +1713,112 @@ func _execute(o: Dictionary, result: Dictionary) -> void:
 				c.order_march(at + (c.center - mid) * 0.3)
 			else:
 				c.halt()
-	var m := {"key": o["key"], "order": o, "plan": plan, "at": game_seconds, "step": -1, "moving": [],
-		"main": main, "reserve": reserve, "subsets": subsets, "origin": mid, "done": false, "response": response}
-	missions.append(m)
-	_next_step(m)
+	# Passing the order down. A commander of several formations does not move his brigades
+	# himself: he rewrites the order for each subordinate in his own manner. Each of them
+	# may be slower than the rest, may misread it, and a limit may be lost in the retelling.
+	# Only this one level is played out; below it the formation moves as a body.
+	var groups := _subordinates(o, main)
+	if groups.size() <= 1:
+		var m := {"key": o["key"], "order": o, "plan": plan, "at": game_seconds, "step": -1, "moving": [],
+			"main": main, "reserve": reserve, "subsets": subsets, "origin": mid, "done": false, "response": response,
+			"start_at": game_seconds, "offset": Vector2.ZERO, "copied": o.get("copied", false)}
+		missions.append(m)
+		_next_step(m)
+		return
+	var cmd: Dictionary = o["to"]
+	var impetuous: bool = int(cmd["aggression"]) >= 7 or cmd["traits"].has("Lion")
+	var methodical: bool = not impetuous and (int(cmd["caution"]) >= 6 or cmd["traits"].has("By the book"))
+	var style := "in his usual manner"
+	if impetuous:
+		style = "impetuously, as \"go in and attack\""
+	elif methodical:
+		style = "methodically, with a task and a stop line for each"
+	_say("%s passes the order down %s." % [cmd["name"], style], INF)
+	var first := true
+	for g in groups:
+		var sub: Dictionary = g["cmd"]
+		var child: Dictionary = plan.duplicate(true)
+		var notes := PackedStringArray()
+		# Limits in the retelling: kept by a methodical man, at risk with an impetuous one.
+		var keep := 1.0 if methodical else (0.5 if impetuous else 0.85)
+		for i in range(child["limits"].size() - 1, -1, -1):
+			if command.rng.randf() > keep:
+				notes.append("the limit at %s is lost in the retelling" % (
+					child["limits"][i]["label"] if str(child["limits"][i]["label"]) != "" else "\"do not attack\""))
+				child["limits"].remove_at(i)
+		if impetuous and not child["steps"].is_empty():
+			var last_step: Dictionary = child["steps"][child["steps"].size() - 1]
+			if last_step["task"] != "attack" and last_step["at"] != null and last_step["task"] != "hold" and last_step["task"] != "withdraw":
+				last_step["task"] = "attack"
+				notes.append("\"%s\" becomes \"attack\"" % last_step["task_given"])
+		var check := command.relay_check(sub, int(o.get("clauses", 1)), bool(o["intent"]))
+		if not check["understood"]:
+			notes.append(_misread(child).to_lower().trim_suffix("."))
+		var wait: float = maxf(0.0, 6.0 - float(sub["energy"])) * 120.0 + (0.0 if first else command.rng.randf_range(0.0, 300.0))
+		first = false
+		var gsub := {}
+		for i in subsets:
+			var part: Array = []
+			for c in subsets[i]:
+				if g["units"].has(c):
+					part.append(c)
+			gsub[i] = part
+		var m := {"key": "%s>%s" % [o["key"], g["label"]], "order": o, "plan": child, "at": game_seconds, "step": -1,
+			"moving": [], "main": g["units"], "reserve": [], "subsets": gsub, "origin": mid, "done": false,
+			"response": response, "start_at": game_seconds + wait, "offset": _mid_of(g["units"]) - mid,
+			"copied": o.get("copied", false)}
+		missions.append(m)
+		_say("  %s to %s (%s): %s%s. Moves in %d min." % [
+			cmd["name"], g["label"], sub["name"] if str(sub["key"]) != str(cmd["key"]) else "under his own hand", _plan_line(child),
+			("; " + "; ".join(notes)) if not notes.is_empty() else "", int(round(wait / 60.0))], INF)
+	if not reserve.is_empty():
+		missions.append({"key": "%s>reserve" % o["key"], "order": o, "plan": {"steps": [], "limits": [], "reserve": {}, "notes": []},
+			"at": game_seconds, "step": 0, "moving": [], "main": [], "reserve": reserve, "subsets": {}, "origin": mid,
+			"done": true, "response": response, "start_at": game_seconds, "offset": Vector2.ZERO, "copied": false})
+
+
+## One line on what a subordinate was told, for the umpire's notes.
+func _plan_line(plan: Dictionary) -> String:
+	var parts := PackedStringArray()
+	for s in plan["steps"]:
+		var verb: String = {"advance": "march to", "form": "form up at", "withdraw": "withdraw to"}.get(s["task"], s["task"])
+		parts.append(("%s %s" % [verb, s["label"]]).strip_edges())
+	var text := ", then ".join(parts) if not parts.is_empty() else "no task"
+	for l in plan["limits"]:
+		text += "; stop line %s" % l["label"] if l["kind"] == "not_beyond" else "; not to attack"
+	return text
+
+
+## The formations directly under the recipient that take part, each with its commander.
+## A brigade, or a formation with only one part, has nobody to pass the order to.
+func _subordinates(o: Dictionary, units: Array) -> Array:
+	if o.has("unit"):
+		return []
+	var prefix: Array = o["prefix"]
+	var by := {}
+	var order: Array = []
+	for c in units:
+		var top: Counter = c if c.parent_counter == null else c.parent_counter
+		var depth := prefix.size()
+		while depth < top.path.size() and str(top.path[depth]) == "":
+			depth += 1
+		var label := str(top.info["name"])
+		var sub_prefix: Array = []
+		if depth < top.path.size():
+			sub_prefix = top.path.slice(0, depth + 1)
+			label = str(top.path[depth])
+			if label.contains(" ("):
+				label = label.substr(0, label.find(" ("))
+		if not by.has(label):
+			var sub := command.commander_for(sub_prefix, top.info["side"]) if not sub_prefix.is_empty() \
+				else command.unit_commander(top.info, top.leader)
+			by[label] = {"label": label, "cmd": sub, "units": []}
+			order.append(label)
+		by[label]["units"].append(c)
+	var out: Array = []
+	for label in order:
+		out.append(by[label])
+	return out
 
 
 func _forbids_attack(m: Dictionary) -> bool:
@@ -1709,7 +1872,8 @@ func _next_step(m: Dictionary) -> void:
 		for c in units:
 			mid += c.center
 		mid /= float(units.size())
-		var target: Vector2 = s["at"]
+		# A subordinate formation keeps its place in the whole: left of the line stays left.
+		var target: Vector2 = s["at"] + m.get("offset", Vector2.ZERO)
 		var last := i == steps.size() - 1
 		if last and m["response"] == "exceed":      # presses on 1.5 km past the objective
 			target += (target - mid).normalized() * 15.0
@@ -1737,19 +1901,23 @@ func _tick_missions() -> void:
 			if game_seconds - float(m["at"]) > COUNTER_ORDER_WINDOW and m["plan"]["limits"].is_empty():
 				missions.erase(m)
 			continue
+		if game_seconds < float(m.get("start_at", 0.0)):
+			continue                                # his subordinate has not got the order moving yet
 		var marching := false
 		for c in m["moving"]:
 			if is_instance_valid(c) and c.active and c.has_order and c.morale_state < Combat.RETREATING:
 				marching = true
 		if not marching:
 			_next_step(m)
+	_tick_order_reports()
+	_tick_routine_reports()
 
 
 ## A fast rider goes after the last courier still on the road, to bring the order back.
 func _recall_courier() -> void:
 	var target = null
 	for cr in couriers:
-		if not cr.has("chase"):
+		if not cr.has("chase") and not cr.has("copy_for"):
 			target = cr
 	if target == null:
 		_say("No courier of yours is on the road.")
@@ -1814,12 +1982,249 @@ func _check_contacts() -> void:
 			c.blocked = true
 
 
+# ---------------------------------------------------------------- reports ----
+
+## A commander's account of his situation, in his own voice. His count of the enemy is only
+## as good as his staff, and runs high when he is hard pressed.
+func _situation(units: Array, cmd: Dictionary) -> Dictionary:
+	var mine: Array = []
+	for c in units:
+		if is_instance_valid(c) and c.active and c.kind != "hq":
+			mine.append(c)
+	if mine.is_empty():
+		return {"text": "", "engaged": false, "loss": 0.0}
+	var men := 0
+	var start := 0
+	var engaged := 0
+	var marching := 0
+	var shaken := 0
+	var gone := 0
+	var dry := 0
+	var mid := Vector2.ZERO
+	var fight_mid := Vector2.ZERO
+	for c in mine:
+		men += c.men
+		start += c.men_start
+		mid += c.center
+		if c.firing or c.blocked or c.in_melee or c.lost_pulse > 0:
+			engaged += 1
+			fight_mid += c.center
+		elif c.has_order:
+			marching += 1
+		if c.morale_state >= Combat.RETREATING or combat.brigade_of(c).broken:
+			gone += 1
+		elif c.morale_state == Combat.SHAKEN:
+			shaken += 1
+		if combat.ammo_of(c) >= 2:
+			dry += 1
+	mid /= float(mine.size())
+	if engaged > 0:
+		fight_mid /= float(engaged)
+	var loss := 1.0 - float(men) / float(maxi(1, start))
+	var camp := Combat.camp(str(mine[0].info["side"]))
+	# The enemy he can make out: within 2 km of where he is fighting, or of his centre.
+	var look := fight_mid if engaged > 0 else mid
+	var foe_men := 0
+	var foe_mid := Vector2.ZERO
+	var foes := 0
+	for c in counters:
+		if c.active and c.kind != "hq" and Combat.camp(str(c.info["side"])) != camp and c.center.distance_to(look) <= 20.0:
+			foe_men += c.men
+			foe_mid += c.center
+			foes += 1
+	var parts := PackedStringArray()
+	var where := parser.near_name(look)
+	var unit_word := "brigades" if mine[0].parent_counter == null else "battalions"
+	if engaged > 0 and foes == 0:
+		parts.append("I am under fire near %s from guns I cannot place" % where)
+	elif engaged > 0:
+		parts.append("I am engaged near %s" % where)
+	elif marching > 0:
+		parts.append("I am on the march, my centre near %s" % where)
+	else:
+		parts.append("I stand near %s" % where)
+	var loss_words := ""
+	if loss >= 0.3:
+		loss_words = "with very heavy loss"
+	elif loss >= 0.15:
+		loss_words = "with heavy loss"
+	elif loss >= 0.05:
+		loss_words = "with some loss"
+	if loss_words != "":
+		parts[0] += " " + loss_words
+	parts[0] += "."
+	if gone > 0 and mine.size() > 1:
+		parts.append("%d of my %d %s %s out of the fight." % [gone, mine.size(), unit_word, "is" if gone == 1 else "are"])
+	elif gone > 0:
+		parts.append("My command is out of the fight.")
+	elif shaken > 0 and mine.size() > 1:
+		parts.append("%d of my %s %s shaken." % [shaken, unit_word, "is" if shaken == 1 else "are"])
+	elif shaken > 0:
+		parts.append("My men are shaken.")
+	var guess := 0.0
+	if foes > 0:
+		foe_mid /= float(foes)
+		var staff := float(cmd.get("staff", 5))
+		var pressure := clampf(loss * 2.0 + float(gone) / float(mine.size()), 0.0, 1.0)
+		var factor := 1.0 + (10.0 - staff) * 0.05 * command.rng.randf_range(-0.6, 1.4) + pressure * command.rng.randf_range(0.2, 0.8)
+		guess = float(foe_men) * maxf(0.5, factor)
+		var size := "the greater part of his army"
+		if guess < 1500.0:
+			size = "a few battalions"
+		elif guess < 4000.0:
+			size = "about a brigade"
+		elif guess < 9000.0:
+			size = "about a division"
+		elif guess < 22000.0:
+			size = "about a corps"
+		elif guess < 45000.0:
+			size = "at least two corps"
+		parts.append("The enemy before me by %s is %s, some %s men." % [
+			parser.near_name(foe_mid), size, _thousands(guess)])
+	elif engaged == 0:
+		parts.append("No enemy is in sight.")
+	if dry > 0:
+		parts.append("Ammunition is running short.")
+	var need := engaged > 0 and (gone > 0 or loss >= 0.25 or (guess > float(men) * 1.5 and shaken > 0))
+	if need:
+		parts.append("I request support.")
+	return {"text": " ".join(parts), "engaged": engaged > 0, "loss": loss, "need": need, "gone": gone}
+
+
+func _thousands(n: float) -> String:
+	var k := int(round(n / 1000.0)) * 1000
+	if k <= 0:
+		return "%d" % (int(round(n / 100.0)) * 100)
+	var s := str(k)
+	return s.substr(0, s.length() - 3) + ",000"
+
+
+## Send a report from a commander back to the player. It carries the time it was written
+## and arrives when a courier could bring it.
+func _send_report(cmd_name: String, from: Vector2, body: String, extra_delay: float = 0.0) -> void:
+	if body == "":
+		return
+	var seat: Counter = seat_hq[player_side]
+	_say("%s to %s, written %s. %s" % [cmd_name, seat.info["name"], _clock(game_seconds + extra_delay), body],
+		game_seconds + extra_delay + from.distance_to(seat.center) / COURIER_SPEED)
+
+
+func _mid_of(units: Array) -> Vector2:
+	var mid := Vector2.ZERO
+	var n := 0
+	for c in units:
+		if is_instance_valid(c):
+			mid += c.center
+			n += 1
+	return mid / float(maxi(1, n))
+
+
+## Reports that follow from an order: on meeting the enemy, on needing help, and on finishing.
+func _tick_order_reports() -> void:
+	var by_key := {}
+	for m in missions:
+		var key := str(m["key"]).get_slice(">", 0)
+		if not by_key.has(key):
+			by_key[key] = []
+		by_key[key].append(m)
+	for key in by_key:
+		var ms: Array = by_key[key]
+		var o: Dictionary = ms[0]["order"]
+		if o.get("silent", false):
+			continue
+		var st: Dictionary = report_state.get(key, {})
+		if st.get("order", null) != o:
+			st = {"order": o, "contact": false, "done": false, "help_at": -INF}
+			report_state[key] = st
+		var units: Array = []
+		var all_done := true
+		var has_steps := false
+		for m in ms:
+			units.append_array(m["main"])
+			units.append_array(m["reserve"])
+			if not m["done"]:
+				all_done = false
+			if not m["plan"]["steps"].is_empty():
+				has_steps = true
+		if not has_steps:
+			continue
+		var cmd: Dictionary = o["to"]
+		var sit := _situation(units, cmd)
+		if sit["text"] == "":
+			continue
+		var from := _mid_of(units)
+		if sit["engaged"] and not st["contact"]:
+			st["contact"] = true
+			_send_report(cmd["name"], from, "I have met the enemy. " + sit["text"])
+		elif sit.get("need", false) and game_seconds - float(st["help_at"]) > 1800.0:
+			st["help_at"] = game_seconds
+			_send_report(cmd["name"], from, sit["text"])
+		if all_done and not st["done"]:
+			st["done"] = true
+			_send_report(cmd["name"], from, "Your order is carried out. " + sit["text"])
+
+
+## Routine reports. Only the commanders directly under the player report to him, each for
+## his whole command, and only when something has changed. Energetic commanders with good
+## staffs write more often.
+func _tick_routine_reports() -> void:
+	var seat: Counter = seat_hq[player_side]
+	var seat_prefix: Array = Array(str(seat.info["hq_of"]).split("|"))
+	var depth := 1 if seat_prefix.size() == 1 and _top_level_seat(seat) else seat_prefix.size() + 1
+	var groups := {}
+	for c in counters:
+		if not c.active or c.kind == "hq" or c.parent_counter != null or _command_side(c.info["side"]) != player_side:
+			continue
+		if depth > 1 and not _under(c, seat_prefix):
+			continue
+		if c.path.size() < depth or str(c.path[depth - 1]) == "":
+			continue
+		var prefix: Array = c.path.slice(0, depth)
+		var key := Command.key_of(prefix)
+		if key == str(seat.info["hq_of"]):
+			continue
+		if not groups.has(key):
+			groups[key] = {"prefix": prefix, "side": c.info["side"], "units": []}
+		groups[key]["units"].append(c)
+	for key in groups:
+		var g: Dictionary = groups[key]
+		if not scenario["commanders"].has(key):
+			continue                                # no commander of his own at this level
+		var cmd := command.commander_for(g["prefix"], g["side"])
+		var every := (100.0 - 5.0 * float(cmd["energy"])) * 60.0       # 50 to 95 minutes
+		var st: Dictionary = routine_state.get(key, {"next": START_SECONDS + every * command.rng.randf_range(0.5, 1.0), "sig": ""})
+		routine_state[key] = st
+		if game_seconds < float(st["next"]):
+			continue
+		st["next"] = game_seconds + every
+		var sit := _situation(g["units"], cmd)
+		# Nothing new to say: no courier is wasted on it.
+		var where := parser.near_name(_mid_of(g["units"]))
+		var sig := "%s|%s|%d|%d" % [where, str(sit["engaged"]), int(float(sit["loss"]) * 10.0), int(sit.get("gone", 0))]
+		if sig == str(st["sig"]) or sit["text"] == "":
+			continue
+		st["sig"] = sig
+		_send_report(cmd["name"], _mid_of(g["units"]), sit["text"])
+
+
+## True when the player's seat is above every army (the Royal Headquarters), false when it
+## is itself an army headquarters (Benedek), whose subordinates are its corps.
+func _top_level_seat(seat: Counter) -> bool:
+	for c in counters:
+		if c != seat and c.kind != "hq" and _command_side(c.info["side"]) == player_side and str(c.path[0]) == str(seat.path[0]):
+			return false
+	return true
+
+
 ## Combat reports ride back to the player like any other message; the enemy's stay with the umpire.
 func _collect_combat_reports() -> void:
 	var seat: Counter = seat_hq[player_side]
 	for e in combat.events:
 		var unit = e["unit"]
-		if Combat.camp(unit.info["side"]) == player_side:
+		# The player hears of single units only when a commander falls or a brigade breaks;
+		# the rest reaches him in his subordinates' reports, and all of it is in the umpire's notes.
+		var weighty: bool = e.has("leader_lost") or e.has("order_dead") or str(e["text"]).contains("is broken")
+		if Combat.camp(unit.info["side"]) == player_side and weighty:
 			_say(e["text"], game_seconds + unit.center.distance_to(seat.center) / COURIER_SPEED)
 		else:
 			_say(e["text"], INF)

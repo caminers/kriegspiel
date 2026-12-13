@@ -101,6 +101,31 @@ func levels_skipped(prefix: Array, own_key: String, sender_key: String) -> int:
 	return count
 
 
+## The commanders between the sender and this formation who were bypassed: name and key.
+func skipped_names(prefix: Array, own_key: String, sender_key: String) -> Array:
+	var out: Array = []
+	var p := _trimmed(prefix)
+	while p.size() > 0:
+		var key := key_of(p)
+		if commanders.has(key) and key != own_key and key != sender_key:
+			out.append({"key": key, "name": str(commanders[key]["name"])})
+		p.pop_back()
+		p = _trimmed(p)
+	return out
+
+
+## Does a subordinate take in an order as his superior retells it? The same understanding
+## check as for an order from the player.
+func relay_check(cmd: Dictionary, clauses: int, intent: bool) -> Dictionary:
+	var nation: Dictionary = nations[cmd["side"]]
+	var bonus := int((int(cmd["staff"]) + int(nation["staff_mod"])) / 2.0) + int(nation["understanding_mod"])
+	if intent:
+		bonus += 2
+	bonus -= maxi(0, clauses - 2) / 2
+	var roll := dice2()
+	return {"understood": roll + bonus >= UNDERSTAND_TARGET, "roll": roll, "bonus": bonus}
+
+
 func comfort_band(cmd: Dictionary) -> Array:
 	var raw: Array = nations[cmd["side"]]["comfort"]
 	var band := [int(raw[0]), int(raw[1])]

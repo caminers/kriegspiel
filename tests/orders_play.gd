@@ -145,6 +145,7 @@ func _process(_delta: float) -> bool:
 	plan = game._plan_from(o)
 	print("    " + str(plan["notes"]))
 	check(plan["steps"][0]["task"] == "advance" and not plan["steps"][0]["partial"], "the others move up behind him")
+	o["skipped"] = 1
 	print("    " + game._question(o, plan))
 	check(game._question(o, plan).contains("not through my superior"), "bypassed, he asks whether to act on it at all")
 	o["skipped"] = 0
@@ -212,6 +213,87 @@ func _process(_delta: float) -> bool:
 		if str(msg["text"]).contains("has been recalled"):
 			told = true
 	check(game.couriers.is_empty() and told and not far.has_order, "the fast rider catches him and the order is never delivered")
+
+	print("\nPassing an order down (Example 7)")
+	var first_army = unit("5th Brigade")
+	game._close_order_panel()
+	game._select(first_army)
+	game._open_order_panel("To Prince Friedrich Karl: First Army will cross the Bistritz at Sadowa and pin the Austrian centre. Do not push beyond the Holawald.")
+	o = game._compose_order()
+	check(not game.order_parse["blocked"] and o["label"] == "First Army", "addressed to First Army")
+	var notes_before: int = game.messages.size()
+	obey(o)
+	var kids: Array = game._missions_for(str(o["key"]))
+	var told_down := 0
+	for i in range(notes_before, game.messages.size()):
+		var line: String = game.messages[i]["text"]
+		if is_inf(float(game.messages[i]["visible_at"])) and (line.contains("passes the order down") or line.begins_with("  ")):
+			print("    [umpire] " + line)
+			told_down += 1
+		else:
+			check(false, "the player should see none of this: " + line)
+	check(kids.size() >= 4, "each corps gets its own version (%d of them)" % kids.size())
+	check(told_down == kids.size() + 1, "the rewritten orders are in the umpire's notes only, one line each")
+	run(45.0)
+	var moving := 0
+	for km in kids:
+		for c in km["moving"]:
+			if is_instance_valid(c) and c.has_order:
+				moving += 1
+	check(moving > 0, "the corps are on the march")
+
+	print("\nSkipping the chain (Example 8)")
+	game._close_order_panel()
+	game._select(unit("13th Brigade"))
+	game._open_order_panel("Attack Cistowes.")
+	print("    " + str(game.order_readback.text).get_slice("\n", game.order_readback.text.get_slice_count("\n") - 1))
+	print("    [ ] " + game.order_copies.text)
+	check(game.order_copies.visible and game.order_copies.text.contains("Fransecky") and game.order_copies.text.contains("Friedrich Karl"), "the read-back warns who is bypassed and offers copies")
+	o = game._compose_order()
+	check(o["copied"] and int(o["skipped"]) == 0, "with copies he has no cause to wonder")
+	game.order_copies.button_pressed = false
+	o = game._compose_order()
+	check(not o["copied"] and int(o["skipped"]) == 2, "without them two commanders are bypassed")
+	game.order_copies.button_pressed = true
+
+	print("\nReports (Example 10)")
+	game._close_order_panel()
+	game._select(unit("7th Division troops"))
+	game.scope = 1
+	game._refresh_group()
+	game._open_order_panel("Report your situation.")
+	check(not game.order_parse["blocked"], "\"Report your situation\" can be sent")
+	o = game._compose_order()
+	var n0: int = game.messages.size()
+	game._deliver(o, unit("7th Division troops").center)
+	var got := ""
+	for i in range(n0, game.messages.size()):
+		if str(game.messages[i]["text"]).contains(", written "):
+			got = game.messages[i]["text"]
+			check(float(game.messages[i]["visible_at"]) > game.game_seconds, "it rides back by courier")
+	print("    " + got)
+	check(got.begins_with("Fransecky to Royal Headquarters, written"), "the report is in his voice and timed")
+	var routine := 0
+	var done_reports := 0
+	var met := 0
+	for msg in game.messages:
+		var line: String = msg["text"]
+		if not is_inf(float(msg["visible_at"])) and line.contains(", written "):
+			routine += 1
+			if line.contains("Your order is carried out"):
+				done_reports += 1
+			if line.contains("I have met the enemy"):
+				met += 1
+				if met == 1:
+					print("    " + line)
+	print("    %d reports so far: %d on meeting the enemy, %d on orders carried out" % [routine, met, done_reports])
+	check(done_reports >= 1, "a commander reports when his order is carried out")
+	check(met >= 1, "and when he meets the enemy")
+	var single := 0
+	for msg in game.messages:
+		if not is_inf(float(msg["visible_at"])) and str(msg["text"]).contains("is shaken"):
+			single += 1
+	check(single == 0, "single units being shaken no longer come to the player one by one")
 
 	print("\nFAILURES: %d" % failures)
 	return true
