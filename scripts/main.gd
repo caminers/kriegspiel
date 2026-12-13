@@ -338,6 +338,8 @@ func _order_march(target: Vector2, attack: bool) -> void:
 	for c in group:
 		if c.morale_state >= Combat.RETREATING:
 			continue
+		if combat.reactions != null:
+			combat.reactions.note_order([c], "attack" if attack else "advance", 5)
 		c.stance = "attack" if attack else "advance"
 		c.blocked = false
 		var t := target + (c.center - selected.center)
@@ -1632,6 +1634,10 @@ func _execute(o: Dictionary, result: Dictionary) -> void:
 					units.erase(c)
 	if units.is_empty():
 		return
+	if combat.reactions != null and not plan["steps"].is_empty():
+		# An order ends whatever the units were doing on their own, and "hold" at a low
+		# freedom level ties them to the spot.
+		combat.reactions.note_order(units, "hold" if response == "substitute" else str(o["task"]), int(o["level"]))
 	if response == "exceed" and not plan["steps"].is_empty():
 		_send_report(o["to"]["name"], _mid_of(units), "I judge the moment favourable and mean to press on beyond %s." % (
 			plan["steps"][plan["steps"].size() - 1]["label"]))
@@ -2236,7 +2242,8 @@ func _collect_combat_reports() -> void:
 		var unit = e["unit"]
 		# The player hears of single units only when a commander falls or a brigade breaks;
 		# the rest reaches him in his subordinates' reports, and all of it is in the umpire's notes.
-		var weighty: bool = e.has("leader_lost") or e.has("order_dead") or str(e["text"]).contains("is broken")
+		var weighty: bool = e.has("leader_lost") or e.has("order_dead") or e.has("alarm") or e.has("reaction") \
+			or str(e["text"]).contains("is broken")
 		if Combat.camp(unit.info["side"]) == player_side and weighty:
 			_say(e["text"], game_seconds + unit.center.distance_to(seat.center) / COURIER_SPEED)
 		else:
