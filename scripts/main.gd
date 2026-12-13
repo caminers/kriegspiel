@@ -7,6 +7,7 @@ const Terrain := preload("res://scripts/terrain.gd")
 const Counter := preload("res://scripts/counter.gd")
 const Command := preload("res://scripts/command.gd")
 const Combat := preload("res://scripts/combat.gd")
+const OrderParser := preload("res://scripts/order_parser.gd")
 
 const SCENARIO := "res://data/koniggratz.json"
 const HEIGHTS := "res://data/height.bin"
@@ -68,20 +69,28 @@ var pending_order := {}
 var ui_layer: CanvasLayer
 var order_panel: PanelContainer
 var order_title: Label
-var order_task: OptionButton
-var order_level: OptionButton
-var order_intent: CheckBox
+var order_text: TextEdit
+var order_readback: Label
+var order_freedom: OptionButton
+var order_send: Button
 var order_estimate: Label
+var parser: OrderParser
+var order_ctx := {}             # entities and positions the parser reads names against
+var order_base := {}            # the recipient chosen by clicking, before any "To X:" in the text
+var order_parse := {}           # the staff's reading of the text as it stands
+var marked_point = null         # a point marked on the map for "the point I have marked"
+var marker_node: MeshInstance3D
 
 
 func _ready() -> void:
 	scenario = JSON.parse_string(FileAccess.get_file_as_string(SCENARIO))
 	command = Command.new(scenario)
+	parser = OrderParser.new(scenario)
 	_build_world()
 	_build_camera()
 	_build_hud()
 	_build_order_panel()
-	_say("You command from %s. Select a formation, right-click the map to write it an order." % (
+	_say("You command from %s. Click a formation, then press O (or right-click the map) to write it an order." % (
 		seat_hq[player_side].info["name"]))
 	_place_corps_labels()
 	_scale_labels()
@@ -230,13 +239,16 @@ func _build_hud() -> void:
 
 func _process(delta: float) -> void:
 	var move := Vector3.ZERO
-	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
+	var typing := order_text != null and order_text.has_focus()
+	if typing:
+		pass                                        # the keys are going into the order
+	elif Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
 		move.z -= 1.0
-	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
+	if not typing and (Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)):
 		move.z += 1.0
-	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+	if not typing and (Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)):
 		move.x -= 1.0
-	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
+	if not typing and (Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)):
 		move.x += 1.0
 	if move != Vector3.ZERO:
 		rig.position += rig.basis * move.normalized() * cam.size * 0.9 * delta
@@ -300,7 +312,7 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 			else:
 				drag = ""
 				# A right click without dragging is a march order.
-				if right_travel < 6.0 and selected != null:
+				if right_travel < 6.0 and (selected != null or order_panel.visible):
 					_right_click(event.position, event.shift_pressed)
 		MOUSE_BUTTON_LEFT:
 			if event.pressed:
@@ -324,7 +336,9 @@ func _order_march(target: Vector2, attack: bool) -> void:
 
 
 func _press(p: Vector2) -> void:
-	_close_order_panel()
+	if order_panel.visible:
+		_insert_from_map(p)                         # clicking the map fills in a name
+		return
 	if selected != null and umpire_mode:
 		var hs: Dictionary = selected.handles()
 		for key in hs:
@@ -424,6 +438,9 @@ func _on_key(key: Key) -> void:
 			_say("You now command from %s." % seat_hq[player_side].info["name"])
 		KEY_B:
 			_toggle_breakdown()
+		KEY_O, KEY_ENTER, KEY_KP_ENTER:
+			if not umpire_mode:
+				_open_order_panel("")
 		KEY_SPACE:
 			paused = not paused
 		KEY_BRACKETRIGHT, KEY_EQUAL:
@@ -644,6 +661,8 @@ func _scale_labels() -> void:
 		l.visible = cam.size < 200.0
 	for cr in couriers:
 		cr["node"].scale = Vector3.ONE * cam.size * 0.012
+	if marker_node != null:
+		marker_node.scale = Vector3.ONE * cam.size * 0.012
 
 
 ## Screen position to ground position (world x, z), following the relief.
@@ -738,8 +757,9 @@ func _update_hud() -> void:
 		lines.append("  " + line)
 	lines.append("")
 	lines.append("Left-click: select   Tab: address the brigade, division, corps or army")
-	lines.append("Right-click the map: write an order (it travels by courier; the panel also gives")
-	lines.append("   a staff estimate of an attack)   B: show battalions")
+	lines.append("O or Enter: write an order in your own words (it travels by courier)")
+	lines.append("   While writing: click a place or a unit to put its name in; right-click marks a point")
+	lines.append("B: show battalions")
 	lines.append("Space: run / pause   [ ]: slower / faster   T: umpire's notes   P: change sides")
 	lines.append("U: umpire mode (drag, stretch, turn, 1 2 3 formations, H halt, instant orders,")
 	lines.append("   right-click = advance, Shift + right-click = attack)")
@@ -777,23 +797,152 @@ func _recipient() -> Dictionary:
 	if scope == 0 or prefix.size() >= 4:
 		# A single unit: its brigade commander (the smallest commander who takes orders).
 		var unit: Counter = selected if selected.parent_counter == null else selected.parent_counter
-		return {
-			"key": "unit:%d" % unit.get_instance_id(), "unit": unit, "prefix": unit.path,
-			"to": command.unit_commander(unit.info, unit.leader), "dest": selected, "label": unit.info["name"]}
-	var cmd := command.commander_for(prefix, selected.info["side"])
+		return _recipient_unit(unit, selected)
+	return _recipient_prefix(prefix, selected.info["side"])
+
+
+func _recipient_unit(unit: Counter, dest: Counter) -> Dictionary:
+	return {
+		"key": "unit:%d" % unit.get_instance_id(), "unit": unit, "prefix": unit.path,
+		"to": command.unit_commander(unit.info, unit.leader), "dest": dest, "label": unit.info["name"],
+		"entity_id": "u:%d" % unit.uid}
+
+
+func _recipient_prefix(prefix: Array, side: String) -> Dictionary:
+	var cmd := command.commander_for(prefix, side)
 	var dest: Counter = hq_by_key.get(cmd["key"], null)
 	if dest == null:
-		dest = group[0] if group.size() > 0 else selected
-		for c in group:
-			if str(c.info["type"]) == "Divisional troops":
-				dest = c
-	return {"key": cmd["key"], "prefix": prefix, "to": cmd, "dest": dest, "label": str(prefix.back())}
+		for c in counters:
+			if c.active and _under(c, prefix):
+				if dest == null or str(c.info["type"]) == "Divisional troops":
+					dest = c
+	return {"key": cmd["key"], "prefix": prefix, "to": cmd, "dest": dest, "label": str(prefix.back()),
+		"entity_id": "f:%s|%s" % [_command_side(side), Command.key_of(prefix)]}
+
+
+## The recipient for a formation or brigade the order names in its text ("To Horn: ...").
+func _recipient_of(e: Dictionary) -> Dictionary:
+	if e["is_unit"]:
+		var unit: Counter = e["unit"]
+		var dest: Counter = unit
+		if not unit.active and unit.sub_counters.size() > 0:
+			dest = unit.sub_counters[0]
+		return _recipient_unit(unit, dest)
+	return _recipient_prefix(e["prefix"], e["side"])
+
+
+## Names a commander can be called by: "Crown Prince Friedrich Wilhelm" answers to
+## "the Crown Prince" and "Friedrich Wilhelm"; "Herwarth von Bittenfeld" to either name.
+func _name_aliases(full: String) -> Array:
+	var n := OrderParser.norm(full)
+	var out: Array = [n]
+	if n.contains("crown prince"):
+		out.append("crown prince")
+	var rest := " " + n + " "
+	for title in [" crown prince ", " prince ", " archduke ", " graf ", " count ", " general ", " of saxony ", " von ", " und "]:
+		rest = rest.replace(title, " ")
+	rest = rest.strip_edges()
+	while rest.contains("  "):
+		rest = rest.replace("  ", " ")
+	if rest != "" and not out.has(rest):
+		out.append(rest)
+	for w in rest.split(" ", false):
+		if w.length() >= 4 and not out.has(w):
+			out.append(w)
+	return out
+
+
+## Everything the order parser needs to read names and positions: the formations and
+## brigades of both sides, where they are and which way they face, and the enemy's troops.
+## The enemy is taken from the true positions for now; fog of war will narrow this later.
+func _build_order_ctx() -> Dictionary:
+	var entities: Array = []
+	var by_id := {}
+	var groups := {}                # entity id -> {"prefix", "side", "units"}
+	for c in counters:
+		if c.parent_counter != null:
+			continue
+		var camp := _command_side(c.info["side"])
+		for depth in range(1, 4):
+			if depth > c.path.size() or str(c.path[depth - 1]) == "":
+				continue
+			var prefix: Array = c.path.slice(0, depth)
+			var id := "f:%s|%s" % [camp, Command.key_of(prefix)]
+			if not groups.has(id):
+				groups[id] = {"prefix": prefix, "side": c.info["side"], "camp": camp, "units": []}
+			groups[id]["units"].append(c)
+		if c.kind == "hq":
+			continue
+		var names: Array = [OrderParser.norm(str(c.info["name"]))]
+		var who := str(c.info["commander"])
+		if who != "" and not who.contains("(") and not who.to_lower().contains("uncertain"):
+			for a in _name_aliases(who):
+				if not names.has(a):
+					names.append(a)
+		var e := {
+			"id": "u:%d" % c.uid, "label": str(c.info["name"]), "commander": who, "aliases": names,
+			"friendly": camp == player_side, "depth": c.path.size() + 1, "is_unit": true, "unit": c,
+			"side": c.info["side"], "pos": c.center, "facing": c.forward(), "spread": [c.center]}
+		entities.append(e)
+		by_id[e["id"]] = e
+	for id in groups:
+		var g: Dictionary = groups[id]
+		var prefix: Array = g["prefix"]
+		var label := str(prefix.back())
+		if label.contains(" ("):
+			label = label.substr(0, label.find(" ("))
+		var names: Array = [OrderParser.norm(label)]
+		for pair in [["first ", "1st "], ["second ", "2nd "], ["third ", "3rd "]]:
+			if names[0].begins_with(pair[0]):
+				names.append(names[0].replace(pair[0], pair[1]))
+		var cmd := command.commander_for(prefix, g["side"])
+		if scenario["commanders"].has(Command.key_of(prefix)):
+			for a in _name_aliases(str(cmd["name"])):
+				if not names.has(a):
+					names.append(a)
+		var mid := Vector2.ZERO
+		var face := Vector2.ZERO
+		var spread: Array = []
+		for c in g["units"]:
+			if c.kind != "hq" or g["units"].size() == 1:
+				mid += c.center
+				face += c.forward()
+				spread.append(c.center)
+		if spread.is_empty():
+			continue
+		mid /= float(spread.size())
+		var e := {
+			"id": id, "label": label, "commander": str(cmd["name"]), "aliases": names,
+			"friendly": g["camp"] == player_side, "depth": prefix.size(), "is_unit": false, "prefix": prefix,
+			"side": g["side"], "pos": mid, "facing": face.normalized() if face.length() > 0.01 else Vector2(1, 0),
+			"spread": spread}
+		entities.append(e)
+		by_id[id] = e
+	var alias_order: Array = []
+	var alias_words := {}
+	for e in entities:
+		for a in e["aliases"]:
+			if not alias_order.has(a):
+				alias_order.append(a)
+			for w in str(a).split(" ", false):
+				alias_words[w] = true
+	alias_order.sort_custom(func(a, b): return str(a).length() > str(b).length())
+	var enemy: Array = []
+	for c in counters:
+		if c.active and c.kind != "hq" and _command_side(c.info["side"]) != player_side:
+			enemy.append({"pos": c.center, "facing": c.forward(), "side": c.info["side"]})
+	return {"entities": entities, "by_id": by_id, "alias_order": alias_order, "alias_words": alias_words,
+		"enemy": enemy, "marked": marked_point, "recipient": null}
 
 
 func _right_click(screen: Vector2, shift: bool) -> void:
 	var target := _ground(screen)
 	target.x = clampf(target.x, 0.0, terrain.size.x)
 	target.y = clampf(target.y, 0.0, terrain.size.y)
+	if order_panel.visible:
+		_mark_point(target)
+		_insert_words("the point I have marked")
+		return
 	if umpire_mode:
 		_order_march(target, shift)
 		return
@@ -802,6 +951,23 @@ func _right_click(screen: Vector2, shift: bool) -> void:
 		seat.order_march(target)                    # the player rides where he likes
 		_update_hud()
 		return
+	# Right-clicking the map starts an order to go there: a named place if one is under
+	# the cursor, otherwise a marked point.
+	var place := parser.place_at(target)
+	if place.is_empty():
+		_mark_point(target)
+		_open_order_panel("Advance to the point I have marked")
+	else:
+		_open_order_panel("Advance to %s" % parser._place_label(place))
+
+
+## Open the order panel addressed to the current selection and scope.
+func _open_order_panel(prefill: String) -> void:
+	if selected == null:
+		_say("Click one of your formations first, then write its order.")
+		_update_hud()
+		return
+	var seat: Counter = seat_hq[player_side]
 	if _command_side(selected.info["side"]) != player_side:
 		_say("That formation is not under your command. P changes sides.")
 		_update_hud()
@@ -811,17 +977,120 @@ func _right_click(screen: Vector2, shift: bool) -> void:
 		_say("That is your own command. Address one of its armies or corps instead.")
 		_update_hud()
 		return
+	order_ctx = _build_order_ctx()
+	order_base = r
 	pending_order = r
-	pending_order["target"] = target
-	var cmd: Dictionary = r["to"]
-	var band: Array = command.comfort_band(cmd)
-	order_title.text = "Order to %s, %s\nComfortable with freedom levels %d to %d\n%.1f km by courier from your headquarters" % [
-		cmd["name"], r["label"], band[0], band[1], seat.center.distance_to(r["dest"].center) / 10.0]
-	order_level.select(clampi(int(band[1]), 1, 5) - 1)
+	order_text.text = prefill
+	order_freedom.select(0)
 	order_estimate.text = ""
 	var view := get_viewport().get_visible_rect().size
-	order_panel.position = Vector2(minf(screen.x + 16.0, view.x - 380.0), minf(screen.y + 16.0, view.y - 240.0))
 	order_panel.visible = true
+	order_panel.position = Vector2(maxf(12.0, view.x - order_panel.get_combined_minimum_size().x - 12.0), 12.0)
+	order_text.grab_focus()
+	order_text.set_caret_line(order_text.get_line_count() - 1)
+	order_text.set_caret_column(order_text.get_line(order_text.get_line_count() - 1).length())
+	_reparse()
+
+
+## Read the text as it stands and show the chief of staff's read-back.
+func _reparse() -> void:
+	if order_ctx.is_empty():
+		return
+	var seat: Counter = seat_hq[player_side]
+	order_ctx["marked"] = marked_point
+	order_ctx["recipient"] = order_ctx["by_id"].get(order_base["entity_id"], null)
+	var p: Dictionary = parser.parse(order_text.text, order_ctx)
+	var r := order_base
+	if p["addressee"] != null:
+		r = _recipient_of(p["addressee"])
+	var extra := PackedStringArray()
+	if r["key"] == seat.info["hq_of"]:
+		extra.append("CANNOT SEND: That is your own command. Address one of its armies or corps.")
+	elif not p["blocked"] and p["steps"].is_empty():
+		extra.append("CANNOT SEND: This build acts only on orders with a task (attack, march, hold, support...). Limits, reserves and reports on their own come with the next stage.")
+	if not extra.is_empty():
+		p["blocked"] = true
+		p["readback"] += "\n" + "\n".join(extra)
+	pending_order = r
+	order_parse = p
+	var cmd: Dictionary = r["to"]
+	var band: Array = command.comfort_band(cmd)
+	var dest: Counter = r["dest"]
+	order_title.text = "Order to %s, %s\nComfortable with freedom levels %d to %d.  %.1f km by courier from your headquarters." % [
+		cmd["name"], r["label"], band[0], band[1], seat.center.distance_to(dest.center) / 10.0]
+	order_readback.text = "Your chief of staff reads it back:\n" + str(p["readback"])
+	order_readback.add_theme_color_override("font_color", Color(1.0, 0.6, 0.5) if p["blocked"] else Color(0.85, 0.95, 0.85))
+	order_send.disabled = p["blocked"]
+
+
+func _mark_point(at: Vector2) -> void:
+	marked_point = at
+	if marker_node == null:
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.5
+		mesh.height = 1.0
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color(0.9, 0.1, 0.1)
+		mat.no_depth_test = true
+		mat.render_priority = 5
+		marker_node = MeshInstance3D.new()
+		marker_node.mesh = mesh
+		marker_node.material_override = mat
+		add_child(marker_node)
+	marker_node.scale = Vector3.ONE * cam.size * 0.012
+	marker_node.position = terrain.point(at.x, at.y, 0.5)
+
+
+## Put words into the order at the cursor, with a space before them if one is needed.
+func _insert_words(words: String) -> void:
+	var line := order_text.get_line(order_text.get_caret_line())
+	var col := order_text.get_caret_column()
+	var lead := ""
+	if col > 0 and line[col - 1] != " ":
+		lead = " "
+	order_text.insert_text_at_caret(lead + words)
+	order_text.grab_focus()
+	_reparse()
+
+
+## While an order is being written, a click on the map writes in the name of the unit,
+## village, wood or stream under the cursor, or marks the point if there is none.
+func _insert_from_map(p: Vector2) -> void:
+	var hit: Counter = null
+	var best := INF
+	for c in counters:
+		if c.active and c.contains(p) and c.area < best:
+			hit = c
+			best = c.area
+	if hit != null:
+		var unit: Counter = hit if hit.parent_counter == null else hit.parent_counter
+		var name := str(unit.info["name"])
+		if unit.kind == "hq":
+			name = str(unit.info["hq_of"]).get_slice("|", str(unit.info["hq_of"]).get_slice_count("|") - 1)
+			if name.contains(" ("):
+				name = name.substr(0, name.find(" ("))
+		_insert_words(name)
+		return
+	var place := parser.place_at(p)
+	if not place.is_empty():
+		_insert_words(parser._place_label(place))
+		return
+	_mark_point(p)
+	_insert_words("the point I have marked")
+
+
+func _add_picker(row: HBoxContainer, caption: String, items: Array) -> void:
+	var pick := OptionButton.new()
+	pick.add_item(caption)
+	for it in items:
+		pick.add_item(str(it).strip_edges())
+	pick.focus_mode = Control.FOCUS_NONE
+	pick.item_selected.connect(func(i: int):
+		if i > 0:
+			_insert_words(str(items[i - 1]))
+		pick.select(0))
+	row.add_child(pick)
 
 
 func _build_order_panel() -> void:
@@ -835,23 +1104,34 @@ func _build_order_panel() -> void:
 	var box := VBoxContainer.new()
 	margin.add_child(box)
 	order_title = Label.new()
+	order_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	order_title.custom_minimum_size = Vector2(460.0, 0.0)
 	box.add_child(order_title)
-	order_task = OptionButton.new()
-	order_task.add_item("Advance to the point clicked (halt and fire on meeting the enemy)")
-	order_task.add_item("Attack towards the point clicked (assault whatever stands in the way)")
-	order_task.add_item("Hold present position")
-	order_task.focus_mode = Control.FOCUS_NONE
-	box.add_child(order_task)
-	order_level = OptionButton.new()
+	order_text = TextEdit.new()
+	order_text.custom_minimum_size = Vector2(460.0, 120.0)
+	order_text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	order_text.placeholder_text = "Write the order in your own words, for example:\nAttack Chlum by way of Maslowed so that the enemy's right is turned."
+	order_text.text_changed.connect(_reparse)
+	box.add_child(order_text)
+	# The lists only save typing: each choice drops its words in at the cursor.
+	var pickers := HBoxContainer.new()
+	box.add_child(pickers)
+	_add_picker(pickers, "Verbs...", ["Attack ", "Hold ", "March to ", "Support ", "Screen ", "Pin ",
+		"Withdraw to ", "Keep the rest in reserve at ", "Form up at "])
+	_add_picker(pickers, "Qualifiers...", ["at once", "with all your forces", "with part of your force",
+		"by way of ", "the north edge of ", "the enemy to your front", "to your left", "to your right",
+		"Do not go beyond ", "as you see fit"])
+	_add_picker(pickers, "Intent...", ["so that ", "in order to ", "My intent is to "])
+	order_readback = Label.new()
+	order_readback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	order_readback.custom_minimum_size = Vector2(460.0, 0.0)
+	box.add_child(order_readback)
+	order_freedom = OptionButton.new()
+	order_freedom.add_item("Freedom: as the staff read it")
 	for i in range(1, 6):
-		order_level.add_item("Freedom " + Command.LEVEL_NAMES[i])
-	order_level.focus_mode = Control.FOCUS_NONE
-	box.add_child(order_level)
-	order_intent = CheckBox.new()
-	order_intent.text = "State my intent (raises understanding)"
-	order_intent.button_pressed = true
-	order_intent.focus_mode = Control.FOCUS_NONE
-	box.add_child(order_intent)
+		order_freedom.add_item("Freedom: make it " + Command.LEVEL_NAMES[i])
+	order_freedom.focus_mode = Control.FOCUS_NONE
+	box.add_child(order_freedom)
 	order_estimate = Label.new()
 	order_estimate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	order_estimate.custom_minimum_size = Vector2(460.0, 0.0)
@@ -863,13 +1143,13 @@ func _build_order_panel() -> void:
 	ask.focus_mode = Control.FOCUS_NONE
 	ask.pressed.connect(_staff_estimate)
 	row.add_child(ask)
-	var send := Button.new()
-	send.text = "Send by courier"
-	send.focus_mode = Control.FOCUS_NONE
-	send.pressed.connect(_send_order)
-	row.add_child(send)
+	order_send = Button.new()
+	order_send.text = "Send by courier"
+	order_send.focus_mode = Control.FOCUS_NONE
+	order_send.pressed.connect(_send_order)
+	row.add_child(order_send)
 	var cancel := Button.new()
-	cancel.text = "Cancel"
+	cancel.text = "Cancel (Esc)"
 	cancel.focus_mode = Control.FOCUS_NONE
 	cancel.pressed.connect(_close_order_panel)
 	row.add_child(cancel)
@@ -878,12 +1158,15 @@ func _build_order_panel() -> void:
 ## Ask the staff what an attack on the point clicked is likely to cost and achieve. The
 ## answer is only as good as the player's own staff, and counts only the enemy in sight.
 func _staff_estimate() -> void:
-	if pending_order.is_empty():
+	if pending_order.is_empty() or order_parse.is_empty():
+		return
+	if order_parse["main_target"] == null:
+		order_estimate.text = "Name an objective first, and the staff will estimate an attack on it."
 		return
 	var seat: Counter = seat_hq[player_side]
 	var chief := command.commander_for(Array(str(seat.info["hq_of"]).split("|")), seat.info["side"])
 	var result := combat.estimate(
-		_order_units(pending_order), pending_order["target"], counters, int(chief["staff"]),
+		_order_units(pending_order), order_parse["main_target"], counters, int(chief["staff"]),
 		"%s's staff" % chief["name"])
 	order_estimate.text = result["text"]
 	_say(result["text"])
@@ -895,23 +1178,32 @@ func _staff_estimate() -> void:
 func _close_order_panel() -> void:
 	if order_panel != null:
 		order_panel.visible = false
+		order_text.release_focus()
 
 
 func _send_order() -> void:
+	if order_parse.is_empty() or order_parse["blocked"]:
+		return
 	_close_order_panel()
-	var o := pending_order
+	var p := order_parse
+	var o := pending_order.duplicate()
 	var seat: Counter = seat_hq[player_side]
 	var cmd: Dictionary = o["to"]
-	o["task"] = ["advance", "attack", "hold"][order_task.selected]
-	o["level"] = order_level.selected + 1
-	o["intent"] = order_intent.button_pressed
+	# The troops act on the staff's reading: one task and one point for now. The whole
+	# reading rides with the order so that later stages can act on steps and limits.
+	o["text"] = order_text.text.strip_edges()
+	o["parsed"] = p
+	o["task"] = p["main_task"]
+	o["target"] = p["main_target"] if p["main_target"] != null else o["dest"].center
+	o["level"] = order_freedom.selected if order_freedom.selected > 0 else int(p["level"])
+	o["intent"] = str(p["intent"]) != ""
 	o["confirmed"] = queried.has(o["key"])
 	o["skipped"] = command.levels_skipped(o["prefix"], cmd["key"], seat.info["hq_of"])
 	queried.erase(o["key"])
 	var dest: Counter = o["dest"]
 	var km := seat.center.distance_to(dest.center) / 10.0
-	_say("Order sent to %s (%s): %s, freedom level %d. The courier has %.1f km to ride." % [
-		cmd["name"], o["label"], o["task"], o["level"], km])
+	_say("Order sent to %s (%s): \"%s\" Read as: %s, freedom level %d. The courier has %.1f km to ride." % [
+		cmd["name"], o["label"], o["text"], p["summary"], o["level"], km])
 	var roll := command.dice2()
 	if roll <= (3 if km > 10.0 else 2):
 		_say("The courier to %s never arrives (2d6 = %d)." % [cmd["name"], roll], INF)

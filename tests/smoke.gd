@@ -35,10 +35,13 @@ func _process(_delta: float) -> bool:
 			game._select(c)
 			break
 	game._update_hud()
-	game.pending_order = game._recipient()
-	game.pending_order["target"] = Vector2(170.0, game.terrain.size.y - 115.0)      # Chlum
+	game._open_order_panel("Attack Chlum so that the enemy centre is broken.")
+	print(game.order_readback.text)
 	game._staff_estimate()
 	print(game.order_estimate.text)
+	game._insert_from_map(Vector2(135.0, game.terrain.size.y - 125.0))              # Sadowa
+	game._right_click(Vector2(400, 300), false)
+	game._send_order()
 	var brigade = game.selected
 	game._toggle_breakdown()
 	game._update_hud()

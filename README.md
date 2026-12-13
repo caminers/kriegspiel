@@ -44,6 +44,7 @@ To check a change without opening the editor, run the headless smoke test, which
 and prints any script errors:
 `godot --headless --path . --import` once, then `godot --headless --path . --script res://tests/smoke.gd`.
 `res://tests/combat_checks.gd` stages one small fight for each combat rule and prints what happened.
+`res://tests/orders_checks.gd` reads the example orders from the design and prints each read-back.
 
 ### Testing against history
 
@@ -63,9 +64,26 @@ A calibration idea can be tried without editing the game by adding options such 
 You sit at a headquarters: Moltke at the Royal Headquarters, or Benedek at HQ North Army
 (P changes sides). You move nothing but yourself. Everything else gets an order:
 
-1. Select a formation and press Tab until the order is addressed to the level you want.
-2. Right-click the map. Choose the task, a freedom level from 1 (detailed steps) to
-   5 (free hand), and whether to state your intent. Send.
+1. Click a formation and press Tab until the order is addressed to the level you want.
+2. Press O (or Enter, or right-click the map) and write the order in your own words, for example
+   `Attack Chlum by way of Maslowed so that the enemy's right is turned.` You can also begin with
+   the addressee: `To Horn: Support Fransecky.`
+   - While you write, a click on the map puts in the name of the village, wood, stream or unit
+     under the cursor; a right-click marks a point and writes "the point I have marked".
+   - Three lists (verbs, qualifiers, intent) drop common words in at the cursor to save typing.
+   - Your chief of staff reads the order back as he understood it: who, the task or steps, the
+     objective, any reserve and limits, the freedom level and your intent. Words that depend on
+     position ("the wood to your front", "the Austrian right flank", "the Crown Prince's right")
+     are turned into names. A small spelling slip is corrected and shown.
+   - The freedom level, 1 (detailed steps) to 5 (free hand), is inferred from how you write:
+     many steps, routes, reserves and limits push it down; one task with your intent is a
+     mission (3); a task with no objective on the ground is a directive (4); "as you see fit"
+     is a free hand (5). A list under the read-back lets you override it.
+   - A place that is not on the map, or a name that is not in the order of battle, stops the
+     order before it is sent. A vague order goes out as written.
+   - Send. For now the troops act on one task and one point from the reading (the last
+     located step); steps, limits, reserves, misreads by content, queries and counter-orders
+     come in the next stages. The parser is `scripts/order_parser.gd` and runs offline.
 3. A courier (yellow dot) rides from your headquarters at 12 km/h. He may be lost.
 4. On arrival the commander is checked three ways with dice: does he understand it,
    how does he respond (comply, use judgement, exceed, query, delay, commit part,
