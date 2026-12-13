@@ -80,6 +80,7 @@ var order_text: TextEdit
 var order_readback: Label
 var order_freedom: OptionButton
 var order_send: Button
+var order_button: Button
 var order_copies: CheckBox
 var report_state := {}          # recipient key -> which reports his present order has produced
 var routine_state := {}         # formation key -> when its commander next writes, and what he last said
@@ -980,6 +981,10 @@ func _right_click(screen: Vector2, shift: bool) -> void:
 
 ## Open the order panel addressed to the current selection and scope.
 func _open_order_panel(prefill: String) -> void:
+	if umpire_mode:
+		_say("You are in umpire mode, moving counters directly. Press U to command by orders.")
+		_update_hud()
+		return
 	if selected == null:
 		_say("Click one of your formations first, then write its order.")
 		_update_hud()
@@ -1127,6 +1132,14 @@ func _add_picker(row: HBoxContainer, caption: String, items: Array) -> void:
 
 
 func _build_order_panel() -> void:
+	# A button on the map itself, so that writing an order does not depend on knowing a key.
+	order_button = Button.new()
+	order_button.text = "  Write an order (O)  "
+	order_button.add_theme_font_size_override("font_size", 20)
+	order_button.focus_mode = Control.FOCUS_NONE
+	order_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
+	order_button.pressed.connect(func(): _open_order_panel(""))
+	ui_layer.add_child(order_button)
 	order_panel = PanelContainer.new()
 	order_panel.visible = false
 	ui_layer.add_child(order_panel)
