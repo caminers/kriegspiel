@@ -116,6 +116,9 @@ func _process(_delta: float) -> bool:
 ##   morale.<side>          add to every Morale rating of that side
 ##   formation.<side>.<key> set a formation number (fire, d_small, d_art)
 ##   supply.<side>.<key>    set a supply number (rounds, reserve, rpm, gun_rounds, gun_reserve, gun_rpm)
+##   reactions.all=0        switch local initiative (scripts/reactions.gd) off altogether
+##   reactions.<name>       set one of its numbers: counter_on, support_on (0 or 1), shock_scale,
+##                          support_leash
 ##   stragglers             share of the men a routed unit sheds each pulse who are really lost (1 = as the
 ##                          game has it; 0.25 hands three in four back to the unit). Constants inside
 ##                          combat.gd cannot be changed from here, so this one is undone after each pulse.
@@ -129,6 +132,12 @@ func _apply_set(scenario: Dictionary) -> void:
 				_scale_ratings(scenario, name[0], name[1], value)
 			"stragglers":
 				stragglers = value
+			"reactions":
+				var rx = game.combat.reactions
+				if name[1] == "all" and value <= 0.0:
+					game.combat.reactions = null
+				elif rx != null:
+					rx.set(name[1], value)
 			"formation":
 				scenario["ratings"][name[1]]["formation"][name[2]] = value
 			"supply":
