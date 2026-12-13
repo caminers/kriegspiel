@@ -846,6 +846,8 @@ func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: 
 	d.disordered = true
 	a.in_melee = true
 	d.in_melee = true
+	a.dirty = true
+	d.dirty = true
 	_tire(a, FATIGUE_MELEE)
 	_tire(d, FATIGUE_MELEE)
 	match result:
@@ -1328,7 +1330,9 @@ func resolve(counters: Array) -> void:
 		if _fights(u):
 			fighters.append(u)
 			u.lost_pulse = 0
-			u.in_melee = false
+			if u.in_melee:
+				u.in_melee = false
+				u.dirty = true                      # the crossed bayonets come off the counter
 			brigade_of(u).leader["exposed"] = false
 			if _moving(u):
 				_tire(u, FATIGUE_MARCH * PULSE_MIN * maxf(1.0, u.speed_mult * u.speed_mult))

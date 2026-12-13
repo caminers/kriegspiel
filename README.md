@@ -109,7 +109,9 @@ Every 3 minutes of battle time the umpire resolves a combat pulse (rules in `scr
    density and cover. Guns add shell, shrapnel or canister by range. Fire at a target off to a
    flank counts half. Red lines show who is firing at whom. A halted unit turns to face the
    nearest enemy it can see within 1 km (30 degrees a minute); troops in field works keep
-   the front the works were dug for.
+   the front the works were dug for. Placeholder markers show the fighting: grey powder
+   smoke along the front of infantry that is firing, a yellow muzzle flash and smoke in
+   front of guns, and red crossed bayonets on a white disc over units in a mêlée.
 2. Morale. A unit that loses a tenth of its men in one pulse, or passes 25% or 50% losses,
    tests on two dice. It may become shaken (orange outline), fall back, or rout (red outline).
 3. Assault. A unit ordered to Attack that reaches the enemy tests its nerve, then the defender
