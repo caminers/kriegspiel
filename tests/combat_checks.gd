@@ -165,14 +165,22 @@ func _process(_delta: float) -> bool:
 	var hits := 0
 	for i in 400:
 		cb.pulse += 1
-		p.lost_pulse = 5
+		p.lost_pulse = maxi(5, int(p.men * 0.02))
 		cb._commanders_under_fire([p])
 		for ev in cb.events:
 			hits += 1
 			if hits <= 4:
 				print("      ", ev["text"])
 		cb.events.clear()
-	_check(hits >= 1 and hits <= 20, "about 1 in 100 pulses hits the brigadier (%d events in 400)" % hits)
+	_check(hits >= 1 and hits <= 20, "about 1 in 100 pulses of real loss hits the brigadier (%d events in 400)" % hits)
+	var light := 0
+	for i in 400:
+		cb.pulse += 1
+		p.lost_pulse = 5
+		cb._commanders_under_fire([p])
+		light += cb.events.size()
+		cb.events.clear()
+	_check(light == 0, "a few stray casualties do not endanger him (%d events in 400)" % light)
 
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
