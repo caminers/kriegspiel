@@ -314,6 +314,8 @@ func _order_march(target: Vector2, attack: bool) -> void:
 	for c in group:
 		if c.morale_state >= Combat.RETREATING:
 			continue
+		if combat.reactions != null:
+			combat.reactions.note_order([c], "attack" if attack else "advance", 5)
 		c.stance = "attack" if attack else "advance"
 		c.blocked = false
 		var t := target + (c.center - selected.center)
@@ -997,6 +999,10 @@ func _execute(o: Dictionary, result: Dictionary) -> void:
 	var response: String = result["response"]
 	if units.is_empty() or response == "query" or response == "ignore":
 		return
+	if combat.reactions != null:
+		# An order ends whatever the units were doing on their own, and "hold" at a low
+		# freedom level ties them to the spot.
+		combat.reactions.note_order(units, "hold" if response == "substitute" else str(o["task"]), int(o["level"]))
 	if response == "substitute" or o["task"] == "hold":
 		for c in units:
 			c.halt()

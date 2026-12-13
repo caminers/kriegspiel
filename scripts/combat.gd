@@ -11,6 +11,8 @@ extends RefCounted
 ## commander casualties, brigade break, the staff estimate, the Leadership attribute and
 ## a rating for every regiment. Every number is a first guess for playtesting.
 
+const Reactions := preload("res://scripts/reactions.gd")
+
 const PULSE_MIN := 3.0
 const STEADY := 0
 const SHAKEN := 1
@@ -43,6 +45,7 @@ const GUNS_CREDIT := 5.0        # abandoned guns go to a formed enemy within 500
 ## A halted unit turns to face the nearest enemy it can see within 1 km.
 const FACE_REACH := 10.0
 const FACE_DEG_PER_MIN := 30.0
+const CLOSING_FIRE_MIN := 2.0   # minutes of rapid fire an assault has to come through
 const CONTACT := 1.5            # map units (150 m): closer than this, an attack goes in
 const CHARGE_REACH := 3.0       # cavalry launches its charge from up to 300 m
 const GALLOP := 1.5             # a charge that covers 150 m or more has momentum
@@ -123,6 +126,7 @@ var events: Array = []          # {"unit": counter, "text": String, ...}; read a
 var _late: Array = []           # reports that read better after the fight they follow from
 var _los_cache := {}
 var _fighters: Array = []
+var reactions = null            # local initiative (scripts/reactions.gd); null switches it off
 
 
 func _init(scenario: Dictionary, p_terrain) -> void:
@@ -133,6 +137,7 @@ func _init(scenario: Dictionary, p_terrain) -> void:
 	visibility_m = float(scenario.get("visibility_m", 5000.0))
 	terrain = p_terrain
 	map_size = terrain.size
+	reactions = Reactions.new(self)
 	var radius := {"village": 2.5, "town": 4.0, "fortress": 6.0}
 	for p in scenario["places"]:
 		villages.append({"at": _world(p["at"]), "r": radius.get(p["kind"], 2.5)})
@@ -275,9 +280,23 @@ func sees(a, b) -> bool:
 	var key := lo * 100000 + hi
 	if _los_cache.has(key):
 		return _los_cache[key]
+	# Men line the edge of the ground they hold, so a unit also sees, and is seen, from the
+	# point of its footprint nearest the other unit: a brigade back from a crest still has
+	# its leading battalions and skirmishers looking down the slope.
 	var result := line_of_sight(a.center, b.center)
+	if not result:
+		var pa := _edge_towards(a, b.center)
+		var pb := _edge_towards(b, a.center)
+		result = line_of_sight(pa, pb) or line_of_sight(pa, b.center) or line_of_sight(a.center, pb)
 	_los_cache[key] = result
 	return result
+
+
+## The point of the unit's footprint nearest to `p`.
+func _edge_towards(u, p: Vector2) -> Vector2:
+	var q: Vector2 = u.to_uv(p)
+	return u.from_uv(
+		clampf(q.x, -u.frontage * 0.5, u.frontage * 0.5), clampf(q.y, -u.depth * 0.5, u.depth * 0.5))
 
 
 ## True when any unit of the given camp that is not running can see the unit: the "reported view".
@@ -878,13 +897,26 @@ func _assault(a, d) -> void:
 		return
 	var name_a: String = a.info["name"]
 	var name_d: String = d.info["name"]
+	# The defenders' rapid fire as the attack comes on: infantry standing its ground, taken
+	# from the front, fires as fast as it can load for the last two minutes. Breech-loaders
+	# load half as fast again, which is what broke the Austrian bayonet charges of 1866.
+	var shot := 0
+	if d.kind == "infantry" and d.morale_state < RETREATING and not _moving(d) and _aspect(a, d) == 0:
+		var rapid := fire_per_minute(d, a, 80.0, true) * (1.5 if _breech(d) else 1.0) * CLOSING_FIRE_MIN
+		shot = _lose(a, int(round(rapid * float(FIRE_DIE[_d6(d, "rapid") - 1]))))
+		a.lost_pulse += shot
+		if shot > 0:
+			d.firing = true
+			d.fire_at = a.center
+			d.dirty = true
 	# Attacker's closing test: -1 for every 5% lost to fire in this pulse.
 	var hurt := int(floor(20.0 * float(a.lost_pulse) / float(maxi(1, a.men + a.lost_pulse))))
 	var leader := _led_in_person(a)
 	var fail_a := morale_test(a, "close", -hurt + (1 if leader != "" else 0))
 	if fail_a >= 3:
 		_fall_back(a, d.center, false)
-		_say(a, "%s's attack on %s broke up under fire before contact." % [name_a, name_d])
+		_say(a, "%s's attack on %s broke up under fire before contact%s." % [
+			name_a, name_d, ", with %d men shot down in the last 100 m" % shot if shot > 0 else ""])
 		return
 	if fail_a >= 1:
 		return                                      # stalls 100 m short and tries again next pulse
@@ -896,6 +928,10 @@ func _assault(a, d) -> void:
 	var mod_d := 0
 	if va >= 2.0 * vd:
 		mod_d -= 1
+	elif vd >= 4.0 * va:
+		mod_d += 2                                  # a handful coming at a brigade frightens nobody
+	elif vd >= 2.0 * va:
+		mod_d += 1
 	if aspect > 0:
 		mod_d -= 2
 	if float(cover["c"]) < 1.0:
@@ -1391,8 +1427,8 @@ func resolve(counters: Array) -> void:
 
 	# 3. Assaults and charges by units that are in contact with orders to attack.
 	for a in fighters:
-		if not a.blocked or a.morale_state >= RETREATING:
-			continue
+		if not a.blocked or a.morale_state >= RETREATING or a.in_melee:
+			continue                                    # in_melee: it has already fought this pulse
 		# Troops already falling back are followed up, not assaulted again from behind: the
 		# attack goes in against the nearest enemy still standing.
 		var reach := CHARGE_REACH if a.kind == "cavalry" else CONTACT
@@ -1452,6 +1488,10 @@ func resolve(counters: Array) -> void:
 	# 5. Commanders under fire, then brigades that have lost half their battalions.
 	_commanders_under_fire(fighters)
 	_brigade_break(fighters)
+
+	# 6. What commanders on the spot do about it without waiting for orders.
+	if reactions != null:
+		reactions.tick(fighters)
 	events.append_array(_late)
 	_late.clear()
 	for u in fighters:

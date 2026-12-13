@@ -44,6 +44,7 @@ To check a change without opening the editor, run the headless smoke test, which
 and prints any script errors:
 `godot --headless --path . --import` once, then `godot --headless --path . --script res://tests/smoke.gd`.
 `res://tests/combat_checks.gd` stages one small fight for each combat rule and prints what happened.
+`res://tests/reactions_checks.gd` does the same for local initiative (alarm, counter-charge, support).
 
 ### Testing against history
 
@@ -146,6 +147,29 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   result in words and an expected loss, worked out from the real odds and then blurred by your
   own Staff rating (Moltke 10, Benedek 4). It counts only the enemy your side can see. The
   umpire's notes (T) show the true figures beside it.
+- **Local initiative** (`scripts/reactions.gd`, run at the end of every pulse for both sides).
+  Commanders on the spot act without waiting for orders, so nobody has to micromanage them:
+  - *Alarm.* A brigade that sees a formed enemy marching at it, within 1 km, reports up the
+    chain ("about 6,000 enemy infantry advancing from the west, 560 m off").
+  - *Counter-charge.* A steady, halted brigade with the enemy stalled within 150 m may go in
+    with the bayonet (cavalry within 300 m: charge). The brigadier tests 2d6 against his
+    Aggression, +2 Austrian (shock tactics), +1 Saxon, -1 Prussian (fire tactics), +1 at odds
+    of 3 to 2, +1 if the enemy is shaken or disordered, -2 from a village or wood, never out
+    of field works and never at worse than 2 to 3. Afterwards the brigade returns to its ground.
+  - *Support.* An uncommitted brigade within 1.5 km of a hard-pressed neighbour of its corps
+    (shaken, in a mêlée, or facing 60% of its own strength at 500 m) may move up. The test is
+    2d6 against Initiative + 1, +1 Prussian, -1 Austrian (the army's habit of acting unasked),
+    +1 in the same division. A brigadier who fails reports the trouble and asks for orders.
+  - A unit carrying out an order is never diverted. "Hold" at freedom level 1 forbids all of
+    it, level 2 allows only the counter-charge.
+- **Rapid fire against an assault.** Infantry standing its ground and attacked from the front
+  fires two minutes at its full rate as the attack closes, half as much again with
+  breech-loaders, before the attacker's closing test. A defender whose mêlée weight is 2 or 4
+  times the attacker's adds 1 or 2 to his own closing test, and a unit fights hand to hand once
+  a pulse at most.
+- **Line of sight from the edge.** A unit sees, and is seen, from the edge of its footprint
+  nearest the other unit as well as from its centre, so a brigade back from a crest still
+  fires down the slope.
 - **Regiment ratings.** Each brigade is rated from its own regiments: Austrian line regiments
   by nationality (the workbook's Austrian regiments tab), Feldjäger, Grenzer and fourth
   battalions on their own rows, cavalry by type, guns by battery type. Splitting a brigade
