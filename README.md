@@ -116,6 +116,23 @@ What he then does with the order:
   move; troops in contact need 6 more minutes to break off and may be shaken.
 - **Recall.** R sends a fast rider (20 km/h, blue dot) after the last courier still on the
   road. If he catches him the order is never delivered.
+- **Passing down.** A commander of several formations rewrites your order for each of
+  them in his own manner. A methodical man keeps every limit; an impetuous one turns
+  "pin" into "attack" and may lose a stop line in the retelling. Each subordinate may be
+  slower than the rest and may misread his version. Only this one level is played out;
+  below it a formation moves as a body. You do not see the rewritten orders: they are one
+  line each in the umpire's notes (T).
+- **Skipping the chain.** You may write to any unit. The read-back names the commanders
+  you bypass and offers them copies (one more courier each). With copies he has no cause
+  to ask, and his superiors leave those troops out of their own later orders.
+- **Reports** ride back as short prose in the commander's voice, with the time written:
+  when he meets the enemy, needs help, departs from the order, or has carried it out.
+  The commanders directly under you also write every 50 to 95 minutes (sooner the more
+  energetic), for their whole command, and only if something has changed. Their count of
+  the enemy depends on their staff and runs high when they are hard pressed. "Report your
+  situation." asks for one at the cost of a courier each way. Single units being shaken
+  or tiring no longer reach you one by one (they stay in the umpire's notes); a fallen
+  commander or a broken brigade still does.
 
 Press T to see the umpire's notes: every roll and the reason for every decision.
 
