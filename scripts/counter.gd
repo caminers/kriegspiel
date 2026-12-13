@@ -56,6 +56,7 @@ var quiet := 0                   # pulses since last under fire
 var lost_pulse := 0
 var routs := 0
 var missing := 0
+var strays := 0                  # stragglers from the present rout, some of whom come back
 var prisoners := 0
 var firing := false
 var fire_at := Vector2.ZERO

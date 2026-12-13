@@ -19,6 +19,16 @@ const ROUTED := 3
 const STATE_NAMES := ["Steady", "Shaken", "Retreating", "Routed"]
 const FIRE_DIE := [0.25, 0.5, 1.0, 1.0, 1.5, 2.0]
 const OFF_FRONT := 0.5          # fire at a target outside the 120 degree front arc
+## Calibrated against Königgrätz (tests/montecarlo.gd, December 2026). A firing line is not
+## shooting all the time: over a pulse it fires, and spends cartridges, a quarter as fast as
+## its best rate. Guns hurt troops an eighth as much as the first guess (Fire / 16) had it.
+const RIFLE_TEMPO := 0.25
+const GUN_DIVISOR := 128.0
+## Men who slip away from a routed unit: a share each pulse, up to a share of the unit, and
+## half of them find their way back when it rallies.
+const STRAGGLE_RATE := 0.002
+const STRAGGLE_CAP := 0.10
+const STRAGGLE_RETURN := 0.5
 const CONTACT := 1.5            # map units (150 m): closer than this, an attack goes in
 const CHARGE_REACH := 3.0       # cavalry launches its charge from up to 300 m
 const GALLOP := 1.5             # a charge that covers 150 m or more has momentum
@@ -379,7 +389,8 @@ func gun_ammo(a, range_m: float, in_cover: bool, at_battery: bool) -> Array:
 
 ## Casualties per minute that `a` would inflict on `t`. No dice. The range is the present
 ## one unless given (the staff estimate and reaction volleys ask about other ranges).
-func fire_per_minute(a, t, range_override: float = -1.0) -> float:
+## `volley` is one deliberate volley at point-blank range, which RIFLE_TEMPO does not thin out.
+func fire_per_minute(a, t, range_override: float = -1.0, volley: bool = false) -> float:
 	var range_m := gap(a, t) * 100.0
 	if range_override >= 0.0:
 		range_m = range_override
@@ -397,7 +408,8 @@ func fire_per_minute(a, t, range_override: float = -1.0) -> float:
 			r = 1.0
 		var firers: float = a.men * float(formation(a)["fire"]) * _front_share(a)
 		var supply := _ammo_factor(ammo_state(a.rounds, a.rounds_full))
-		total += firers / 100.0 * float(a.rating["fire"]) * r * float(form_t["d_small"]) * float(cover["c"]) * state * supply
+		var tempo := 1.0 if volley else RIFLE_TEMPO
+		total += firers / 100.0 * float(a.rating["fire"]) * tempo * r * float(form_t["d_small"]) * float(cover["c"]) * state * supply
 	if a.guns > 0:
 		var g: Dictionary = a.gun_rating
 		if range_m <= float(g["long_m"]):
@@ -410,7 +422,7 @@ func fire_per_minute(a, t, range_override: float = -1.0) -> float:
 			var ammo: float = gun_ammo(a, range_m, in_cover, t.kind == "artillery")[1]
 			var shelter := 0.5 if cover["works"] else 1.0
 			var supply := _ammo_factor(ammo_state(a.shells, a.shells_full))
-			total += a.guns * float(g["fire"]) / 16.0 * r * ammo * float(form_t["d_art"]) * shelter * state * supply
+			total += a.guns * float(g["fire"]) / GUN_DIVISOR * r * ammo * float(form_t["d_art"]) * shelter * state * supply
 	return total
 
 
@@ -421,7 +433,7 @@ func _spend(a, range_m: float) -> void:
 	if a.kind == "infantry" and range_m <= float(a.rating["long_m"]) and a.rounds > 0.0:
 		var rate := 1.0 if range_m <= float(a.rating["effective_m"]) else LONG_RANGE_RATE
 		var per_man: float = float(formation(a)["fire"]) * _front_share(a) * float(side_supply.get("rpm", 1.5))
-		a.rounds = maxf(0.0, a.rounds - per_man * rate * PULSE_MIN)
+		a.rounds = maxf(0.0, a.rounds - per_man * rate * RIFLE_TEMPO * PULSE_MIN)
 	if a.guns > 0 and range_m <= float(a.gun_rating["long_m"]) and a.shells > 0.0:
 		var rate := 1.0 if range_m <= float(a.gun_rating["effective_m"]) else LONG_RANGE_RATE
 		a.shells = maxf(0.0, a.shells - float(side_supply.get("gun_rpm", 1.0)) * rate * PULSE_MIN)
@@ -919,7 +931,7 @@ func _charge(a, d) -> void:
 	var volley_text := ""
 	if d.morale_state < RETREATING and not _moving(d):
 		if d.kind == "infantry":
-			volley = fire_per_minute(d, a, 80.0) * (1.5 if _breech(d) else 1.0)
+			volley = fire_per_minute(d, a, 80.0, true) * (1.5 if _breech(d) else 1.0)
 			if aspect > 0:
 				volley *= 0.5
 			volley_text = "a volley at close range"
@@ -1261,13 +1273,20 @@ func resolve(counters: Array) -> void:
 			_fall_back(u, u.center + u.forward(), true)
 			_say(u, "%s is spent as a fighting force." % u.info["name"])
 		if u.morale_state == ROUTED:
-			u.missing += _lose(u, int(round(u.men * 0.02)))
+			if u.missing < STRAGGLE_CAP * u.men_start:
+				var gone := _lose(u, int(round(u.men * STRAGGLE_RATE)))
+				u.missing += gone
+				u.strays += gone
 			if u.quiet >= 2:
 				_rally_in_person(u)
 				if morale_test(u, "rally", -2 * u.routs) == 0:
 					u.morale_state = SHAKEN
 					u.speed_mult = 1.0
 					u.pursued = 0
+					var back := int(round(u.strays * STRAGGLE_RETURN))
+					u.men += back
+					u.missing -= back
+					u.strays = 0
 					u.halt()
 					_say(u, "%s has rallied." % u.info["name"])
 		elif u.morale_state == RETREATING and not u.has_order:
