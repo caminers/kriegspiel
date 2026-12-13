@@ -45,6 +45,19 @@ and prints any script errors:
 `godot --headless --path . --import` once, then `godot --headless --path . --script res://tests/smoke.gd`.
 `res://tests/combat_checks.gd` stages one small fight for each combat rule and prints what happened.
 
+### Testing against history
+
+`tests/montecarlo.gd` plays the whole battle headless, once per seed, with every formation doing what it
+did on the day, and `tools/montecarlo_report.py` sets the results against the historical figures:
+
+`GODOT=/path/to/godot tools/run_montecarlo.sh 100 /tmp/mc`
+
+The timed orders, the historical losses and their sources are in `tests/history/koniggratz_1866.json`.
+Orders go straight to the troops (no couriers, no obedience checks), so only the combat dice vary.
+A calibration idea can be tried without editing the game by adding options such as
+`--set=guns.austria=0.25 --set=fire.prussia=0.4 --set=stragglers=0.25` (listed at the top of
+`tests/montecarlo.gd`). A run of the day takes about 40 seconds.
+
 ### How orders work
 
 You sit at a headquarters: Moltke at the Royal Headquarters, or Benedek at HQ North Army
@@ -148,7 +161,7 @@ On top of that (all numbers are first guesses, kept as named constants at the to
 - `scripts/combat.gd`       fire, line of sight, ammunition, fatigue, morale, assaults, charges,
                             commanders under fire, brigade break and the staff estimate.
                             Ratings come from the workbook.
-- `tests/`                  headless checks run with `godot --headless --script`.
+- `tests/`                  headless checks run with `godot --headless --script`; `tests/history/` holds the scripted battles.
 - `scripts/main.gd`         camera, input, selection, couriers, order panel, HUD.
 
 ### Placeholders (guesses to replace)
