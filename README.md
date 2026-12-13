@@ -89,20 +89,32 @@ Every 3 minutes of battle time the umpire resolves a combat pulse (rules in `scr
 1. Fire. Every unit fires at the nearest enemy it can reach and see, all at once. Infantry fire
    depends on men able to shoot (formation), the rifle's rating and range bands, the target's
    density and cover. Guns add shell, shrapnel or canister by range. Fire at a target off to a
-   flank counts half. Red lines show who is firing at whom.
+   flank counts half. Red lines show who is firing at whom. A halted unit turns to face the
+   nearest enemy it can see within 1 km (30 degrees a minute); troops in field works keep
+   the front the works were dug for.
 2. Morale. A unit that loses a tenth of its men in one pulse, or passes 25% or 50% losses,
    tests on two dice. It may become shaken (orange outline), fall back, or rout (red outline).
 3. Assault. A unit ordered to Attack that reaches the enemy tests its nerve, then the defender
    tests his, and only if both stand is the odds die rolled. Flank and rear attacks count.
-4. Rally. Routed units run, shed stragglers, and may rally once out of fire.
+   Troops already falling back are followed up, not assaulted again. Mêlée losses fall on the
+   battalions in contact: half of a brigade counter.
+4. Prisoners and guns. Formed infantry within 300 m of routed troops takes a tenth of them
+   prisoner each pulse, for three pulses; the last tenth of a wrecked unit surrenders. A
+   battery with enemy infantry within 150 m and no formed friends within 300 m is overrun,
+   and guns abandoned in a rout go to the nearest formed enemy within 500 m.
+5. Rally. Routed units run, shed stragglers (0.2% a pulse, 10% of the unit at most, half of
+   them returning on a rally), and may rally once out of fire.
 
 A unit ordered only to Advance halts 100 m from the enemy and fires. The bar behind each
 counter shows remaining strength. Combat reports ride to you by courier like everything else;
 press T to see the enemy's side as the umpire does. Woods and villages give cover, and the
 Austrians have field works at Chlum and Lipa.
 
-On top of that (all numbers are first guesses, kept as named constants at the top of
-`scripts/combat.gd` and in `tools/make_scenario.py`):
+On top of that (numbers are kept as named constants at the top of `scripts/combat.gd` and in
+`tools/make_scenario.py`). Fire, straggling, prisoners, fatigue and commander losses were
+calibrated in December 2026 against the scripted Königgrätz (see Testing against history):
+a firing line shoots, and spends cartridges, at a quarter of its best rate over a pulse, and
+guns hurt troops an eighth as much as first guessed. The rest are still first guesses.
 
 - **Line of sight.** Hills, woods and villages hide troops, so guns cannot fire at what they
   cannot see and a reverse slope is real shelter. Troops within 250 m of a wood or village edge
@@ -111,7 +123,8 @@ On top of that (all numbers are first guesses, kept as named constants at the to
   120 rounds each with 60 in the wagons. Firing spends them, slowly at long range. Below a
   quarter fire is halved, at nothing it stops. A unit halted and left alone refills.
 - **Fatigue.** Marching, firing, being shot at, mêlée and charging tire a unit; rest restores
-  it. Tired and Exhausted units march slower and fight worse hand to hand, and Exhausted
+  it. Fire tires fully only in a real firefight (inside effective rifle range, or losing 1% of
+  the unit in a pulse); distant or light fire tires a fifth as fast. Tired and Exhausted units march slower and fight worse hand to hand, and Exhausted
   units test morale at -1.
 - **Cavalry charges.** Cavalry ordered to Attack pulls up 250 m out and charges at the next
   pulse, if it is steady, formed and its horses are not blown. Infantry answers with a
@@ -122,8 +135,8 @@ On top of that (all numbers are first guesses, kept as named constants at the to
   within 500 m of routed troops rides them down for prisoners.
 - **Commanders.** Every commander has an eighth rating, Leadership. One with 7 or more adds
   +1 (9 or more, +2) to the morale and rally tests of his own troops within 400 m, and an
-  aggressive one leads assaults in person for another +1. Commanders under fire are hit 1
-  time in 100 each pulse, 3 in 100 when leading in person: lightly wounded, carried off or
+  aggressive one leads assaults in person for another +1. Commanders whose troops are in mêlée or lose 1%
+  or more in a pulse are hit 1 time in 100 that pulse, 3 in 100 when leading in person: lightly wounded, carried off or
   killed. A successor takes over with ordinary ratings and the troops on the spot test morale.
 - **Brigade break.** When half the battalions of a brigade shown as battalions (B) are
   retreating or routed, its commander tests on the lower of his Leadership and the brigade's
@@ -188,9 +201,10 @@ On top of that (all numbers are first guesses, kept as named constants at the to
 - March rates come from the workbook; slope and formation penalties and the wheeling
   rate are guesses. Roads, woods and rivers do not affect movement yet.
 - Prussian battalions do not yet split into company columns.
-- Combat: every factor is a first guess from the combat rules doc, and nothing has been
-  calibrated against the real losses of the day. Ammunition and fatigue figures are guesses
-  of this prototype, not sourced. Not yet in: fog of war on the map (enemy counters are
+- Combat: factors are first guesses from the combat rules doc except those calibrated against
+  Königgrätz (above). The scripted battle still costs the Prussians more than two and a half times
+  their real losses, mostly in the Second Army's assaults and in prisoners lost when brigades
+  rout. Ammunition and fatigue figures are guesses of this prototype, not sourced. Not yet in: fog of war on the map (enemy counters are
   always drawn, though guns and the staff estimate respect line of sight), infantry pursuit,
   ammunition chosen by order, squares, the friendly-rout and cut-off-retreat morale triggers,
   weather. Prussian batteries all use the rifled row because the workbook does not yet say
