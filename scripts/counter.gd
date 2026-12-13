@@ -14,6 +14,11 @@ const LINE_W := 0.16
 const MIN_FRONTAGE := 0.4
 const MIN_DEPTH := 0.2
 const DRAW_MIN_DEPTH := 0.25     # 25 m display floor (Chris, 12 Dec 2026)
+const MARKER_MIN := 0.45         # combat markers stay readable on small counters
+const MARKER_MAX := 1.3
+const SMOKE := Color(0.84, 0.84, 0.82, 0.85)
+const FLASH := Color(1.0, 0.72, 0.1, 0.95)
+const MELEE := Color(0.75, 0.05, 0.05)
 const INK := Color(0.08, 0.08, 0.1)
 const HANDLE := Color(1.0, 0.85, 0.1)
 ## Sustained rates on open ground, km/h, from the unit stats workbook (Movement sheet):
@@ -286,6 +291,7 @@ func rebuild() -> void:
 			_line(-hf, -hd, hf, hd, lw, INK)
 		"artillery":
 			_disc(0.0, 0.0, minf(hf, hd) * 0.45, INK)
+	_combat_markers(hf, hd)
 	if men_start > 0 and kind != "hq":
 		# Strength bar behind the rear edge: full width at full strength.
 		var left := float(men) / float(men_start) * frontage
@@ -310,6 +316,45 @@ func rebuild() -> void:
 	mesh = m
 	var top := terrain.point(center.x, center.y, 0.0)
 	label.position = top + Vector3(0.0, maxf(frontage, draw_depth()) * 0.35 + 0.6, 0.0)
+
+
+## Placeholder signs that the unit is fighting, until there are proper graphics:
+## powder smoke along the front of troops firing small arms, a muzzle flash and a
+## bigger cloud in front of guns, crossed bayonets over a unit in a mêlée.
+func _combat_markers(hf: float, hd: float) -> void:
+	var size := clampf(frontage * 0.12, MARKER_MIN, MARKER_MAX)
+	if firing:
+		if kind == "infantry" and men > 0:
+			var puffs := clampi(int(round(frontage / (size * 1.6))), 2, 14)
+			for i in puffs:
+				# Uneven spacing and size so the smoke does not look ruled.
+				var wob := sin(float(uid * 7 + i * 13)) * 0.5 + 0.5
+				var u := lerpf(-hf, hf, (float(i) + 0.5) / puffs)
+				_disc(u, hd + size * (0.45 + 0.35 * wob), size * (0.38 + 0.22 * wob), SMOKE)
+		if guns > 0:
+			var blasts := 1 if kind != "artillery" else clampi(int(round(frontage / (size * 3.0))), 1, 5)
+			for i in blasts:
+				var u := 0.0 if blasts == 1 else lerpf(-hf, hf, (float(i) + 0.5) / blasts)
+				var v := hd + size * 0.2
+				_flash(u, v, size)
+				_disc(u - size * 0.35, v + size * 1.9, size * 0.6, SMOKE)
+				_disc(u + size * 0.3, v + size * 2.2, size * 0.75, SMOKE)
+	if in_melee:
+		var s := clampf(maxf(frontage, draw_depth()) * 0.22, MARKER_MIN * 2.0, MARKER_MAX * 1.6)
+		_disc(0.0, 0.0, s * 1.05, Color(1.0, 1.0, 1.0, 0.92), 0.09)
+		_line(-s * 0.7, -s * 0.7, s * 0.7, s * 0.7, s * 0.14, MELEE, 0.1)
+		_line(-s * 0.7, s * 0.7, s * 0.7, -s * 0.7, s * 0.14, MELEE, 0.1)
+		# Hilts: a short cross-piece near the lower end of each blade.
+		_line(-s * 0.62, -s * 0.28, -s * 0.28, -s * 0.62, s * 0.11, MELEE, 0.1)
+		_line(s * 0.62, -s * 0.28, s * 0.28, -s * 0.62, s * 0.11, MELEE, 0.1)
+
+
+## Muzzle flash: a yellow wedge thrown forward from the gun line with a hot core.
+func _flash(u: float, v: float, size: float) -> void:
+	_tri(_at(u - size * 0.45, v, 0.08), _at(u + size * 0.45, v, 0.08), _at(u, v + size * 1.8, 0.08), FLASH)
+	_tri(_at(u - size * 0.9, v + size * 0.5, 0.08), _at(u, v + size * 0.15, 0.08), _at(u, v + size * 0.75, 0.08), FLASH)
+	_tri(_at(u + size * 0.9, v + size * 0.5, 0.08), _at(u, v + size * 0.15, 0.08), _at(u, v + size * 0.75, 0.08), FLASH)
+	_disc(u, v + size * 0.35, size * 0.3, Color(1.0, 0.97, 0.8), 0.09)
 
 
 func _at(u: float, v: float, lift: float) -> Vector3:
@@ -345,7 +390,7 @@ func _patch(u0: float, v0: float, u1: float, v1: float, col: Color, lift: float)
 
 
 ## Constant-width line in local coordinates, following the ground.
-func _line(u0: float, v0: float, u1: float, v1: float, width: float, col: Color) -> void:
+func _line(u0: float, v0: float, u1: float, v1: float, width: float, col: Color, lift: float = 0.04) -> void:
 	var a := Vector2(u0, v0)
 	var b := Vector2(u1, v1)
 	var length := a.distance_to(b)
@@ -360,15 +405,15 @@ func _line(u0: float, v0: float, u1: float, v1: float, width: float, col: Color)
 		var p: Vector2 = a.lerp(b, float(i) / n)
 		var q: Vector2 = a.lerp(b, float(i + 1) / n)
 		_quad(
-			_at(p.x - side.x, p.y - side.y, 0.04), _at(p.x + side.x, p.y + side.y, 0.04),
-			_at(q.x + side.x, q.y + side.y, 0.04), _at(q.x - side.x, q.y - side.y, 0.04), col)
+			_at(p.x - side.x, p.y - side.y, lift), _at(p.x + side.x, p.y + side.y, lift),
+			_at(q.x + side.x, q.y + side.y, lift), _at(q.x - side.x, q.y - side.y, lift), col)
 
 
-func _disc(u: float, v: float, radius: float, col: Color) -> void:
-	var mid := _at(u, v, 0.05)
+func _disc(u: float, v: float, radius: float, col: Color, lift: float = 0.05) -> void:
+	var mid := _at(u, v, lift)
 	var steps := 20
 	for i in steps:
 		var a0 := TAU * i / steps
 		var a1 := TAU * (i + 1) / steps
-		_tri(mid, _at(u + cos(a0) * radius, v + sin(a0) * radius, 0.05),
-			_at(u + cos(a1) * radius, v + sin(a1) * radius, 0.05), col)
+		_tri(mid, _at(u + cos(a0) * radius, v + sin(a0) * radius, lift),
+			_at(u + cos(a1) * radius, v + sin(a1) * radius, lift), col)
