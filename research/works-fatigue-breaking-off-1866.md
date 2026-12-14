@@ -6,6 +6,10 @@ translation, London 1872), read as OCR text from archive.org (id campaigningerma
 numbers are the translation's. Confidence: **A** stated outright in the source, **B** my reading
 of several passages, **C** my inference.
 
+Page numbers for 3 July (pp. 170-171 and 206-269) were read off the page markers in the text. Those
+for Gitschin, Soor, Nechanitz and the evening of 3 July are placed from the nearest marker in a
+rough scan and can be a page or two out.
+
 ## 1. The works at Chlum
 
 ### What was built (A, pp. 170-171)
