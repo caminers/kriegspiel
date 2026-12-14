@@ -466,6 +466,58 @@ func _process(_delta: float) -> bool:
 	for x in [po, p2, af]:
 		x.blocked = false; x.halt()
 
+	print("Batteries under rifle fire and their escorts")
+	for x in [po, p2, af]:
+		x.center = Vector2(40.0, 40.0); x.bearing = 0.0
+	var b8 = _unit("8-pounder Battery 10", "austria")
+	_check(int(b8.info["guns"]) == 8, "IV Corps' guns on the Chlum line are batteries of eight")
+	var spot := Vector2(250.0, 215.0)
+	var put := func(gap_m: float) -> void:
+		for x in [b8, po, p2, af]:
+			x.morale_state = cb.STEADY; x.in_melee = false; x.disordered = false; x.blocked = false; x.halt()
+			x.men = x.men_start; x.fatigue = 0.0; x.quiet = 0
+		p2.center = Vector2(40.0, 40.0); af.center = Vector2(40.0, 60.0)
+		b8.guns = 8; b8.guns_left = 0; b8.gun_damage = 0.0; b8.limbered = false; b8.speed_mult = 1.0
+		b8.center = spot; b8.bearing = 270.0
+		po.center = spot - Vector2(gap_m / 100.0 + (po.depth + b8.depth) * 0.5, 0.0); po.bearing = 90.0
+		po.rounds = po.rounds_full
+		cb._los_cache.clear()
+	put.call(200.0)
+	cb.resolve([b8, po])
+	cb.events.clear()
+	_check(b8.limbered and b8.has_order and b8.order_target.x > spot.x, "a battery with enemy rifles on it inside their range limbers up and goes")
+	_check(cb._formed_enemy_near(po, 10.0, false) == null, "and is no longer a front for the infantry to halt before or storm")
+	put.call(500.0)
+	cb.resolve([b8, po])
+	cb.events.clear()
+	_check(not b8.limbered and not b8.has_order, "outside rifle range it stays in action")
+	put.call(200.0)
+	p2.center = spot + Vector2(2.0 + (p2.depth + b8.depth) * 0.5, 0.0); p2.bearing = 270.0
+	cb.resolve([b8, po, p2])
+	cb.events.clear()
+	_check(not b8.limbered, "a battery whose way out is cut cannot go")
+	_check(b8.guns == 0, "and loses its guns where it stands (%d left of 8)" % b8.guns)
+	put.call(200.0)
+	b8.guns_left = 3; b8.guns = 5
+	var had_taken: int = po.guns_taken
+	cb.resolve([b8, po])
+	cb.events.clear()
+	_check(b8.limbered and b8.guns_left == 0 and po.guns_taken >= had_taken + 3, "guns whose teams are down stay behind and are the infantry's")
+	put.call(200.0)
+	po.blocked = true
+	af.center = spot + Vector2(0.0, 3.0 + (af.frontage + b8.frontage) * 0.5); af.bearing = 270.0
+	cb._fighters = [b8, po, af]
+	cb._los_cache.clear()
+	_check(cb.escort_of(b8).is_empty() and is_zero_approx(cb._defence_weight(b8, [po])), "a brigade halted 300 m from the guns is not their escort and weighs nothing for them")
+	af.center = spot + Vector2(0.0, 0.4 + (af.frontage + b8.frontage) * 0.5)
+	_check(cb.escort_of(b8).has(af) and cb._defence_weight(b8, [po]) >= cb._melee_value(af), "one standing within 150 m of them is, at its full weight (gap %.0f m)" % (cb.gap(b8, af) * 100.0))
+	af.order_march(af.center + Vector2(20.0, 0.0))
+	_check(cb.escort_of(b8).is_empty(), "troops on the march past the guns are not an escort")
+	af.halt()
+	b8.limbered = false; b8.guns = 8; b8.guns_left = 0; b8.speed_mult = 1.0; b8.halt()
+	for x in [po, p2, af, b8]:
+		x.blocked = false; x.halt(); x.morale_state = cb.STEADY; x.men = x.men_start
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")

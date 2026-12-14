@@ -1369,8 +1369,8 @@
     0
    ],
    "at": [
-    17.879,
-    12.558
+    17.839,
+    12.715
    ],
    "bearing": 300,
    "seat": "",
@@ -9556,20 +9556,92 @@
    "side": "austria",
    "kind": "artillery",
    "echelon": "",
-   "name": "Corps artillery reserve",
+   "name": "8-pounder Battery 10",
    "type": "Artillery",
    "commander": "",
-   "composition": "2 4-pdr, 2 8-pdr and 1 rocket battery",
-   "men": 850,
+   "composition": "1 battery, from Corps artillery reserve",
+   "men": 170,
    "battalion_count": 0,
    "squadrons": 0,
-   "guns": 40,
+   "guns": 8,
    "path": [
     "North Army",
     "IV Corps",
     ""
    ],
-   "frontage_m": 600,
+   "frontage_m": 120,
+   "depth_m": 25,
+   "battalions": [],
+   "gun_rating": {
+    "label": "4-pdr battery, 8-pdr battery, Rocket battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 7.2,
+    "melee": 1.8,
+    "morale": 7.4,
+    "shrapnel": true
+   },
+   "at": [
+    16.88,
+    13.192
+   ],
+   "bearing": 300,
+   "split_from": "Corps artillery reserve"
+  },
+  {
+   "side": "austria",
+   "kind": "artillery",
+   "echelon": "",
+   "name": "8-pounder Battery 9",
+   "type": "Artillery",
+   "commander": "",
+   "composition": "1 battery, from Corps artillery reserve",
+   "men": 170,
+   "battalion_count": 0,
+   "squadrons": 0,
+   "guns": 8,
+   "path": [
+    "North Army",
+    "IV Corps",
+    ""
+   ],
+   "frontage_m": 120,
+   "depth_m": 25,
+   "battalions": [],
+   "gun_rating": {
+    "label": "4-pdr battery, 8-pdr battery, Rocket battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 7.2,
+    "melee": 1.8,
+    "morale": 7.4,
+    "shrapnel": true
+   },
+   "at": [
+    16.94,
+    13.296
+   ],
+   "bearing": 300,
+   "split_from": "Corps artillery reserve"
+  },
+  {
+   "side": "austria",
+   "kind": "artillery",
+   "echelon": "",
+   "name": "Horse Battery 7",
+   "type": "Artillery",
+   "commander": "",
+   "composition": "1 battery, from Corps artillery reserve",
+   "men": 170,
+   "battalion_count": 0,
+   "squadrons": 0,
+   "guns": 8,
+   "path": [
+    "North Army",
+    "IV Corps",
+    ""
+   ],
+   "frontage_m": 120,
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
@@ -9585,7 +9657,80 @@
     17.0,
     13.4
    ],
-   "bearing": 300
+   "bearing": 300,
+   "split_from": "Corps artillery reserve"
+  },
+  {
+   "side": "austria",
+   "kind": "artillery",
+   "echelon": "",
+   "name": "4-pounder Battery 4",
+   "type": "Artillery",
+   "commander": "",
+   "composition": "1 battery, from Corps artillery reserve",
+   "men": 170,
+   "battalion_count": 0,
+   "squadrons": 0,
+   "guns": 8,
+   "path": [
+    "North Army",
+    "IV Corps",
+    ""
+   ],
+   "frontage_m": 120,
+   "depth_m": 25,
+   "battalions": [],
+   "gun_rating": {
+    "label": "4-pdr battery, 8-pdr battery, Rocket battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 7.2,
+    "melee": 1.8,
+    "morale": 7.4,
+    "shrapnel": true
+   },
+   "at": [
+    17.06,
+    13.504
+   ],
+   "bearing": 300,
+   "split_from": "Corps artillery reserve"
+  },
+  {
+   "side": "austria",
+   "kind": "artillery",
+   "echelon": "",
+   "name": "Horse Battery 8",
+   "type": "Artillery",
+   "commander": "",
+   "composition": "1 battery, from Corps artillery reserve",
+   "men": 170,
+   "battalion_count": 0,
+   "squadrons": 0,
+   "guns": 8,
+   "path": [
+    "North Army",
+    "IV Corps",
+    ""
+   ],
+   "frontage_m": 120,
+   "depth_m": 25,
+   "battalions": [],
+   "gun_rating": {
+    "label": "4-pdr battery, 8-pdr battery, Rocket battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 7.2,
+    "melee": 1.8,
+    "morale": 7.4,
+    "shrapnel": true
+   },
+   "at": [
+    17.12,
+    13.608
+   ],
+   "bearing": 300,
+   "split_from": "Corps artillery reserve"
   },
   {
    "side": "austria",

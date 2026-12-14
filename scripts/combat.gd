@@ -53,9 +53,16 @@ const OVERRUN_REACH := 3.0      # formed enemy infantry within 300 m
 const OVERRUN_SHARE := 0.10
 const OVERRUN_PULSES := 3
 const SURRENDER_BELOW := 0.10   # of starting strength
-## Guns: a battery is taken when enemy infantry is within 150 m and no formed friends within 300 m.
+## Guns: a battery is taken when enemy infantry is within 150 m and it has no escort. The escort
+## is formed infantry or cavalry standing within 150 m of the guns: the company, squadron or
+## battalion "beside the battery" of the 1866 record (research/guns-defended-and-taken-1866.md).
 const GUNS_REACH := 1.5
-const GUNS_FRIENDS := 3.0
+const ESCORT_REACH := 1.5
+## Minutes a battery that goes at once is under the rifles while it limbers up. A guess: no
+## figure was found. With one battalion firing it leaves the none to two guns of eight that the
+## record gives for batteries that went in time.
+const LIMBER_MIN := 1.0
+const LIMBERED_PACE := 2.0      # it drives off at a trot, twice the walk (a guess, as for troops running)
 const GUNS_CREDIT := 5.0        # abandoned guns go to a formed enemy within 500 m
 ## A halted unit turns to face the nearest enemy it can see within 1 km.
 const FACE_REACH := 10.0
@@ -272,8 +279,8 @@ func nearest_enemy(a, counters: Array, include_routed: bool = true):
 	for b in counters:
 		if not _fights(b) or camp(b.info["side"]) == mine:
 			continue
-		if not include_routed and b.morale_state == ROUTED:
-			continue
+		if not include_routed and (b.morale_state == ROUTED or b.limbered):
+			continue                                    # nobody halts for troops running or guns driving off
 		var g := gap(a, b)
 		if g < best_gap:
 			best_gap = g
@@ -904,12 +911,20 @@ func _fall_back(u, from: Vector2, rout: bool, distance: float = 3.0) -> void:
 		u.morale_state = ROUTED
 		u.routs += 1
 		u.speed_mult = 2.0
-		if u.guns > 0:
+		if u.guns + u.guns_left > 0:
 			_abandon_guns(u)
 		u.order_march(_away(u, from, 15.0))
 	else:
 		u.morale_state = RETREATING
 		u.speed_mult = 1.0
+		if u.guns_left > 0:
+			var left: int = u.guns_left
+			u.guns_left = 0                             # guns without teams stay where they are
+			var finder = _formed_enemy_near(u, GUNS_CREDIT, false)
+			if finder != null:
+				finder.guns_taken += left
+				_say(finder, "%s has taken %d guns that %s could not bring off. %d guns were taken." % [
+					finder.info["name"], left, u.info["name"], left])
 		u.order_march(_away(u, from, distance))
 
 
@@ -1186,6 +1201,13 @@ func _defence_weight(d, attackers: Array) -> float:
 	# assault has to beat hand to hand is the escort and the supports.
 	var v: float = 0.0 if d.kind == "artillery" else _melee_value(d) * _cover_melee(cover_for(d, from))
 	var mine := camp(d.info["side"])
+	if d.kind == "artillery":
+		# Only the escort standing with the guns is weighed for them, and at its full weight:
+		# it is the body the attackers have to beat.
+		for f in escort_of(d):
+			if not f.in_melee:
+				v += _melee_value(f, f.lance if f.kind == "cavalry" else 0.0) * _cover_melee(cover_for(f, from))
+		return v
 	for f in _fighters:
 		if f == d or f.kind != "infantry" or camp(f.info["side"]) != mine:
 			continue
@@ -1434,6 +1456,8 @@ func _formed_enemy_near(u, reach: float, infantry_only: bool):
 			continue
 		if infantry_only and e.kind != "infantry":
 			continue
+		if e.limbered:
+			continue                                    # a battery driving off is nobody's front
 		var g := gap(u, e)
 		if g <= best_gap:
 			best_gap = g
@@ -1441,14 +1465,18 @@ func _formed_enemy_near(u, reach: float, infantry_only: bool):
 	return best
 
 
-func _formed_friend_near(u, reach: float) -> bool:
+## The escort of a battery: formed infantry and cavalry standing within 150 m of it. Troops
+## farther off, or still marching up, are not with the guns; they fight their own fight when
+## they arrive.
+func escort_of(u) -> Array:
+	var out: Array = []
 	var mine := camp(u.info["side"])
 	for f in _fighters:
 		if f == u or camp(f.info["side"]) != mine or f.morale_state >= RETREATING:
 			continue
-		if (f.kind == "infantry" or f.kind == "cavalry") and gap(u, f) <= reach:
-			return true
-	return false
+		if (f.kind == "infantry" or f.kind == "cavalry") and not _moving(f) and gap(u, f) <= ESCORT_REACH:
+			out.append(f)
+	return out
 
 
 ## A unit that runs leaves its guns. A battery always does; a brigade or cavalry regiment
@@ -1457,23 +1485,73 @@ func _abandon_guns(u) -> void:
 	var taker = _formed_enemy_near(u, GUNS_CREDIT, false)
 	if u.kind != "artillery" and (taker == null or gap(u, taker) > OVERRUN_REACH):
 		return
-	var had: int = u.guns
+	var had: int = u.guns + u.guns_left
 	u.guns = 0
+	u.guns_left = 0
 	if taker != null:
 		taker.guns_taken += had
 		_say(taker, "%s has taken %d guns abandoned by %s. %d guns were taken." % [
 			taker.info["name"], had, u.info["name"], had])
 
 
+## A battery with enemy rifles on it inside their effective range limbers up and goes at once,
+## or loses its guns (research/guns-defended-and-taken-1866.md). It goes unless it is ordered
+## to stand fast, its way out is cut, or it cannot see who is shooting at it. What it leaves
+## are the guns whose teams the rifles bring down while it limbers up. A battery that stays is
+## fought for where it stands: the fire, the assault and the overrun rules take it from there.
+## Returns the batteries that go this pulse.
+func _guns_under_rifles(rifled: Dictionary) -> Dictionary:
+	var going := {}
+	for u in rifled:
+		var e = rifled[u]
+		if u.morale_state >= RETREATING or u.guns <= 0 or _moving(u):
+			continue
+		if reactions != null and reactions._hold_level(u) <= 1:
+			continue                                    # ordered to stand fast
+		if not sees(u, e) or cut_off(u):
+			continue
+		going[u] = true
+		u.limbered = true
+		u.blocked = false
+		u.withdrawing = false
+		u.stance = "advance"
+		var to := _away(u, e.center, BREAK_STEP)
+		# Limbering up turns the teams to the rear: the battery does not have to wheel about.
+		u.bearing = fposmod(rad_to_deg(atan2(to.x - u.center.x, -(to.y - u.center.y))), 360.0)
+		u.speed_mult = LIMBERED_PACE
+		u.order_march(to)
+		u.dirty = true
+		_late.append({
+			"unit": u, "order_dead": u, "limbered": true,
+			"text": "%s has %s within rifle shot and has limbered up to take a position farther back." % [
+				u.info["name"], e.info["name"]]})
+	return going
+
+
+## Guns whose teams were shot down stay where they are when their battery drives off, and
+## belong to the infantry that shot them.
+func _guns_left_behind(rifled: Dictionary) -> void:
+	for u in rifled:
+		if u.guns_left <= 0 or not _moving(u) or u.morale_state >= RETREATING:
+			continue
+		var e = rifled[u]
+		e.guns_taken += u.guns_left
+		_say(e, "%s has shot down the teams of %s, which drove off without them. %d guns were taken." % [
+			e.info["name"], u.info["name"], u.guns_left])
+		u.guns_left = 0
+
+
 ## Infantry among broken troops takes prisoners; infantry among unsupported guns takes the guns;
 ## the last tenth of a wrecked unit with the enemy on top of it surrenders.
 func _overrun(fighters: Array) -> void:
 	for u in fighters:
-		if u.kind == "artillery" and u.guns > 0 and u.morale_state < ROUTED:
+		if u.kind == "artillery" and u.guns + u.guns_left > 0 and u.morale_state < ROUTED:
 			var taker = _formed_enemy_near(u, GUNS_REACH, true)
-			if taker != null and not _formed_friend_near(u, GUNS_FRIENDS):
-				var had: int = u.guns
+			if taker != null and escort_of(u).is_empty():
+				var had: int = u.guns + u.guns_left
 				u.guns = 0
+				u.guns_left = 0
+				u.limbered = false
 				taker.guns_taken += had
 				_fall_back(u, taker.center, true)
 				_say(taker, "%s has overrun %s, which had no infantry to cover it. %d guns were taken." % [
@@ -1816,6 +1894,10 @@ func resolve(counters: Array) -> void:
 			if u.in_melee:
 				u.in_melee = false
 				u.dirty = true                      # the crossed bayonets come off the counter
+			if u.limbered and not _moving(u):
+				u.limbered = false                  # it has come into action again
+				if u.morale_state < RETREATING:
+					u.speed_mult = 1.0
 			brigade_of(u).leader["exposed"] = false
 			if _moving(u):
 				_tire(u, FATIGUE_MARCH * PULSE_MIN * maxf(1.0, u.speed_mult * u.speed_mult))
@@ -1831,18 +1913,29 @@ func resolve(counters: Array) -> void:
 	var shooter := {}
 	var tiring := {}
 	var rifles := {}
+	var rifled := {}                                    # battery -> infantry firing on it inside effective range
+	var targets := {}
 	for a in fighters:
 		if a.morale_state >= RETREATING or (a.kind != "infantry" and a.guns <= 0):
 			continue
 		var t = _target_for(a, fighters)
 		if t == null:
 			continue
+		targets[a] = t
+		if a.kind == "infantry" and t.kind == "artillery" and gap(a, t) * 100.0 <= float(a.rating["effective_m"]):
+			if not rifled.has(t) or gap(a, t) < gap(rifled[t], t):
+				rifled[t] = a                           # the nearest infantry with its rifles on the battery
+	var going := _guns_under_rifles(rifled)             # batteries that limber up now, before the fire tells
+	for a in targets:
+		var t = targets[a]
 		var per_minute := fire_per_minute(a, t)
 		if per_minute <= 0.0:
 			continue
 		if a.kind == "infantry" and not _moving(a) and gap(a, t) * 100.0 <= float(a.rating["effective_m"]):
 			rifles[a] = true
-		var hits: float = per_minute * PULSE_MIN * float(FIRE_DIE[_d6(a, "fire") - 1])
+		# A battery that goes at once is under the rifles only while it limbers up.
+		var minutes: float = LIMBER_MIN if going.has(t) and a.kind == "infantry" else PULSE_MIN
+		var hits: float = per_minute * minutes * float(FIRE_DIE[_d6(a, "fire") - 1])
 		damage[t] = float(damage.get(t, 0.0)) + hits
 		_tally_fire(a, t, hits, per_minute)
 		shooter[t] = a
@@ -1868,6 +1961,8 @@ func resolve(counters: Array) -> void:
 			while t.gun_damage >= 10.0 and t.guns > 0:
 				t.gun_damage -= 10.0
 				t.guns -= 1
+				if rifled.has(t):
+					t.guns_left += 1                    # its team is down: the gun stays where it is
 			hits *= 0.5
 		var lost := _lose(t, int(round(hits)))
 		t.lost_pulse = lost
@@ -1883,6 +1978,8 @@ func resolve(counters: Array) -> void:
 				trigger = true
 		if trigger:
 			_apply_morale(t, morale_test(t, "fire"), shooter[t].center, "under fire")
+
+	_guns_left_behind(rifled)
 
 	# 3. Assaults and charges by units that are in contact with orders to attack.
 	for a in fighters:

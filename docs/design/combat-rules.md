@@ -545,6 +545,38 @@ staged fights are in `tests/chlum_episodes.gd`. All three rules apply to every s
   "the greater part" at Rosberitz, so it is a *guess* and probably low).
 - **Not built:** beaten troops staying shaken for the day (no duration in the sources).
 
+## How guns are defended and taken (built 14 Dec 2026)
+
+Evidence is in `research/guns-defended-and-taken-1866.md` (22 cases from the two staff histories,
+Hohenlohe and Boguslawski). The staged fights are in `tests/gun_episodes.gd`. Both rules apply to
+every side.
+
+- **A battery under effective rifle fire limbers up and goes, or loses its guns.** When formed enemy
+  infantry has a battery as its target inside that infantry's effective rifle range, the battery
+  limbers up at once and drives 500 m straight away from it at a trot, and its order is dead: it
+  comes into action again where it halts. It stays only if it is ordered to hold at freedom 1
+  (stand fast), if its way out is cut (the same test as for surrender), or if it cannot see the
+  infantry. A battery that goes is under the rifles for one minute instead of the whole pulse; the
+  guns that fire knocks out are the guns whose teams are down, and they are left to the infantry
+  that shot them. A battery that stays takes the full fire, and what is left is stormed or overrun
+  as before. A battery driving off is not a front: infantry does not halt before it or storm it.
+  - In the staged fights a battery of eight that goes before one battalion keeps 7.8 guns; before
+    a whole brigade it keeps 4.7; cut off, it loses all eight. The record: none to two of eight
+    lost when it went in time, seven or eight when it did not.
+  - *Guesses:* the minute to limber up, the trot at twice the walk, and the 500 m (the break-off
+    step). No source gave a time to limber up or a rate of teams shot.
+- **Only the escort standing with the guns counts for them.** The escort is formed infantry or
+  cavalry halted within 150 m of the battery. In an assault on the battery the escort is weighed
+  at its full weight behind its cover, and nothing else is: troops 300 m off, or marching up on
+  their own initiative, fight their own fight when they arrive. A battery with enemy infantry
+  within 150 m and no escort is overrun (it was "no formed friend within 300 m").
+- **The Chlum gun line is five batteries.** IV Corps' 40 guns are the five batteries the staff
+  history names (p. 221), each a counter of eight guns, and the test script takes each to its own
+  place in or between works IV and III. The two spots between the works are guesses.
+- **Not built:** a rule for grape against a skirmish line. The record gives no figure, and in
+  the staged fights a battery's own fire costs a Prussian battalion or brigade coming at it in
+  open order under 4% and does not stop it, which is what the record says.
+
 ## Hooks for later: logistics, fortifications and weather
 
 These are not in v1, but the combat rules already carry the fields they will need, so adding them later means filling in values rather than rewriting rules.
