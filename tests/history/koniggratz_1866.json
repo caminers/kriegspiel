@@ -10,14 +10,15 @@
     "sources": [
       "https://en.wikipedia.org/wiki/Battle_of_K%C3%B6niggr%C3%A4tz (Prussian 9,172: First Army 5,260, Second Army 2,265, Elbe Army 1,647; Austrian figures after Craig; 187 guns; Saxons 1,501)",
       "https://battlefieldanomalies.com/category-austro-prussian-war-1866campaign/the-fighting-in-the-swiepwald-wood/ (7th Division 84 officers and 2,036 men; Austrian loss in the wood well over 7,000)",
-      "https://www.gutenberg.org/files/50554/50554-h/50554-h.htm (Wagner: clock times)"
+      "https://www.gutenberg.org/files/50554/50554-h/50554-h.htm (Wagner: clock times)",
+      "Österreichs Kämpfe im Jahre 1866, vol. III, pp. 383-384: of 22,170 prisoners 9,291 were wounded and 12,879 unwounded. The game counts wounded as losses, so its prisoners are compared with the unwounded."
     ],
     "losses": {
       "prussia": {"total": 9172, "prisoners": 0, "guns_lost": 0},
-      "austria": {"total": 42812, "prisoners": 22170, "guns_lost": 187},
+      "austria": {"total": 42812, "prisoners": 12879, "guns_lost": 187},
       "saxony": {"total": 1501, "prisoners": 0, "guns_lost": 1}
     },
-    "austria_breakdown": {"killed": 5658, "wounded": 7574, "missing": 7410, "prisoners": 22170},
+    "austria_breakdown": {"killed": 5658, "wounded": 7574, "missing": 7410, "prisoners_wounded": 9291, "prisoners_unwounded": 12879},
     "formations": {
       "prussia|First Army": 5260,
       "prussia|Second Army": 2265,

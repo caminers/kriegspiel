@@ -271,8 +271,8 @@ func _alarms(fighters: Array) -> void:
 ## Odds a brigadier can judge by eye: his men against theirs, as the assault would count them.
 func _odds(u, e) -> float:
 	var va: float = combat._melee_value(u, u.lance if u.kind == "cavalry" else 0.0)
-	va *= float([1.0, 1.5, 2.0][combat._aspect(u, e)])
-	var vd: float = combat._melee_value(e) * combat._cover_melee(combat.cover_for(e, u.center))
+	va *= float([1.0, 1.5, 2.0][combat.taken_in(u, e)])
+	var vd: float = 0.0 if e.kind == "artillery" else combat._melee_value(e) * combat._cover_melee(combat.cover_for(e, u.center))
 	return va / maxf(1.0, vd)
 
 
@@ -305,7 +305,7 @@ func _counter_charges(fighters: Array) -> void:
 			target -= 2                                 # men behind walls and trees are loth to leave them
 		if _hold_level(u) <= 2:
 			target -= 1
-		if horse and e.kind == "infantry" and not shaky and combat._aspect(u, e) == 0:
+		if horse and e.kind == "infantry" and not shaky and combat.taken_in(u, e) == 0:
 			target -= 3                                 # formed infantry, from the front
 		if not _test(u, "counter", target):
 			_refused[u] = {"enemy": e, "shaky": shaky}
@@ -387,7 +387,7 @@ func _supports(fighters: Array) -> void:
 			var horse: bool = s.kind == "cavalry"
 			var shaky: bool = foe.disordered or foe.morale_state == combat.SHAKEN or foe.in_melee
 			if horse and not (combat._can_charge(s) and (
-					foe.kind != "infantry" or shaky or combat._aspect(s, foe) > 0)):
+					foe.kind != "infantry" or shaky or combat.taken_in(s, foe) > 0)):
 				continue                                # no opening for horsemen
 			var target: int = combat._attr(_leader(s), side, "initiative") + 1
 			target += int(HABIT.get(str(combat.nations[side].get("initiative", "medium")), 0))

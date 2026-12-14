@@ -182,7 +182,9 @@ inside its effective range; a fire fight between halted troops slackens to a qua
 minutes until someone moves. Troops within 400 m support a fight only if they can see the enemy,
 and a village covers only the 4,200 or so men who can line it. Infantry heading for an
 enemy halts at the effective range of its own rifles and decides there whether to storm; nobody
-stays halted within 75 m of a formed enemy in the open.
+stays halted within 75 m of a formed enemy in the open. A battery counts nothing hand to hand, open-order
+infantry turns to meet an attack it can see, and troops surrender in numbers only when their way
+out is cut.
 
 On top of that (numbers are kept as named constants at the top of `scripts/combat.gd` and in
 `tools/make_scenario.py`). Fire, straggling, prisoners, fatigue and commander losses were

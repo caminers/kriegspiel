@@ -969,6 +969,41 @@ func _aspect(a, d) -> int:
 	return _aspect_from(a.center, d)
 
 
+## How an attack by `a` takes `d`: 0 front, 1 flank, 2 rear. Open-order infantry is a swarm
+## of battalions and companies that turn to face what they can see coming, so it is taken in
+## flank or rear only when it cannot see the attacker or is already fighting hand to hand on
+## another side (research/chlum-and-prisoners-1866.md).
+func taken_in(a, d) -> int:
+	var aspect := _aspect(a, d)
+	if aspect > 0 and _open_order(d) and d.morale_state < RETREATING and not d.in_melee and sees(d, a):
+		return 0
+	return aspect
+
+
+## Is the way out of `d` cut? Formed enemy infantry or cavalry within 400 m on two sides of it,
+## a right angle or more apart as seen from `d`.
+func cut_off(d) -> bool:
+	var dirs: Array = []
+	var mine := camp(d.info["side"])
+	for e in _fighters:
+		if camp(e.info["side"]) == mine or e.morale_state >= RETREATING or e.kind == "artillery" or e.kind == "hq":
+			continue
+		if gap(e, d) > SUPPORT_NEAR:
+			continue
+		var dir: Vector2 = (e.center - d.center).normalized()
+		for other in dirs:
+			if dir.dot(other) <= 0.0:
+				return true
+		dirs.append(dir)
+	return false
+
+
+## Four men in ten are taken and the rest get out as they can.
+func _lay_down_arms(d, a) -> void:
+	d.prisoners += _lose(d, int(round(d.men * 0.4)))
+	_fall_back(d, a.center, true)
+
+
 func _odds_band(odds: float) -> int:
 	var band := 0
 	while band < ODDS_BANDS.size() and odds >= float(ODDS_BANDS[band]):
@@ -988,6 +1023,13 @@ func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: 
 	var name_d: String = d.info["name"]
 	var odds := va / maxf(1.0, vd)
 	var result: String = ODDS_DICE[_odds_band(odds)][_d6(a, "odds") - 1]
+	# Men lay down their arms when their way out is cut, and not otherwise. A beaten body in a
+	# village or wood with the enemy on two sides is cut off; one in the open, or with only
+	# one enemy before it, runs.
+	if result == "DS" and not cut_off(d):
+		result = "DR"
+	elif result == "DR" and where != "" and cut_off(d):
+		result = "DS"
 	var row: Array = MELEE[result]
 	var outcome: String = row[2]
 	var had: int = d.guns
@@ -1031,8 +1073,7 @@ func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: 
 			for x in group:
 				x.blocked = false
 		"DS":
-			d.prisoners += _lose(d, int(round(d.men * 0.4)))
-			_fall_back(d, a.center, true)
+			_lay_down_arms(d, a)
 			for x in group:
 				x.blocked = false
 	var with := ""
@@ -1125,7 +1166,7 @@ func _attack_weight(a, d, partners: Array) -> float:
 	var group: Array = [a]
 	group.append_array(partners)
 	for x in group:
-		v += _melee_value(x) * float([1.0, 1.5, 2.0][_aspect(x, d)])
+		v += _melee_value(x) * float([1.0, 1.5, 2.0][taken_in(x, d)])
 	for x in _fighters:
 		if group.has(x) or x.kind != "infantry" or camp(x.info["side"]) != mine:
 			continue
@@ -1141,7 +1182,9 @@ func _attack_weight(a, d, partners: Array) -> float:
 ## friends within 400 m who have no enemy of their own on their hands.
 func _defence_weight(d, attackers: Array) -> float:
 	var from = attackers[0].center if not attackers.is_empty() else null
-	var v: float = _melee_value(d) * _cover_melee(cover_for(d, from))
+	# A battery is not weighed as infantry: it defends itself by its fire, and what an
+	# assault has to beat hand to hand is the escort and the supports.
+	var v: float = 0.0 if d.kind == "artillery" else _melee_value(d) * _cover_melee(cover_for(d, from))
 	var mine := camp(d.info["side"])
 	for f in _fighters:
 		if f == d or f.kind != "infantry" or camp(f.info["side"]) != mine:
@@ -1234,7 +1277,7 @@ func _assault(a, d) -> void:
 	if fail_a >= 1:
 		return                                      # stalls 100 m short and tries again next pulse
 	var cover := cover_for(d, a.center)
-	var aspect := _aspect(a, d)
+	var aspect := taken_in(a, d)
 	# Weighed again: the lead brigade has just been through the defenders' fire.
 	va = _attack_weight(a, d, partners)
 	# Defender's closing test.
@@ -1258,11 +1301,23 @@ func _assault(a, d) -> void:
 	var fail_d := morale_test(d, "stand", mod_d)
 	if fail_d >= 1:
 		var had: int = d.guns
-		_fall_back(d, a.center, fail_d >= 5 and not _open_order(d))
+		# Troops in a village, wood or work who give way with the enemy on two sides have
+		# nowhere to go: Rosberitz was entered "on all sides, whereupon the greater part of
+		# its defenders laid down their arms".
+		var trapped: bool = where != "" and cut_off(d)
+		if trapped:
+			_lay_down_arms(d, a)
+		else:
+			_fall_back(d, a.center, fail_d >= 5 and not _open_order(d))
 		for x in group:
 			x.disordered = true
 			x.blocked = false
 			x.dirty = true
+		if trapped:
+			_say(a, "%s attacked %s%s%s, who were cut off and laid down their arms: %d prisoners." % [
+				name_a, name_d, where, side_text, d.prisoners])
+			_say(d, "%s, cut off%s, has laid down its arms: %d taken." % [name_d, where, d.prisoners])
+			return
 		_say(a, "%s attacked %s%s%s, who gave way before contact.%s" % [
 			name_a, name_d, where, side_text, _guns_taken(a, d, had)])
 		_say(d, "%s gave way before %s's attack%s." % [name_d, name_a, side_text])
@@ -1288,7 +1343,7 @@ func _charge(a, d) -> void:
 			_say(a, "%s cannot charge %s: %s." % [name_a, name_d, why])
 		return
 	a.charge_note = false
-	var aspect := _aspect(a, d)
+	var aspect := taken_in(a, d)
 	var cover := cover_for(d, a.center)
 	var where := " in %s" % cover["name"] if str(cover["name"]) != "" else ""
 	var side_text: String = ["", " in flank", " in rear"][aspect]

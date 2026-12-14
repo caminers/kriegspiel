@@ -435,6 +435,37 @@ func _process(_delta: float) -> bool:
 	_check(first.blocked and first.via == null, "at 200 m nobody has to move")
 	first.halt(); first.blocked = false
 
+	print("Gun lines, open-order flanks and cut-off troops")
+	var po = _unit("5th Brigade", "prussia")
+	var p2 = _unit("6th Brigade", "prussia")
+	var af = _unit("Brigade Fragnern", "austria")
+	var lone_guns = null
+	for c in game.counters:
+		if c.kind == "artillery" and c.info["side"] == "austria" and c.guns > 0:
+			lone_guns = c
+			break
+	for x in [po, p2, af]:
+		x.morale_state = cb.STEADY; x.in_melee = false; x.disordered = false; x.blocked = false; x.halt()
+	lone_guns.center = here + Vector2(60.0, 0.0)
+	cb._fighters = [lone_guns, po]
+	_check(is_zero_approx(cb._defence_weight(lone_guns, [po])), "a battery standing alone weighs nothing hand to hand: infantry will go in at it")
+	_stage(af, po, 200.0, here, true)
+	cb._fighters = [af, po]
+	cb._los_cache.clear()
+	_check(cb._aspect(af, po) > 0 and cb.taken_in(af, po) == 0, "open-order infantry that sees an attack coming on its flank turns to meet it")
+	po.in_melee = true
+	_check(cb.taken_in(af, po) > 0, "but not while it is fighting hand to hand on another side")
+	po.in_melee = false
+	_stage(po, af, 200.0, here, true)
+	cb._los_cache.clear()
+	_check(cb.taken_in(po, af) > 0, "infantry in close order is still taken in flank")
+	_check(not cb.cut_off(af), "one enemy in front does not cut a brigade off")
+	p2.center = af.center * 2.0 - po.center
+	cb._fighters = [af, po, p2]
+	_check(cb.cut_off(af), "enemies on two sides do")
+	for x in [po, p2, af]:
+		x.blocked = false; x.halt()
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")
