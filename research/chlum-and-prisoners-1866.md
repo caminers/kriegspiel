@@ -64,10 +64,10 @@ So of the 22,170 prisoners the test compares against, 9,291 were wounded men lef
 | 19 | Swiepwald, over six hours | about 2,000 | Wood fighting | PS 236 |
 | 20 | Lipa wood, 15:15 | over 1,000 (figure damaged in the scan) | "Concentric attack ... from all sides" | PS 258 |
 | 21 | Lipa village | most of the garrison | "The conquest of the outlets ... decided the fate of the combat. None but a few single detachments managed to escape" | PS 259 |
-| 22 | Rosberitz, retaken | about 3,000 | Entered "on all sides, whereupon the greater part of its defenders laid down their arms" | PS 273 |
-| 23 | Near Rosberitz | 700 | A shaken line charged with the bayonet; men ran into a second Prussian detachment | PS 274 |
-| 24 | A village on the line of retreat | 13 officers, 600 to 700 | Detachments "intercepted the retreat of the Austrian garrison" | PS 279 |
-| 25 | 11th Division, last two hours | nearly 5,000, with 52 guns | Pursuit through the villages behind Chlum | PS 280 |
+| 22 | Rosberitz, retaken | about 3,000 | Entered "on all sides, whereupon the greater part of its defenders laid down their arms" | PS 285 |
+| 23 | Wsestar, on the high road | 700 | A line taken in flank by file fire at 250 paces, "much shaken already", then charged with the bayonet; men ran into a second Prussian detachment | PS 286 |
+| 24 | Rosnitz | 13 officers, 600 to 700 | "Resolutely defended"; detachments passed the east side and "intercepted the retreat of the Austrian garrison" | PS 290 |
+| 25 | 11th Division, last two hours | nearly 5,000, with 52 guns | Pursuit through the villages behind Chlum | PS 291 |
 | 26 | A battalion at Rosberitz | "the greater part" | Already "thrown into disorder" by its own cavalry | PS 226 |
 
 ## What it shows
