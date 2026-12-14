@@ -45,7 +45,7 @@ const GUNS_CREDIT := 5.0        # abandoned guns go to a formed enemy within 500
 ## A halted unit turns to face the nearest enemy it can see within 1 km.
 const FACE_REACH := 10.0
 const FACE_DEG_PER_MIN := 30.0
-const CLOSING_FIRE_MIN := 2.0   # minutes of rapid fire an assault has to come through
+const CLOSING_FIRE_MIN := 1.5   # minutes of rapid fire an assault has to come through
 const CONTACT := 1.5            # map units (150 m): closer than this, an attack goes in
 const CHARGE_REACH := 3.0       # cavalry launches its charge from up to 300 m
 const GALLOP := 1.5             # a charge that covers 150 m or more has momentum

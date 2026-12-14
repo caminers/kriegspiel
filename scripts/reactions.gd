@@ -5,14 +5,16 @@ extends RefCounted
 ##   1. Alarm. A brigade that sees a formed enemy closing on it reports up the chain.
 ##   2. Counter-charge. A steady brigade with the enemy stalled in front of it may go in with
 ##      the bayonet (cavalry: charge). The brigadier tests on Aggression; national doctrine
-##      adds or subtracts (Austrian shock tactics +2, Prussian fire tactics -1).
+##      adds or subtracts (Austrian shock tactics +1, Prussian and Saxon fire tactics -2).
 ##   3. Support. An uncommitted brigade near a hard-pressed neighbour may move up to help.
 ##      The brigadier tests on Initiative and his army's habit of acting unasked. One who
 ##      fails reports the trouble and asks for orders instead.
 ##   4. Afterwards the unit goes back to the ground it was given.
 ## A unit that is carrying out an order is never diverted. "Hold" at freedom level 1 forbids
 ## leaving the position at all; at level 2 it allows the counter-charge only.
-## Every number here is a first guess for playtesting.
+## What the 1866 record supports for each rule, and which numbers are judgement, is set out in
+## docs/design/combat-rules.md ("Local initiative and defender reactions") and
+## research/defender-reactions-1866.md.
 
 const ALARM_REACH := 10.0       # map units (1 km): a closing enemy nearer than this is reported
 const ALARM_REPEAT := 10        # pulses before the same brigade raises the alarm again
@@ -25,9 +27,10 @@ const COUNTER_LEASH := 4.0      # a counter-charge follows up no further than 40
 const SUPPORT_LEASH := 20.0
 const COUNTER_PULSES := 2       # pulses a counter-charge is kept up
 const CALM_PULSES := 2          # quiet pulses before a support goes home
-const RETEST_PULSES := 3        # a brigadier who decided against acting thinks again after this
+const RETEST_PULSES := 5        # a brigadier who decided against moving up thinks again after 15 minutes
+const BAYONET_AT := 7           # Aggression plus doctrine at which a support attacks instead of firing
 const MIN_ODDS := 0.67          # nobody counter-charges at worse odds than 2 to 3
-const SHOCK := {"austria": 2, "saxony": 1, "prussia": -1}
+const SHOCK := {"austria": 1, "saxony": -2, "prussia": -2}
 const HABIT := {"high": 1, "medium": 0, "low": -1}
 const COMPASS := ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
 
@@ -39,6 +42,7 @@ var support_leash := SUPPORT_LEASH
 var state := {}                 # unit -> what it is doing on its own initiative
 var holds := {}                 # unit -> freedom level of a standing order to hold
 var _alarmed := {}              # brigade -> pulse of its last alarm
+var _refused := {}              # unit -> the enemy its commander decided not to counter-charge
 var _declined := {}             # unit -> pulse at which its commander last decided against acting
 var _asked := {}                # unit -> pulse at which its commander last asked for orders
 
@@ -52,6 +56,7 @@ func note_order(units: Array, task: String, level: int) -> void:
 	for u in units:
 		state.erase(u)
 		_declined.erase(u)
+		_refused.erase(u)
 		if task == "hold":
 			holds[u] = level
 		else:
@@ -201,10 +206,14 @@ func _carry_on(fighters: Array) -> void:
 						_send_home(u)
 			"support":
 				var foe = st["enemy"]
-				if not is_instance_valid(foe) or not foe.active or not _formed(foe):
+				var friend = st["friend"]
+				var friend_ok: bool = is_instance_valid(friend) and friend.active
+				var gone: bool = not is_instance_valid(foe) or not foe.active or not _formed(foe)
+				if not gone and combat.gap(u, foe) > OWN_FRONT and not (friend_ok and combat.gap(friend, foe) <= OWN_FRONT):
+					gone = true                             # he has drawn off: no chasing him across the field
+				if gone:
 					foe = combat._formed_enemy_near(u, PRESSED_REACH + 2.0, false)
-					var friend = st["friend"]
-					if foe == null and is_instance_valid(friend) and friend.active:
+					if foe == null and friend_ok:
 						foe = combat._formed_enemy_near(friend, PRESSED_REACH + 2.0, false)
 					st["enemy"] = foe
 				if foe == null:
@@ -271,8 +280,6 @@ func _counter_charges(fighters: Array) -> void:
 	for u in fighters:
 		if not _free(u) or _hold_level(u) <= 1 or _in_works(u):
 			continue
-		if _declined.has(u) and combat.pulse - int(_declined[u]) < RETEST_PULSES:
-			continue
 		var horse: bool = u.kind == "cavalry"
 		if horse and not combat._can_charge(u):
 			continue
@@ -284,6 +291,10 @@ func _counter_charges(fighters: Array) -> void:
 			continue
 		var side: String = u.info["side"]
 		var shaky: bool = e.disordered or e.morale_state == combat.SHAKEN
+		# He makes up his mind once about the enemy in front of him, and thinks again only if
+		# that enemy starts to waver or another takes his place.
+		if _refused.has(u) and _refused[u]["enemy"] == e and (bool(_refused[u]["shaky"]) or not shaky):
+			continue
 		var target: int = combat._attr(_leader(u), side, "aggression") + _shock(side)
 		target -= maxi(0, combat._attr(_leader(u), side, "caution") - 6)
 		if odds >= 1.5:
@@ -297,7 +308,7 @@ func _counter_charges(fighters: Array) -> void:
 		if horse and e.kind == "infantry" and not shaky and combat._aspect(u, e) == 0:
 			target -= 3                                 # formed infantry, from the front
 		if not _test(u, "counter", target):
-			_declined[u] = combat.pulse
+			_refused[u] = {"enemy": e, "shaky": shaky}
 			continue
 		_go(u, e.center, "attack", true)
 		_start(u, "counter", e, null)
@@ -392,7 +403,7 @@ func _supports(fighters: Array) -> void:
 							_who(s), f.info["name"], _compass(s.center, f.center), s.info["name"]]})
 				continue
 			var bayonet: bool = horse or (
-				combat._attr(_leader(s), side, "aggression") + _shock(side) >= 8)
+				combat._attr(_leader(s), side, "aggression") + _shock(side) >= BAYONET_AT)
 			_go(s, foe.center, "attack" if bayonet else "advance", false)
 			_start(s, "support", foe, f)
 			combat.events.append({

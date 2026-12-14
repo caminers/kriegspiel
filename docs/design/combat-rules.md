@@ -256,6 +256,48 @@ The player never sees the dice in play. Before ordering an assault the player ca
 - Infantry pursues for one tick only, then halts Disordered.
 - Routers who must cross a river, bridge or defile lose an extra 10% a tick as prisoners. This is how most of the 22,000 Austrian prisoners at Königgrätz (recalled figure) should arise, with the Elbe at their backs.
 
+## Local initiative and defender reactions
+
+Commanders on the spot react to an enemy without waiting for orders, on both sides, at the end of every combat pulse. The direction of each rule comes from the 1866 record; most of the numbers are judgement and are marked so. The full research report with every source is `research/defender-reactions-1866.md`.
+
+### What the 1866 record supports
+
+| Finding | Source | Confidence |
+|---|---|---|
+| Prussian infantry stood, held fire to about 300 m or closer, then counter-struck locally at company or battalion scale | [Moltke's 1861 memorandum and the Prussian staff history on the Swiepwald](https://battlefieldanomalies.com/category-austro-prussian-war-1866campaign/the-fighting-in-the-swiepwald-wood/) | Primary, for behaviour |
+| The needle gun fired about three rounds to the Lorenz's one | [Contemporary Austrian journal via ÖMZ 6/2010](https://www.bmlv.gv.at/pdf_pool/omz/oemz2010_06.pdf) | Secondary |
+| Austrian brigades in contact left their ground to charge with the bayonet, in about 10 of 20 named cases without orders; one clearly succeeded | [Skalitz](https://en.wikipedia.org/wiki/Battle_of_Skalitz) and [Trautenau](https://en.wikipedia.org/wiki/Battle_of_Trautenau), both summarising Wawro | Tertiary; the tally is our own |
+| Austrians lost about 4 men to 1 Prussian in the frontier battles (29,500 to 6,980), Podol 8 to 1 | [ÖMZ 6/2010](https://www.bmlv.gv.at/pdf_pool/omz/oemz2010_06.pdf), from both staff histories | Secondary |
+| Austrian I Corps lost 279 officers and 10,000 men of 20,000 in its counter-attack at Chlum | [Österreichs Kämpfe III](https://archive.org/details/10047692bsb) | Primary. "In 20 minutes" is unverified |
+| Saxons defended by fire and counter-attacked only on their corps commander's order | [Wagner, The Campaign of Königgrätz](https://www.gutenberg.org/files/50554/50554-h/50554-h.htm) | Secondary, no contrary case found |
+| Prussian support from the neighbouring division took 60 to 90 minutes at the Swiepwald | Prussian staff history clock times, interval derived | Primary, one case |
+| Benedek's recall of II and IV Corps took 2 to 3.5 hours to take effect; the reserve attacked 30 to 45 minutes after release | Wagner and staff history clock times, intervals derived | One battle |
+
+Not found in any usable source: the range at which Austrian infantry opened defensive fire, canister ranges, assault durations in minutes, brigade strengths on the day, and Austrian losses by corps or brigade other than I Corps.
+
+### Rules
+
+1. **Sight from the edge.** A unit sees, and is seen, from the edge of its footprint nearest the other unit as well as from its centre. *Modelling correction, not a historical number.*
+2. **Alarm.** A brigade that sees a formed enemy marching at it within 1 km reports up its chain, at most once in 30 minutes. *Judgement.*
+3. **Rapid fire against an assault.** Infantry standing its ground and attacked from the front fires 1.5 minutes at its full rate as the attack closes, half as much again with breech-loaders, before the attacker's closing test. *The 1.5 minutes is calibrated: staged 200 times, an Austrian brigade assaulting a standing Prussian brigade succeeds 11% of the time (record: about 1 in 10) and loses 10 men to 1 (record: 4 to 8 to 1 for whole actions).*
+4. **Numbers count.** A defender whose mêlée weight is 2 or 4 times the attacker's adds 1 or 2 to his closing test. A unit fights hand to hand once a pulse at most. *Judgement.*
+5. **Counter-charge.** A steady, halted brigade with a formed enemy stalled within 150 m (cavalry: 300 m) may charge. Its commander decides once per enemy, and again only if that enemy starts to waver. He tests 2d6 at or under Aggression plus doctrine: Austria +1, Prussia −2, Saxony −2. Further: +1 at odds of 3 to 2, +1 if the enemy is shaken or disordered, −2 from a village or wood, −1 per point of Caution above 6. Never out of field works, never at worse odds than 2 to 3. After two pulses or 400 m the brigade returns to its ground. *The ranking of the nations is evidence-shaped. The doctrine numbers are set so that an average Austrian brigadier charges 58% of the time (record: about half) and a Prussian or Saxon 17%.*
+6. **Support.** An uncommitted brigade within 1.5 km of a hard-pressed neighbour of its corps, with no enemy within 600 m of its own front, may move up. Its commander tests every 15 minutes: 2d6 at or under Initiative + 1, +1 Prussia, −1 Austria, +1 in the same division. One who fails reports the trouble and asks for orders. A support with Aggression plus doctrine of 7 or more attacks with the bayonet; otherwise it closes and fires. It goes home after two quiet pulses or when the enemy draws off. *The national ranking is evidence-shaped; the 15 minute interval gives an average Prussian neighbour about 20 minutes to decide and an Austrian about 90, against 60 to 90 minutes (with the march) and 2 to 3.5 hours in the one battle that can be clocked.*
+7. **Orders come first.** A unit carrying out an order is never diverted. "Hold" at freedom level 1 forbids all of it; level 2 allows the counter-charge only.
+
+### Effect on the Königgrätz history test
+
+32 scripted battles, seeds 1 to 32. The reaction rules were not tuned to this test.
+
+| | History | Reactions off | Reactions on |
+|---|---|---|---|
+| Prussia, all losses | 9,172 | 28,830 | 33,121 |
+| Austria, all losses | 42,812 | 46,514 | 52,280 |
+| Saxony, all losses | 1,501 | 10,279 | 13,747 |
+| Austro-Saxon losses per Prussian loss | 4.8 | 2.0 | 2.1 |
+
+The battle as a whole is still about three times too costly for Prussia, with or without reactions. The largest single error is 13,000 Prussian prisoners against none in history, which comes from Prussian brigades attacking singly and routing, not from the reaction rules.
+
 ## Morale, disorder, rout and rally
 
 A unit passes a morale test when 2d6 is at or under its Morale rating + 2 + modifiers; Morale 7 passes 83% of the time unmodified, Morale 4 passes 42%. Disorder is tracked separately: a brave battalion can still be a jumble after a wood fight.

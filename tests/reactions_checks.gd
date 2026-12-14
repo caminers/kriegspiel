@@ -173,9 +173,16 @@ func _process(_delta: float) -> bool:
 	_show(said.filter(func(l): return str(l).contains("support") or str(l).contains("asks for orders")))
 	_check(_said(said, "asks for orders") or _said(said, "up to support"),
 		"the neighbouring brigadier either moved up or reported and asked for orders")
-	_check(_said(said, "up to support"), "within 36 minutes he moved up")
+	var tries := 0
+	while not _said(said, "up to support") and tries < 6:     # he thinks again every 15 minutes
+		tries += 1
+		said.append_array(_pulse(5))
+	print("      he moved up after about %d minutes" % ((12 + 5 * tries) * 3))
+	_check(_said(said, "up to support"), "sooner or later he moved up")
 	_park(p, far)
-	_pulse(14)
+	_pulse(30)
+	print("      afterwards: %s, %d m from its old place" % [
+		game.combat.STATE_NAMES[a2.morale_state], int(a2.center.distance_to(spot + Vector2(0.0, 8.0 + a.frontage)) * 100.0)])
 	_check(rx.reacting(a2) == "" and a2.center.distance_to(spot + Vector2(0.0, 8.0 + a.frontage)) < 1.0,
 		"with the enemy gone he took his brigade back to its place")
 
