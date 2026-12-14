@@ -518,6 +518,29 @@ func _process(_delta: float) -> bool:
 	for x in [po, p2, af, b8]:
 		x.blocked = false; x.halt(); x.morale_state = cb.STEADY; x.men = x.men_start
 
+	print("Disorder after a fight, and troops that have routed")
+	for x in [po, af]:
+		x.morale_state = cb.STEADY; x.disordered = false; x.intermixed = false; x.blown = 0; x.fatigue = 0.0
+	var full_po: float = cb._melee_value(po)
+	var full_af: float = cb._melee_value(af)
+	po.disordered = true; po.intermixed = true
+	af.disordered = true; af.intermixed = true
+	_check(is_equal_approx(cb._melee_value(po), full_po), "open-order infantry mixed up by a fight it won or drew keeps its full weight")
+	_check(is_equal_approx(cb._melee_value(af), full_af * 0.5), "close-order infantry in the same state weighs half, as before")
+	cb._fall_back(po, po.center + Vector2(1.0, 0.0), false)
+	_check(po.disordered and not po.intermixed and cb._melee_value(po) < full_po * 0.6, "thrown back, open-order infantry is halved like anyone")
+	cb._late.clear()
+	for x in [po, af]:
+		x.halt(); x.blocked = false; x.disordered = false; x.intermixed = false; x.speed_mult = 1.0
+		x.morale_state = cb.SHAKEN; x.quiet = 0; x.center = Vector2(40.0 + 200.0 * [po, af].find(x), 40.0)
+	po.routs = 0; af.routs = 1
+	for i in 6:
+		cb.resolve([po, af])
+		cb.events.clear()
+	_check(po.morale_state == cb.STEADY, "shaken troops that have not routed are steady again after a quiet quarter of an hour")
+	_check(af.morale_state == cb.SHAKEN, "troops that have routed today stay shaken")
+	af.routs = 0; af.morale_state = cb.STEADY; po.morale_state = cb.STEADY
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")

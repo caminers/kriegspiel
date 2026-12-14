@@ -186,7 +186,8 @@ and a village covers only the 4,200 or so men who can line it. Infantry heading 
 enemy halts at the effective range of its own rifles and decides there whether to storm; nobody
 stays halted within 75 m of a formed enemy in the open. A battery counts nothing hand to hand, open-order
 infantry turns to meet an attack it can see, and troops surrender in numbers only when their way
-out is cut.
+out is cut. Open-order infantry mixed up by a fight it won or drew keeps its full weight
+hand to hand, and troops that have routed stay shaken for the rest of the day.
 
 On top of that (numbers are kept as named constants at the top of `scripts/combat.gd` and in
 `tools/make_scenario.py`). Fire, straggling, prisoners, fatigue and commander losses were

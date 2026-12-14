@@ -577,6 +577,29 @@ every side.
   the staged fights a battery's own fire costs a Prussian battalion or brigade coming at it in
   open order under 4% and does not stop it, which is what the record says.
 
+## Disorder after a fight, and troops that have routed (built 14 Dec 2026)
+
+Evidence is in `research/chlum-village-and-beaten-troops-1866.md` (19 cases). Checks are in
+`tests/combat_checks.gd`, and a staged village fight is case 4 of `tests/chlum_episodes.gd`. Both
+rules apply to every side.
+
+- **Disorder from its own fight does not halve open-order infantry.** Every melee leaves both sides
+  disordered. Infantry whose formation is marked open (Prussia in 1866) that got its disorder in a
+  fight it won or drew is "intermixed": it keeps its full weight hand to hand. Thrown back, or
+  pulled out with nothing behind it, it weighs half like anyone. Close-order infantry weighs half
+  in either case, as before: no case was found either way. Disorder's other effects are unchanged
+  (fire at half, no acting on its own initiative, easier to counter-charge). The battalions that
+  took the guns at Chlum took the village at the first onset and went on to Rosberitz.
+- **Troops that have routed stay shaken for the day.** They rally as before, hold and fire (at three
+  quarters), but do not become steady again, so they do not assault or act on their own
+  initiative. Troops that were only driven back recover after 12 quiet minutes as before.
+  Brandenstein's brigade was still "shaken by its previous combats" four hours after it was
+  beaten; the Austrian history counts eight battalions at noon on which "for the present little
+  could be counted". *Guess:* that it lasts the whole day; no case shows such troops recovered
+  before night.
+- **Not built:** an hour before troops driven back attack again (two cases only); supports outside
+  a village not counting for its garrison (one case).
+
 ## Hooks for later: logistics, fortifications and weather
 
 These are not in v1, but the combat rules already carry the fields they will need, so adding them later means filling in values rather than rewriting rules.
