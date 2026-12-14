@@ -42,7 +42,7 @@ surrender result already used, and it was not raised.
 
 The rules do what they were built for in the staged fights, and in the battle no Prussian brigade
 surrenders any more (Prussian prisoners fall by a quarter) and Austrian prisoners rise by 1,200,
-mostly garrisons cut off in villages late in the day. The totals hardly move. Every difference in
+in the logged battle from garrisons cut off in villages late in the day. The totals hardly move. Every difference in
 the table except the prisoners is inside the spread between seeds.
 
 The logged battle (seed 3) shows why the Second Army's loss and the time of Chlum did not move:
