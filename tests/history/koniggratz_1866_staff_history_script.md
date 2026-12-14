@@ -72,7 +72,7 @@ point at the rules and the scenario, not the script:
    placeholder that has never been researched.
 2. **Tired Guards.** Both brigades of the 1st Guard Division are "exhausted" by 14:30, which takes
    30% off their weight. The fatigue rates are guesses from the combat gaps build.
-3. **II Corps cannot break off.** Its brigades march past the 11th Division at 800 m, halt when
+3. **II Corps cannot break off.** Its brigades march past the 11th Division within 700 m, halt when
    fired on and then stand in a fire fight for two hours (Austrian II Corps loses 17,000 in the
    test, about 6,000 in history; Prussian VI Corps 7,200). In the record II Corps got away to the
    bridges under its guns and cavalry. The game has no rule for a formation under orders to march
