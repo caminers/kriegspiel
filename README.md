@@ -173,7 +173,11 @@ Every 3 minutes of battle time the umpire resolves a combat pulse (rules in `scr
 A unit ordered only to Advance halts 100 m from the enemy and fires. The bar behind each
 counter shows remaining strength. Combat reports ride to you by courier like everything else;
 press T to see the enemy's side as the umpire does. Woods and villages give cover, and the
-Austrians have field works at Chlum and Lipa.
+Austrians have the six gun emplacements they dug between Nedelist and Lipa. A work faces one way
+and holds so many guns and men: it covers only that part of a unit, and only against what comes
+over its front. A formation in contact that is ordered to withdraw must first break off: a morale
+test, easier for each kind of cover behind it (a formed line, guns, cavalry, the ground) and two
+harder with none. Exhausted infantry is not taken into a new assault.
 
 On top of that (numbers are kept as named constants at the top of `scripts/combat.gd` and in
 `tools/make_scenario.py`). Fire, straggling, prisoners, fatigue and commander losses were

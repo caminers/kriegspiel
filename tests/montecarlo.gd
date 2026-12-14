@@ -291,7 +291,8 @@ func _issue(e: Dictionary) -> void:
 				target -= (to - mid).normalized() * standoff
 		target.x = clampf(target.x, 0.5, game.terrain.size.x - 0.5)
 		target.y = clampf(target.y, 0.5, game.terrain.size.y - 0.5)
-		standing[c] = {"target": target, "stance": stance, "retries": int(plan.get("attack_retries", 1))}
+		standing[c] = {"target": target, "stance": stance, "retries": int(plan.get("attack_retries", 1)),
+			"withdraw": task == "retreat"}
 		_march(c)
 
 
@@ -300,7 +301,9 @@ func _march(c) -> void:
 		return                                      # past obeying: taken up again when it has rallied
 	var o: Dictionary = standing[c]
 	c.stance = o["stance"]
-	c.blocked = false
+	c.withdrawing = bool(o.get("withdraw", false))
+	if not (c.withdrawing and c.blocked):
+		c.blocked = false                           # in contact, a retreat has to break off first
 	c.order_march(o["target"])
 
 
@@ -313,6 +316,8 @@ func _resume_orders() -> void:
 		if c.has_order or c.blocked or c.morale_state >= Combat.RETREATING or game.combat.brigade_of(c).broken:
 			continue
 		var o: Dictionary = standing[c]
+		if o.has("withdraw") and not o["withdraw"] and c.withdrawing:
+			c.withdrawing = false
 		if c.center.distance_to(o["target"]) < 0.5:
 			continue
 		if o["stance"] == "attack":

@@ -402,6 +402,56 @@ When half the battalions of a brigade are Retreating or Routed, the brigade comm
 - A commander lost triggers morale tests in his units. The senior subordinate takes over with his own ratings from the order of battle (default 5 where unknown), and orders in progress pass to him after a courier delay.
 - Combat loss is the only way command changes mid-battle, since commanders cannot be relieved.
 
+## Field works, fatigue and breaking off (built 14 Dec 2026)
+
+Evidence for all three is in `research/works-fatigue-breaking-off-1866.md` (Prussian General Staff
+history). Numbers marked *guess* have no source yet.
+
+### Field works
+
+- A work is a sited feature in the scenario: position, facing, length, and what it holds (guns in
+  its emplacements, men behind its breastwork).
+- A unit is in a work when its centre is within the work's length plus 50 m (*guess*).
+- The work covers the share of the unit it can hold (capacity divided by the unit's guns or men, at
+  most all of it). For that share the small arms factor is 0.3 and the weight in a melee is doubled
+  (both unchanged from the old rule); the rest of the unit has only the cover of the ground.
+- It covers only against fire and assault from the half of the compass it faces. From flank or rear
+  it gives nothing.
+- Königgrätz has Batteries 1 to 6 and the small work at the north entrance of Chlum, placed from
+  the staff history (pp. 170-171, 221). Stated there: where each lay; two works of one company each
+  at Battery 3; 320 paces of breastwork at Battery 1; two batteries in work 3 and one in work 4.
+  *Guesses*: eight guns for the other emplacements, a company (170 men) for rifle pits, the facings,
+  and where Battery 6 lay on the game map.
+- Not built: villages "placed in a state of defence" on named sides. A village still covers all round.
+
+### Fatigue
+
+- Fighting fatigue is 0.15 a minute in a real fire fight (was 0.5). It is set from the two long
+  fights the staff history times, both ending with troops "worn out" but in action: the 7th
+  Division's six hours in the Swiepwald (0.18 would bring it exactly to Exhausted) and the 1st
+  Guard Division's two and a half hours at Chlum and Rosberitz after a six hour march (0.13).
+- Tired troops weigh the same in a melee as fresh ones (was 10% less). Exhausted troops weigh 15%
+  less (was 30%; *guess*, the record gives no measure).
+- Exhausted infantry is not taken into a new assault: it halts and fires until rested. Exhausted
+  cavalry already could not charge or pursue. Exhausted troops still march at 65% pace.
+- Not built: horses tiring faster than men (the record says so but gives no rate).
+
+### Breaking off
+
+- Applies to a formation that is halted in contact with a formed enemy (within 150 m) and whose
+  order is to withdraw or retreat. Each pulse it takes a morale test.
+- The test is 2 harder with nothing to cover the move, and 1 easier for each kind of cover present:
+  a formed friendly line standing within 400 m with no other enemy on its hands; friendly guns with
+  ammunition within 1,200 m of the enemy and seeing him; formed friendly cavalry within 600 m; ground
+  (a wood or village 500 m behind, or a fold that hides that point from the enemy). It is 1 harder
+  if the enemy is on its flank or rear.
+- Pass: it steps 500 m clear, round the enemy if he lies on its road, and marches on. With no cover
+  at all it goes disordered. Fail: it fights on where it stands and tries again next pulse.
+- The kinds of cover are the ones named in the ten cases in the research note. Their weights (2,
+  1, 1), and the distances, are *guesses*.
+- Not built: a test for troops under fire beyond contact range (they simply march and are shot at),
+  and a penalty for an order that arrives late.
+
 ## Hooks for later: logistics, fortifications and weather
 
 These are not in v1, but the combat rules already carry the fields they will need, so adding them later means filling in values rather than rewriting rules.

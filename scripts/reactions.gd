@@ -102,11 +102,11 @@ func _shock(side: String) -> int:
 
 
 func _in_works(u) -> bool:
-	return bool(combat.cover_at(u.center, u.info["side"])["works"])
+	return bool(combat.cover_for(u)["works"])
 
 
 func _in_cover(u) -> bool:
-	return float(combat.cover_at(u.center, u.info["side"])["c"]) < 1.0
+	return float(combat.cover_for(u)["c"]) < 1.0
 
 
 func _hold_level(u) -> int:
@@ -272,7 +272,7 @@ func _alarms(fighters: Array) -> void:
 func _odds(u, e) -> float:
 	var va: float = combat._melee_value(u, u.lance if u.kind == "cavalry" else 0.0)
 	va *= float([1.0, 1.5, 2.0][combat._aspect(u, e)])
-	var vd: float = combat._melee_value(e) * combat._cover_melee(combat.cover_at(e.center, e.info["side"]))
+	var vd: float = combat._melee_value(e) * combat._cover_melee(combat.cover_for(e, u.center))
 	return va / maxf(1.0, vd)
 
 

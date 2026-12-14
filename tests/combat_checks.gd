@@ -244,6 +244,119 @@ func _process(_delta: float) -> bool:
 	cb.events.clear()
 	cb.seed_value = 1866
 
+	print("Field works: sited, facing one way, holding so many")
+	var work: Dictionary = cb.works[2]                      # Battery 3: 16 guns, two company works
+	var north: Vector2 = work["at"] + work["forward"] * 8.0
+	var south: Vector2 = work["at"] - work["forward"] * 8.0
+	var big = _unit("Brigade Archduke Joseph", "austria")
+	big.center = work["at"]
+	var whole: Dictionary = cb.cover_for(big, north)
+	print("      a brigade of %d at Battery 3: small arms factor %.2f, weight in a melee %.2f" % [
+		big.men, float(whole["c"]), float(whole["melee"])])
+	_check(float(whole["melee"]) < 1.1 and float(whole["c"]) > 0.9 and not whole["works"],
+		"a battery's escort trenches do next to nothing for a whole brigade")
+	var men_before: int = big.men
+	big.men = 340
+	var held: Dictionary = cb.cover_for(big, north)
+	_check(held["works"] and is_equal_approx(float(held["melee"]), cb.WORK_MELEE) and is_equal_approx(float(held["c"]), cb.WORK_FIRE),
+		"the two companies the works were built for are fully covered against the front")
+	var turned: Dictionary = cb.cover_for(big, south)
+	_check(not turned["works"] and is_equal_approx(float(turned["melee"]), 1.0), "taken from behind the work gives nothing")
+	big.men = men_before
+	var emplaced = _unit("Corps artillery reserve", "austria")
+	emplaced.center = work["at"]
+	_check(is_equal_approx(cb.work_share(emplaced, work), 16.0 / float(emplaced.guns)),
+		"the emplacements shelter the 16 guns they were dug for, of the %d put there" % emplaced.guns)
+	big.center = work["at"] + Vector2(20.0, 0.0)
+	_check(not cb.cover_for(big, north)["works"] and cb.work_of(big) == null, "two kilometres along the line there is no work")
+
+	print("Fatigue: the two fights the staff history times")
+	var march_6h: float = cb.FATIGUE_MARCH * 360.0
+	var guard_end: float = march_6h + cb.FATIGUE_FIGHT * 150.0
+	var wood_end: float = cb.FATIGUE_MARCH * 60.0 + cb.FATIGUE_FIGHT * 360.0
+	print("      Guard after its march %.0f, after Chlum and Rosberitz %.0f; 7th Division after the wood %.0f (tired at %.0f, exhausted at %.0f)" % [
+		march_6h, guard_end, wood_end, cb.TIRED_AT, cb.EXHAUSTED_AT])
+	_check(march_6h >= cb.TIRED_AT and march_6h < cb.EXHAUSTED_AT, "six hours on the road leaves the Guard tired, not exhausted")
+	_check(guard_end >= cb.EXHAUSTED_AT - 10.0 and wood_end >= cb.TIRED_AT and wood_end < cb.EXHAUSTED_AT + 10.0,
+		"both long fights end with the troops worn but not long past their limit")
+	first.morale_state = cb.STEADY
+	first.disordered = false
+	holder.morale_state = cb.STEADY
+	holder.disordered = false
+	first.fatigue = 0.0
+	var fresh_weight: float = cb._melee_value(first)
+	first.fatigue = cb.TIRED_AT + 5.0
+	_check(is_equal_approx(cb._melee_value(first), fresh_weight), "tired troops weigh as much in a melee as fresh ones")
+	first.fatigue = cb.EXHAUSTED_AT + 5.0
+	_stage(first, holder, 100.0, here)
+	cb._fighters = [holder, first]
+	cb.events.clear()
+	first.charge_note = false
+	var holder_men: int = holder.men
+	first.in_melee = false
+	cb._assault(first, holder)
+	var spent := false
+	for spoken in cb.events:
+		if str(spoken["text"]).contains("the men are spent"):
+			spent = true
+	_check(spent and holder.men == holder_men and not first.in_melee, "exhausted infantry is not taken into a new assault")
+	first.fatigue = 0.0
+	first.charge_note = false
+	cb.events.clear()
+
+	print("Breaking off: an Austrian brigade ordered away while a Prussian brigade holds it in contact")
+	var leaver = holder
+	var pin = first
+	_stage(pin, leaver, 100.0, here)
+	pin.stance = "advance"
+	var rear: Vector2 = leaver.center - leaver.forward() * 30.0
+	var rearguard = friend
+	var battery = _unit("Corps artillery reserve", "austria")
+	var got_away := {"bare": 0, "covered": 0}
+	var cover_names := PackedStringArray()
+	var stepped_clear := true
+	for label in ["bare", "covered"]:
+		if label == "covered":
+			rearguard.center = leaver.center - leaver.forward() * 4.5
+			rearguard.bearing = leaver.bearing
+			rearguard.morale_state = cb.STEADY
+			rearguard.halt()
+			battery.center = leaver.center - leaver.forward() * 5.0 + leaver.right() * 4.0
+			battery.bearing = leaver.bearing
+			battery.halt()
+		else:
+			rearguard.center = here + Vector2(0.0, 60.0)
+			battery.center = here + Vector2(0.0, 70.0)
+		cb._fighters = [leaver, pin, rearguard, battery]
+		cb._los_cache.clear()
+		for i in 200:
+			cb.seed_value = 8000 + i
+			leaver.morale_state = cb.STEADY
+			leaver.disordered = false
+			leaver.blocked = true
+			leaver.withdrawing = true
+			leaver.stance = "advance"
+			leaver.charge_note = false
+			leaver.order_march(rear)
+			var was: float = leaver.center.distance_to(pin.center)
+			cb._break_off(leaver, pin)
+			if not leaver.blocked:
+				got_away[label] += 1
+				if leaver.via == null or Vector2(leaver.via).distance_to(pin.center) <= was:
+					stepped_clear = false
+		if label == "covered":
+			cover_names = cb.break_off_cover(leaver, pin)
+	cb.events.clear()
+	cb.seed_value = 1866
+	print("      got away %d times in 200 with nothing behind it, %d with %s" % [
+		got_away["bare"], got_away["covered"], ", ".join(cover_names)])
+	_check(cover_names.has("a formed line") and cover_names.has("guns"), "a formed brigade and a battery behind count as cover")
+	_check(got_away["covered"] > got_away["bare"] + 40 and got_away["bare"] > 0, "cover makes breaking off far more likely, and it is possible without")
+	_check(stepped_clear, "a formation that breaks off steps away from the enemy")
+	leaver.withdrawing = false
+	leaver.via = null
+	leaver.halt()
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")

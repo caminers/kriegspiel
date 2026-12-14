@@ -93,6 +93,31 @@ PLACED = {
     ("II Corps", "Corps cavalry"): (18.2, 14.2, 340),
 }
 
+# Field works, sited from the Prussian General Staff history (The Campaign of 1866 in Germany,
+# pp. 170-171 and 221): six gun emplacements between Nedelist and Lipa, built on 2 and 3 July,
+# some with breastworks for a company or two of escort. Positions are the staff history's paces
+# (0.75 m) from the village churches and entrances as they lie on the game map. "bearing" is the
+# way the work faces, "guns" and "men" what it holds. Stated in the source: where each work lay,
+# two works of one company each at Battery 3, breastworks 320 paces long at Battery 1, two
+# batteries in and beside work 3 and one in work 4 at 14:00. Not stated, and guessed: eight guns
+# for the other emplacements, a company (170 men) for rifle pits and flanking works, a company
+# to 160 paces of breastwork at Battery 1, the facings (1 to 3 north, 4 to 6 north-west and
+# west), and Battery 6's place (the Lipa wood is not on the game map).
+def _work(name, at, bearing, length_m, guns, men):
+    return {"name": name, "at": at, "bearing": bearing, "length_m": length_m, "guns": guns, "men": men,
+            "radius_km": round(length_m / 2000.0, 2), "sides": ["austria", "saxony"]}
+
+
+WORKS = [
+    _work("Battery 1", [18.6, 14.05], 0, 240, 8, 340),
+    _work("Battery 2", [17.8, 13.8], 0, 150, 8, 0),
+    _work("Battery 3", [17.75, 11.8], 0, 290, 16, 340),
+    _work("Battery 4", [16.9, 11.8], 315, 200, 8, 340),
+    _work("Battery 5", [16.45, 11.5], 290, 200, 8, 170),
+    _work("Battery 6", [16.2, 12.1], 290, 150, 8, 0),
+    _work("Chlum north entrance", [17.0, 11.85], 0, 60, 0, 170),
+]
+
 # Headquarters counters: (name, commander, path, east km, north km, bearing, player seat or "")
 ARMY_HQS = [
     ("Royal Headquarters", "Moltke (for King Wilhelm I)", ["Royal Headquarters", "", ""], 11.3, 13.7, 105, "prussia"),
@@ -564,10 +589,7 @@ def main():
     S["nations"] = NATIONS
     S["ratings"] = ratings_from(wb)
     S["seed"] = 1866
-    S["works"] = [                                      # Austrian gun emplacements and shelter trenches
-        {"name": "Chlum works", "at": [17.0, 11.5], "radius_km": 0.6, "sides": ["austria", "saxony"]},
-        {"name": "Lipa works", "at": [15.8, 11.8], "radius_km": 0.6, "sides": ["austria", "saxony"]},
-    ]
+    S["works"] = WORKS
     W, H = S["map"]["width_km"], S["map"]["height_km"]
     for u in units:
         assert 0.2 < u["at"][0] < W - 0.2 and 0.2 < u["at"][1] < H - 0.2, (u["name"], u["path"], u["at"])
