@@ -177,7 +177,8 @@ NATIONS = {
 # Formation numbers from the combat rules doc (fire fraction, density as a small arms
 # target, density as an artillery target) for each nation's usual battle formation.
 FORMATION = {
-    "prussia": {"name": "line of company columns", "fire": 0.35, "d_small": 0.8, "d_art": 0.8, "breech": True},
+    "prussia": {"name": "line of company columns", "fire": 0.35, "d_small": 0.8, "d_art": 0.8, "breech": True,
+                "open": True},   # a skirmish line fed from company columns: beaten, it falls back and re-forms
     "austria": {"name": "line of division masses", "fire": 0.2, "d_small": 1.3, "d_art": 1.3, "breech": False},
     "saxony": {"name": "battalion columns", "fire": 0.25, "d_small": 1.2, "d_art": 1.2, "breech": False},
 }

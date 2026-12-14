@@ -211,6 +211,15 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   result in words and an expected loss, worked out from the real odds and then blurred by your
   own Staff rating (Moltke 10, Benedek 4). It counts only the enemy your side can see. The
   umpire's notes (T) show the true figures beside it.
+- **Attacks in company and the decision to close** (`research/division-attacks-1866.md`).
+  Brigades in contact with the same defender attack together at their combined weight and
+  share the result; formed troops within 400 m count at half on either side, as in the staff
+  estimate. A brigadier ordered to attack goes in with the bayonet at even weight or better.
+  At worse odds he decides for himself (2d6 against Aggression and doctrine, the
+  counter-charge test) and keeps to it for 15 minutes; if he decides against it he halts at
+  rifle range, fires, and reports the position "too strong to storm". Infantry that fights
+  as a skirmish line fed from company columns (Prussia) is thrown back, not routed, when it
+  loses a hand-to-hand fight; closed masses rout as before.
 - **Local initiative** (`scripts/reactions.gd`, run at the end of every pulse for both sides).
   Sources and confidence for each rule: `docs/design/combat-rules.md` and `research/defender-reactions-1866.md`.
   Commanders on the spot act without waiting for orders, so nobody has to micromanage them:

@@ -13137,7 +13137,8 @@
     "fire": 0.35,
     "d_small": 0.8,
     "d_art": 0.8,
-    "breech": true
+    "breech": true,
+    "open": true
    },
    "supply": {
     "rounds": 80,

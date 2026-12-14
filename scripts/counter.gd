@@ -79,6 +79,7 @@ var shells := 0.0                # rounds a gun in the limbers
 var shells_full := 0.0
 var reserve_shells := 0.0        # rounds a gun still in the wagons
 var in_melee := false
+var close_mind := {}             # what its commander last decided about storming the enemy in front
 var guns_taken := 0
 var broken := false              # a brigade that failed its break test
 var break_tested := false
