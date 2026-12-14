@@ -452,6 +452,53 @@ history). Numbers marked *guess* have no source yet.
 - Not built: a test for troops under fire beyond contact range (they simply march and are shot at),
   and a penalty for an order that arrives late.
 
+## Fire over time, supports and villages (built 14 Dec 2026)
+
+Evidence is in `research/fire-and-villages-1866.md`. Numbers marked *guess* have no source. The
+staged fights are in `tests/fire_episodes.gd`.
+
+### Fire
+
+- **Rifles open inside effective range only.** There is no small arms fire beyond it (before, at
+  30% out to 600 m). Prussian infantry at Chlum opened at 350 paces. Each nation uses the
+  "effective" range in the unit stats workbook; the Austrian and Saxon opening ranges have not been
+  found.
+- **Hot fire.** A firing line shoots at 44% of its best rate (before, 25%). This is set so that
+  Prussian infantry empties a 60-round pouch in 45 minutes at point blank against an enemy who
+  keeps coming, as three Guard companies did in Rosberitz. Staged: 59 rounds.
+- **A standing fire fight slackens.** When a halted body has fired for two pulses (*guess*) at a
+  halted enemy, its fire falls to 25% of the hot rate, in rounds and in effect. It is hot again the
+  moment either side moves. The record says the men went to ground and gives no measure, so the 25%
+  is set from one staged fight: a brigade holding a wood for six hours against two brigades at
+  150 m must lose no more than the 7th Division did in the Swiepwald (15%, with assaults and guns
+  on top). Staged: 14.4% (before these rules, 25%).
+- **Guns unchanged.** Staged, a two-hour duel at 3 km and an hour under 40 guns at 1,500 m in a
+  village both cost nothing already.
+
+### Supports
+
+- Formed troops within 400 m count half in an attack or a defence only if they can see the enemy
+  concerned. Behind a crest they count for nothing (Appiano's battalions at Chlum).
+
+### Villages
+
+- A village covers the infantry it can hold: two ranks at 0.75 m a file round its edge, about
+  4,200 men for the game's 250 m villages (Problus, the largest garrison in the cases read, had
+  3 3/4 battalions). All of one side's infantry in the village share it. Men beyond that number
+  stand in the open. Village sizes are the game's placeholder (*guess*).
+- The cover itself is unchanged: small arms factor 0.4, weight in a melee 1.5.
+
+### Staged fights, before and after
+
+| Fight | Record | Before | After |
+|---|---|---|---|
+| Point blank for 45 minutes, enemy coming on | 60 rounds a firing man | 34 | 59 |
+| Brigade in a wood, two brigades at 150 m, six hours | at most 15% lost | 25% | 14% |
+| 5,500 men cross 1,200 m under a battery and storm a village held by 3,750 | taken; 9% lost | taken 18 of 20; 3% lost | taken 17 of 20; 4% lost |
+| Gun duel at 3 km, two hours | little harm | none | none |
+
+The Problus attack still costs the attacker less than half the record's loss. Not adjusted.
+
 ## Hooks for later: logistics, fortifications and weather
 
 These are not in v1, but the combat rules already carry the fields they will need, so adding them later means filling in values rather than rewriting rules.

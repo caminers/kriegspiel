@@ -122,7 +122,7 @@ func _process(_delta: float) -> bool:
 	p.center = spots[3]
 	p.bearing = 90.0
 	p.halt()
-	a.center = p.center + Vector2(4.0 + (minf(p.frontage, p.depth) + minf(a.frontage, a.depth)) * 0.5, 0.0)
+	a.center = p.center + Vector2(2.0 + (minf(p.frontage, p.depth) + minf(a.frontage, a.depth)) * 0.5, 0.0)
 	a.bearing = 270.0
 	a.halt()
 	var start: float = p.rounds
@@ -356,6 +356,55 @@ func _process(_delta: float) -> bool:
 	leaver.withdrawing = false
 	leaver.via = null
 	leaver.halt()
+
+	print("Fire inside effective range, slackening, supports in sight, and what a village holds")
+	first.morale_state = cb.STEADY
+	holder.morale_state = cb.STEADY
+	first.fatigue = 0.0
+	first.fire_run = 0
+	first.in_melee = false
+	holder.in_melee = false
+	_stage(first, holder, 400.0, here)
+	first.halt()
+	first.blocked = false
+	_check(is_zero_approx(cb.fire_per_minute(first, holder)), "infantry does not open fire at 400 m")
+	_stage(first, holder, 200.0, here)
+	first.halt()
+	first.blocked = false
+	var hot: float = cb.fire_per_minute(first, holder)
+	first.fire_run = cb.SLACK_AFTER
+	var slack: float = cb.fire_per_minute(first, holder)
+	_check(hot > 0.0 and is_equal_approx(slack, hot * cb.SLACK), "a standing fire fight slackens to %d%% of the hot rate" % roundi(cb.SLACK * 100.0))
+	holder.blocked = false
+	holder.order_march(first.center)
+	_check(cb.fire_per_minute(first, holder) >= hot * 0.99, "and is hot again the moment the enemy comes on")
+	holder.halt()
+	first.fire_run = 0
+	_stage(first, holder, 100.0, here)
+	cb._fighters = [holder, first, friend]
+	friend.morale_state = cb.STEADY
+	friend.center = here + Vector2(0.0, 4.0)
+	friend.halt()
+	cb._los_cache.clear()
+	var seen: float = cb._defence_weight(holder, [first])
+	var key: int = mini(friend.uid, first.uid) * 100000 + maxi(friend.uid, first.uid)
+	cb._los_cache[key] = false                      # as if a crest lay between them
+	_check(cb._defence_weight(holder, [first]) < seen, "a support that cannot see the attacker adds nothing to the defence")
+	cb._los_cache.clear()
+	var vi: int = cb.village_at(cb._world([14.6, 7.8]))
+	var room: float = cb.village_holds(vi)
+	big.center = cb.villages[vi]["at"]
+	cb._village_men.clear()
+	var keep: int = big.men
+	big.men = 3000
+	var snug: Dictionary = cb.cover_for(big)
+	big.men = int(room) * 2
+	var crowded: Dictionary = cb.cover_for(big)
+	big.men = keep
+	print("      a 250 m village holds %d men; twice that many get a small arms factor of %.2f and weigh %.2f in a melee" % [
+		int(room), float(crowded["c"]), float(crowded["melee"])])
+	_check(is_equal_approx(float(snug["melee"]), 1.5) and is_equal_approx(float(crowded["melee"]), 1.25),
+		"a village covers the men it can hold and no more")
 
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
