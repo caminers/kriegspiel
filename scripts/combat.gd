@@ -87,6 +87,17 @@ const VILLAGE_SCREEN_M := 6.0
 const END_CLEAR := 2.5          # no screening within 250 m of either end: troops line the edge
 const ALWAYS_SEEN := 3.0        # inside 300 m nothing is hidden
 
+# --- breaking off (first guesses: the record gives the kinds of cover, not their weight) ---
+const BREAK_BARE := 2           # the test is this much harder with nothing covering the move
+const BREAK_STEP := 5.0         # it steps 500 m clear, out of effective rifle range
+const BREAK_GUNS_REACH := 12.0  # friendly guns within 1,200 m of the enemy and seeing him
+const BREAK_HORSE_REACH := 6.0  # formed friendly cavalry within 600 m
+
+# --- field works: sited, facing one way, holding so many guns and men ---
+const WORK_REACH := 0.5         # a unit is in a work if its centre is within the work's length + 50 m
+const WORK_FIRE := 0.3          # small arms factor for the part of a unit behind a breastwork
+const WORK_MELEE := 2.0         # weight in a melee of the part of a unit behind a breastwork
+
 # --- fatigue, on a scale of 0 (fresh) to 100 ---
 const FRESH := 0
 const TIRED := 1
@@ -95,10 +106,18 @@ const FATIGUE_NAMES := ["Fresh", "Tired", "Exhausted"]
 const TIRED_AT := 40.0
 const EXHAUSTED_AT := 75.0
 const FATIGUE_MARCH := 0.17     # per minute marching: Tired after about four hours on the road
-const FATIGUE_FIGHT := 0.5      # per minute in a real firefight: Tired after 80 minutes of it
+## Per minute in a real fire fight. Set from the two long fights the Prussian staff history
+## times, both of which ended with the troops "worn out" but still in action: the 7th Division's
+## six hours in the Swiepwald (0.18 would bring it to Exhausted at the end) and the 1st Guard
+## Division's two and a half hours at Chlum and Rosberitz after a six hour march (0.13).
+const FATIGUE_FIGHT := 0.15
 const FATIGUE_LIGHT := 0.1      # per minute under distant or light fire
 const HOT_LOSS := 0.01          # losing 1% in a pulse is a real firefight; it also endangers commanders
 const FATIGUE_MELEE := 8.0      # each hand-to-hand fight
+## Weight in a melee by fatigue state. The record has tired troops attacking and holding as
+## well as fresh ones; the cost of exhaustion shows in not attacking and not pursuing (below).
+## The 15% for exhausted troops in a fight already joined is a guess.
+const FATIGUE_MELEE_WEIGHT := [1.0, 1.0, 0.85]
 const FATIGUE_CHARGE := 15.0    # each charge
 const FATIGUE_REST := 0.25      # recovered per minute halted and left alone
 const PURSUIT_PULSES := 3       # how long horsemen keep after the same fugitives
@@ -155,7 +174,12 @@ func _init(scenario: Dictionary, p_terrain) -> void:
 		woods.append({
 			"at": _world(w["at"]), "rx": float(w["radius_km"][0]) * 10.0, "ry": float(w["radius_km"][1]) * 10.0})
 	for w in scenario.get("works", []):
-		works.append({"at": _world(w["at"]), "r": float(w["radius_km"]) * 10.0, "sides": w["sides"]})
+		var facing := deg_to_rad(float(w.get("bearing", 0.0)))
+		works.append({
+			"at": _world(w["at"]), "sides": w["sides"],
+			"forward": Vector2(sin(facing), -cos(facing)),
+			"half": float(w.get("length_m", 200.0)) / 200.0,
+			"guns": int(w.get("guns", 0)), "men": int(w.get("men", 0))})
 
 
 func _world(at: Array) -> Vector2:
@@ -349,16 +373,55 @@ func _target_for(a, fighters: Array):
 
 # ------------------------------------------------------------------ fire ----
 
-## Cover at a point: {"c": small arms factor, "name": text, "works": bool}.
-func cover_at(p: Vector2, side: String) -> Dictionary:
-	for w in works:
-		if w["sides"].has(side) and p.distance_to(w["at"]) <= float(w["r"]):
-			return {"c": 0.3, "name": "field works", "works": true}
+## Cover the ground gives at a point: {"c": small arms factor, "name": text, "works": false,
+## "melee": weight of a defender there}.
+func cover_at(p: Vector2, _side: String = "") -> Dictionary:
 	if _in_village(p):
-		return {"c": 0.4, "name": "a village", "works": false}
+		return {"c": 0.4, "name": "a village", "works": false, "melee": 1.5}
 	if _in_wood(p):
-		return {"c": 0.6, "name": "a wood", "works": false}
-	return {"c": 1.0, "name": "", "works": false}
+		return {"c": 0.6, "name": "a wood", "works": false, "melee": 1.0}
+	return {"c": 1.0, "name": "", "works": false, "melee": 1.0}
+
+
+## The field work a unit stands in, if any: its own side's, and the unit's centre within the
+## length of the work (plus 50 m).
+func work_of(u) -> Variant:
+	for w in works:
+		if w["sides"].has(u.info["side"]) and u.center.distance_to(w["at"]) <= float(w["half"]) + WORK_REACH:
+			return w
+	return null
+
+
+## How much of a unit a work can hold: its guns against the emplacements, its men against
+## the breastwork. A battery's escort trench does nothing for a brigade.
+func work_share(u, w: Dictionary) -> float:
+	if u.kind == "artillery":
+		return clampf(float(w["guns"]) / maxf(1.0, float(u.guns)), 0.0, 1.0)
+	if u.kind == "infantry":
+		return clampf(float(w["men"]) / maxf(1.0, float(u.men)), 0.0, 1.0)
+	return 0.0
+
+
+## Cover a unit has against an enemy at `from` (null: against nobody in particular). Ground
+## covers all of it from every side. A field work covers only the part of the unit it can
+## hold, and only against what comes over its front.
+func cover_for(u, from = null) -> Dictionary:
+	var cover := cover_at(u.center)
+	var found: Variant = work_of(u)
+	if found == null:
+		return cover
+	var w: Dictionary = found
+	if from != null and (Vector2(from) - Vector2(w["at"])).dot(w["forward"]) <= 0.0:
+		return cover                                # taken in flank or rear: the work is no use
+	var share := work_share(u, w)
+	if share <= 0.0:
+		return cover
+	cover["c"] = lerpf(float(cover["c"]), minf(float(cover["c"]), WORK_FIRE), share)
+	cover["melee"] = lerpf(float(cover["melee"]), maxf(float(cover["melee"]), WORK_MELEE), share)
+	if share >= 0.5:
+		cover["works"] = true
+		cover["name"] = "field works"
+	return cover
 
 
 ## How the unit stands as a firer and as a target: fire fraction and target densities.
@@ -441,7 +504,7 @@ func fire_per_minute(a, t, range_override: float = -1.0, volley: bool = false) -
 	if range_override >= 0.0:
 		range_m = range_override
 	var form_t := formation(t)
-	var cover := cover_at(t.center, t.info["side"])
+	var cover := cover_for(t, a.center)
 	var state := _state_factor(a)
 	if _aspect(t, a) > 0:
 		state *= OFF_FRONT                          # the target is off to a flank or behind
@@ -743,7 +806,7 @@ func _morale_target(u, modifier: int) -> int:
 		t -= 1
 	if fatigue_state(u) == EXHAUSTED:
 		t -= 1
-	if float(cover_at(u.center, u.info["side"])["c"]) < 1.0:
+	if float(cover_for(u)["c"]) < 1.0:
 		t += 1
 	t += leadership_bonus(u)
 	return t
@@ -773,6 +836,7 @@ func _fall_back(u, from: Vector2, rout: bool, distance: float = 3.0) -> void:
 			"text": "%s reports that %s can no longer carry out its order." % [u.leader["name"], u.info["name"]]})
 	u.disordered = true
 	u.blocked = false
+	u.withdrawing = false
 	u.stance = "advance"
 	u.deploy_ratio = 0.0
 	u.quiet = 0
@@ -822,14 +886,12 @@ func _melee_value(u, bonus: float = 0.0) -> float:
 		v *= 0.75
 	if u.blown > 0:
 		v *= 0.5
-	v *= float([1.0, 0.9, 0.7][fatigue_state(u)])
+	v *= float(FATIGUE_MELEE_WEIGHT[fatigue_state(u)])
 	return v
 
 
 func _cover_melee(cover: Dictionary) -> float:
-	if cover["works"]:
-		return 2.0
-	return 1.5 if float(cover["c"]) <= 0.4 else 1.0
+	return float(cover["melee"])
 
 
 ## Is the point on the flank or rear of `d`? 0 = front, 1 = flank, 2 = rear.
@@ -967,7 +1029,8 @@ func _attack_weight(a, d, partners: Array) -> float:
 ## The weight of the defence of d: itself behind its cover, and half the weight of formed
 ## friends within 400 m who have no enemy of their own on their hands.
 func _defence_weight(d, attackers: Array) -> float:
-	var v: float = _melee_value(d) * _cover_melee(cover_at(d.center, d.info["side"]))
+	var from = attackers[0].center if not attackers.is_empty() else null
+	var v: float = _melee_value(d) * _cover_melee(cover_for(d, from))
 	var mine := camp(d.info["side"])
 	for f in _fighters:
 		if f == d or f.kind != "infantry" or camp(f.info["side"]) != mine:
@@ -977,7 +1040,7 @@ func _defence_weight(d, attackers: Array) -> float:
 		var own = _formed_enemy_near(f, CONTACT, false)
 		if own != null and not attackers.has(own):
 			continue
-		v += _melee_value(f) * _cover_melee(cover_at(f.center, f.info["side"])) * SUPPORT_WEIGHT
+		v += _melee_value(f) * _cover_melee(cover_for(f, from)) * SUPPORT_WEIGHT
 	return v
 
 
@@ -1010,6 +1073,13 @@ func _assault(a, d) -> void:
 		return
 	var name_a: String = a.info["name"]
 	var name_d: String = d.info["name"]
+	# Exhausted infantry is not taken into a new assault: it halts and fires until it has rested.
+	if fatigue_state(a) == EXHAUSTED:
+		if not a.charge_note:
+			a.charge_note = true
+			_say(a, "%s halts in front of %s: the men are spent, and it engages by fire." % [name_a, name_d])
+		return
+	a.charge_note = false
 	var partners := _attack_partners(a, d)
 	var group: Array = [a]
 	group.append_array(partners)
@@ -1040,7 +1110,7 @@ func _assault(a, d) -> void:
 		return
 	if fail_a >= 1:
 		return                                      # stalls 100 m short and tries again next pulse
-	var cover := cover_at(d.center, d.info["side"])
+	var cover := cover_for(d, a.center)
 	var aspect := _aspect(a, d)
 	# Weighed again: the lead brigade has just been through the defenders' fire.
 	va = _attack_weight(a, d, partners)
@@ -1096,7 +1166,7 @@ func _charge(a, d) -> void:
 		return
 	a.charge_note = false
 	var aspect := _aspect(a, d)
-	var cover := cover_at(d.center, d.info["side"])
+	var cover := cover_for(d, a.center)
 	var where := " in %s" % cover["name"] if str(cover["name"]) != "" else ""
 	var side_text: String = ["", " in flank", " in rear"][aspect]
 	var formed: bool = d.morale_state == STEADY and not d.disordered
@@ -1255,12 +1325,86 @@ func _overrun(fighters: Array) -> void:
 				captor.info["name"], u.info["name"], taken])
 
 
+# ----------------------------------------------------------- breaking off ----
+
+## What covers a formation that wants to get away from the enemy `e` in contact with it. Each
+## kind is one of those the 1866 record names where a break-off succeeded: guns, cavalry, a
+## formed line behind, ground.
+func break_off_cover(u, e) -> PackedStringArray:
+	var out := PackedStringArray()
+	var mine := camp(u.info["side"])
+	var line := false
+	var guns := false
+	var horse := false
+	for f in _fighters:
+		if f == u or camp(f.info["side"]) != mine or f.morale_state >= RETREATING or brigade_of(f).broken:
+			continue
+		if f.kind == "infantry" and not line:
+			# A formed line or rearguard that is standing, and has no enemy of its own in contact.
+			if not _moving(f) and not f.in_melee and not f.withdrawing and gap(f, u) <= SUPPORT_NEAR \
+					and _formed_enemy_near(f, CONTACT, false) in [null, e]:
+				line = true
+		elif f.kind == "artillery" and not guns:
+			if f.guns > 0 and not _moving(f) and ammo_state(f.shells, f.shells_full) != OUT \
+					and gap(f, e) <= BREAK_GUNS_REACH and sees(f, e):
+				guns = true
+		elif f.kind == "cavalry" and not horse:
+			if _can_charge(f) and gap(f, u) <= BREAK_HORSE_REACH:
+				horse = true
+	if line:
+		out.append("a formed line")
+	if guns:
+		out.append("guns")
+	if horse:
+		out.append("cavalry")
+	# Ground: a wood or village behind, or a fold that hides the first few hundred metres.
+	var behind := _away(u, e.center, BREAK_STEP)
+	if float(cover_at(behind)["c"]) < 1.0 or not line_of_sight(e.center, behind):
+		out.append("the ground")
+	return out
+
+
+## A formation ordered away while an enemy holds it in contact. With nothing to cover it the
+## test is two harder; each kind of cover makes it one easier. Taken in flank or rear it is one
+## harder. On a pass it steps clear, round the enemy if he lies on its road, and marches on.
+func _break_off(u, e) -> void:
+	var cover := break_off_cover(u, e)
+	var mod := cover.size() - BREAK_BARE
+	if _aspect(e, u) > 0:
+		mod -= 1
+	var name_u: String = u.info["name"]
+	if morale_test(u, "break off", mod) > 0:
+		if not u.charge_note:
+			u.charge_note = true
+			_say(u, "%s cannot break off from %s%s and fights on where it stands." % [
+				name_u, e.info["name"], "" if not cover.is_empty() else ": nothing covers it"])
+		return
+	u.charge_note = false
+	var away: Vector2 = (u.center - e.center).normalized()
+	var goal: Vector2 = (u.order_target - u.center).normalized()
+	var dir: Vector2 = away + goal
+	if dir.length() < 0.3:
+		dir = away.orthogonal()                     # the enemy is square on its road: go round him
+	u.blocked = false
+	u.via = _away(u, u.center - (away + dir.normalized()).normalized(), BREAK_STEP)
+	if cover.is_empty():
+		u.disordered = true                         # pulling out with nothing behind is never tidy
+	_say(u, "%s breaks off from %s%s." % [
+		name_u, e.info["name"], " under cover of " + _list_text(cover) if not cover.is_empty() else ", uncovered and in some disorder"])
+
+
+func _list_text(words: PackedStringArray) -> String:
+	if words.size() <= 1:
+		return "".join(words)
+	return ", ".join(words.slice(0, words.size() - 1)) + " and " + words[words.size() - 1]
+
+
 ## A halted unit turns towards the nearest enemy it can see, so that only a real surprise, or
 ## a second enemy, finds its flank. Troops in field works keep the front the works were dug for.
 func _face_enemy(u, fighters: Array) -> void:
 	if u.morale_state >= RETREATING or (u.has_order and not u.blocked):
 		return
-	if cover_at(u.center, u.info["side"])["works"]:
+	if cover_for(u)["works"]:
 		return
 	var best = null
 	var best_gap := FACE_REACH
@@ -1342,7 +1486,7 @@ func _estimate_numbers(force: Array, foes: Array, principal, odds_error: float, 
 			biggest_a = a
 	mid /= float(force.size())
 	var aspect := _aspect_from(mid, principal)
-	var cover := cover_at(principal.center, principal.info["side"])
+	var cover := cover_for(principal, mid)
 	var va := 0.0
 	var vd := 0.0
 	var fire := 0.0
@@ -1352,7 +1496,7 @@ func _estimate_numbers(force: Array, foes: Array, principal, odds_error: float, 
 		men_d += d.men
 		var off: float = d.center.distance_to(principal.center)
 		var weight := 1.0 if d == principal else (0.5 if off <= 4.0 else 0.0)
-		vd += _melee_value(d) * _cover_melee(cover_at(d.center, d.info["side"])) * weight
+		vd += _melee_value(d) * _cover_melee(cover_for(d, mid)) * weight
 		if d.morale_state < RETREATING and off <= 6.0:
 			fire += fire_per_minute(d, biggest_a, 200.0)
 	fire *= fire_error
@@ -1561,6 +1705,8 @@ func resolve(counters: Array) -> void:
 			continue
 		if a.stance == "attack" and a.morale_state == STEADY and not brigade_of(a).broken:
 			_assault(a, d)
+		elif a.withdrawing and a.has_order and a.kind != "hq":
+			_break_off(a, d)
 
 	# 4. Pursuit, rout, rally, rest and resupply.
 	_pursue(fighters)

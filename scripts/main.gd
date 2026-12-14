@@ -1905,9 +1905,10 @@ func _next_step(m: Dictionary) -> void:
 				c.set_shape(0.35)
 			var attacking: bool = s["task"] == "attack" or (last and m["response"] == "exceed")
 			c.stance = "attack" if attacking and not _forbids_attack(m) else "advance"
-			if s["task"] == "withdraw" and (c.blocked or c.in_melee):
-				c.disordered = true                 # pulling out of contact is never tidy
-			c.blocked = false
+			# A formation in contact that is told to withdraw has to break off first (combat.gd).
+			c.withdrawing = s["task"] == "withdraw"
+			if not (c.withdrawing and c.blocked):
+				c.blocked = false
 			c.order_march(t)
 		m["moving"] = units
 		return
@@ -1997,7 +1998,7 @@ func _check_contacts() -> void:
 		var halt_at := 2.5 if c.kind == "cavalry" and c.stance == "attack" else 1.0
 		if e == null or combat.gap(c, e) > halt_at:
 			continue
-		if (c.order_target - c.center).dot(e.center - c.center) > 0.0:    # only when heading for him
+		if (c.march_aim() - c.center).dot(e.center - c.center) > 0.0:    # only when heading for him
 			c.blocked = true
 
 

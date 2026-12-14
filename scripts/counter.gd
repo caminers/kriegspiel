@@ -56,6 +56,8 @@ var morale_state := 0            # 0 steady, 1 shaken, 2 retreating, 3 routed
 var disordered := false
 var stance := "advance"          # "advance" halts and fires on meeting the enemy, "attack" assaults
 var blocked := false             # halted by an enemy in contact
+var withdrawing := false         # its order is to get away: in contact it tests to break off
+var via = null                   # a point to pass on the way to order_target (breaking off round an enemy)
 var speed_mult := 1.0
 var quiet := 0                   # pulses since last under fire
 var lost_pulse := 0
@@ -198,6 +200,7 @@ func set_shape(frontage_to_depth: float) -> void:
 
 func order_march(target: Vector2) -> void:
 	has_order = true
+	via = null
 	order_target = target
 	rebuild()
 
@@ -232,11 +235,18 @@ func march_speed() -> float:
 	return kmh * 1000.0 / 3600.0 / Terrain.M_PER_UNIT * formation * slope * speed_mult * weary
 
 
+## Where the unit is heading this moment.
+func march_aim() -> Vector2:
+	return via if via != null else order_target
+
+
 ## Carry out the current order for dt game seconds: wheel to face the target, then march.
 func advance(dt: float) -> void:
 	if not has_order or blocked or dt <= 0.0:
 		return
-	var to := order_target - center
+	if via != null and center.distance_to(via) < 0.3:
+		via = null
+	var to := march_aim() - center
 	var dist := to.length()
 	if dist < 0.05:
 		has_order = false
