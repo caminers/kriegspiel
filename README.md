@@ -165,8 +165,10 @@ Every 3 minutes of battle time the umpire resolves a combat pulse (rules in `scr
    battalions in contact: half of a brigade counter.
 4. Prisoners and guns. Formed infantry within 300 m of routed troops takes a tenth of them
    prisoner each pulse, for three pulses; the last tenth of a wrecked unit surrenders. A
-   battery with enemy infantry within 150 m and no formed friends within 300 m is overrun,
-   and guns abandoned in a rout go to the nearest formed enemy within 500 m.
+   battery with enemy infantry within 150 m and no escort within 150 m is overrun, and guns
+   abandoned in a rout go to the nearest formed enemy within 500 m. A battery with enemy
+   rifles on it inside their effective range limbers up and drives off, leaving the guns
+   whose teams are shot down, unless it is ordered to stand fast or its way out is cut.
 5. Rally. Routed units run, shed stragglers (0.2% a pulse, 10% of the unit at most, half of
    them returning on a rally), and may rally once out of fire.
 

@@ -95,6 +95,17 @@ PLACED = {
     ("II Corps", "Corps cavalry"): (18.2, 14.2, 340),
 }
 
+# Gun lines broken into their batteries, where the record names them: (side, corps, unit) ->
+# [(name, guns)], from left to right. The pieces start side by side where the whole stood and
+# share its men. IV Corps: the staff history (p. 221) names the five batteries that stood in and
+# between works IV and III on the Chlum line (the workbook's composition, "2 4-pdr, 2 8-pdr and
+# 1 rocket battery", gives the same 40 guns in another make-up; the staff history is followed).
+SPLIT = {
+    ("austria", "IV Corps", "Corps artillery reserve"): [
+        ("8-pounder Battery 10", 8), ("8-pounder Battery 9", 8), ("Horse Battery 7", 8),
+        ("4-pounder Battery 4", 8), ("Horse Battery 8", 8)],
+}
+
 # Field works, sited from the Prussian General Staff history (The Campaign of 1866 in Germany,
 # pp. 170-171 and 221): six gun emplacements between Nedelist and Lipa, built on 2 and 3 July,
 # some with breastworks for a company or two of escort. Positions are the staff history's paces
@@ -548,6 +559,24 @@ def main():
                 placed.add((corps, name))
     if len(placed) != len(PLACED):
         raise SystemExit("PLACED entries that match no unit: %r" % sorted(set(PLACED) - placed))
+
+    for (side, corps, name), pieces in SPLIT.items():
+        whole = [u for u in units if u["side"] == side and u["path"][1].startswith(corps) and u["name"] == name]
+        if len(whole) != 1 or sum(g for _, g in pieces) != whole[0]["guns"]:
+            raise SystemExit("SPLIT entry does not fit one unit and its guns: %r" % ((side, corps, name),))
+        w = whole[0]
+        b = math.radians(w["bearing"])
+        right = (math.cos(b), -math.sin(b))
+        x = -w["frontage_m"] / 2000
+        at = units.index(w)
+        units.remove(w)
+        for n, (piece, guns) in enumerate(pieces):
+            f, dp = footprint("artillery", w["type"], 0, 0, guns)
+            u = dict(w, name=piece, guns=guns, men=round(w["men"] * guns / w["guns"]), frontage_m=f, depth_m=dp,
+                     composition="1 battery, from %s" % w["name"], split_from=w["name"],
+                     at=[round(w["at"][0] + right[0] * (x + f / 2000), 3), round(w["at"][1] + right[1] * (x + f / 2000), 3)])
+            x += f / 1000
+            units.insert(at + n, u)
 
     commanders = {}
     for key, (name, *nums, traits) in RATED.items():
