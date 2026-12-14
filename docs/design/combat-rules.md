@@ -499,6 +499,30 @@ staged fights are in `tests/fire_episodes.gd`.
 
 The Problus attack still costs the attacker less than half the record's loss. Not adjusted.
 
+## Where troops halt in front of an enemy (built 14 Dec 2026)
+
+Evidence is in `research/halting-distances-1866-1870.md` (25 cases from 1866 and 1870). The staged
+approaches are in `tests/halting_episodes.gd`. Both rules apply to every side.
+
+- **The decision is taken at rifle range.** Infantry heading for an enemy it can see halts at the
+  effective range of its own rifles (Prussia 250 m, Austria and Saxony 300 m in the unit stats
+  workbook), not at 100 m. If its order is to attack, the brigadier decides there whether to storm,
+  by the same test as before. If he will not, or the order is only to advance, it stands there and
+  fires. The research proposed the defender's range; the unit's own is used because troops halted
+  beyond their own reach could not "engage by fire" at all. Counter-charges by defenders and joint
+  attacks start from the same distance. Troops that come on an enemy unseen still stop at 100 m.
+- **The attack crosses that ground under fire.** An attack that goes in takes the defenders'
+  ordinary fire, at the hot rate, for the time it needs to march from where it stood (or from the
+  edge of the defenders' range, if that is nearer) to 150 m, and then the rapid closing fire as
+  before. Nothing new is assumed here: it is the old fire formula over a distance and a pace.
+- **Nobody stays halted inside 100 paces (75 m) in the open.** If two formed bodies are that close
+  at the end of a pulse and neither is in hand to hand fighting, moving, or covered by a wall, a
+  wood or a work, the one that came up under orders draws back to its firing distance; if both did
+  or neither did, the weaker. It has to face about first, so this takes several minutes. Guns are
+  left out: a battery that close is overrun by the existing rule.
+- **Not built:** any protection for troops lying down (no figure found). The 1.5 for fire inside
+  100 m is unchanged; it now falls on attacks going in and on fights across a wall or wood edge.
+
 ## Hooks for later: logistics, fortifications and weather
 
 These are not in v1, but the combat rules already carry the fields they will need, so adding them later means filling in values rather than rewriting rules.

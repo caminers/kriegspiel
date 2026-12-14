@@ -62,6 +62,7 @@ const FACE_REACH := 10.0
 const FACE_DEG_PER_MIN := 30.0
 const CLOSING_FIRE_MIN := 1.5   # minutes of rapid fire an assault has to come through
 const CONTACT := 1.5            # map units (150 m): closer than this, an attack goes in
+const CLOSE_QUARTERS := 0.75    # map units (75 m, 100 paces): nobody stays halted this close in the open
 const CHARGE_REACH := 3.0       # cavalry launches its charge from up to 300 m
 const GALLOP := 1.5             # a charge that covers 150 m or more has momentum
 ## Odds dice from the combat doc: one row per force ratio band, one entry per face.
@@ -1046,6 +1047,57 @@ func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: 
 	_say(d, text)
 
 
+## The distance at which infantry halts in front of an enemy and its commander decides whether
+## to storm: the effective range of its own rifles, where its fire begins to tell. Nearer than
+## that it is either going in or going back (research/halting-distances-1866-1870.md).
+func storm_reach(u) -> float:
+	if u.kind != "infantry":
+		return CONTACT
+	return maxf(CONTACT, float(u.rating.get("effective_m", 0.0)) / 100.0)
+
+
+## Line of sight worked out afresh, for use between pulses when units have moved.
+func sees_now(a, b) -> bool:
+	_los_cache.erase(mini(a.uid, b.uid) * 100000 + maxi(a.uid, b.uid))
+	return sees(a, b)
+
+
+func _in_the_open(u, from: Vector2) -> bool:
+	var cover := cover_for(u, from)
+	return float(cover["c"]) >= 1.0 and not cover["works"]
+
+
+## Nobody stays halted within 100 paces of a formed enemy in the open: the side that came up
+## and did not go in with the bayonet draws back to where it can fire. A wall, a work or a
+## wood between the two is the exception.
+func _clear_close_quarters(fighters: Array) -> void:
+	for u in fighters:
+		if u.kind != "infantry" or u.morale_state >= RETREATING or u.in_melee or _moving(u):
+			continue
+		var e = _formed_enemy_near(u, CLOSE_QUARTERS, false)
+		if e == null or e.kind == "artillery" or e.in_melee or _moving(e):
+			continue
+		if not _in_the_open(u, e.center) or not _in_the_open(e, u.center):
+			continue
+		# The one that came up under orders gives; between two that did, or two that did not,
+		# the weaker.
+		var came_u: bool = u.blocked or u.has_order
+		var came_e: bool = e.blocked or e.has_order
+		if came_e and not came_u:
+			continue                                    # e gives when its own turn comes
+		if came_u == came_e and (e.kind != "infantry" or u.men > e.men or (u.men == e.men and u.uid < e.uid)):
+			continue
+		var back: float = storm_reach(u) - gap(u, e) + 0.1
+		if u.has_order:
+			u.blocked = false
+			u.via = _away(u, e.center, back)
+		else:
+			u.order_march(_away(u, e.center, back))
+		u.fire_run = 0
+		u.dirty = true
+		_say(u, "%s draws back from %s to firing distance." % [u.info["name"], e.info["name"]])
+
+
 ## Infantry whose battle formation is a skirmish line fed from small columns behind it.
 func _open_order(u) -> bool:
 	return u.kind == "infantry" and bool(ratings[u.info["side"]]["formation"].get("open", false))
@@ -1060,7 +1112,7 @@ func _attack_partners(a, d) -> Array:
 			continue
 		if x.stance != "attack" or not x.blocked or x.in_melee or x.morale_state != STEADY or brigade_of(x).broken:
 			continue
-		if gap(x, d) <= CONTACT:
+		if gap(x, d) <= storm_reach(x):
 			out.append(x)
 	return out
 
@@ -1096,7 +1148,7 @@ func _defence_weight(d, attackers: Array) -> float:
 			continue
 		if f.morale_state >= RETREATING or f.in_melee or _moving(f) or gap(f, d) > SUPPORT_NEAR:
 			continue
-		var own = _formed_enemy_near(f, CONTACT, false)
+		var own = _formed_enemy_near(f, storm_reach(f), false)
 		if own != null and not attackers.has(own):
 			continue
 		if not attackers.is_empty() and not sees(f, attackers[0]):
@@ -1154,6 +1206,16 @@ func _assault(a, d) -> void:
 	var shot := 0
 	if d.kind == "infantry" and d.morale_state < RETREATING and not _moving(d) and _aspect(a, d) == 0:
 		var rapid := fire_per_minute(d, a, 80.0, true) * (1.5 if _breech(d) else 1.0) * CLOSING_FIRE_MIN
+		# Before that the attack has to cross the ground from where it stood to 150 m, at its
+		# marching pace, under the defenders' ordinary fire once it is inside their range.
+		var from_m := minf(gap(a, d) * 100.0, float(d.rating["effective_m"]))
+		var cross_m := from_m - CONTACT * 100.0
+		if cross_m > 0.0:
+			var pace: float = float(a.SPEED_KMH["infantry"]) * 1000.0 / 60.0
+			var run: int = d.fire_run
+			d.fire_run = 0                              # an attack coming on wakes the fire up
+			rapid += fire_per_minute(d, a, CONTACT * 100.0 + cross_m * 0.5) * cross_m / pace
+			d.fire_run = run
 		shot = _lose(a, int(round(rapid * float(FIRE_DIE[_d6(d, "rapid") - 1]))))
 		a.lost_pulse += shot
 		if shot > 0:
@@ -1403,7 +1465,7 @@ func break_off_cover(u, e) -> PackedStringArray:
 		if f.kind == "infantry" and not line:
 			# A formed line or rearguard that is standing, and has no enemy of its own in contact.
 			if not _moving(f) and not f.in_melee and not f.withdrawing and gap(f, u) <= SUPPORT_NEAR \
-					and _formed_enemy_near(f, CONTACT, false) in [null, e]:
+					and _formed_enemy_near(f, storm_reach(f), false) in [null, e]:
 				line = true
 		elif f.kind == "artillery" and not guns:
 			if f.guns > 0 and not _moving(f) and ammo_state(f.shells, f.shells_full) != OUT \
@@ -1773,7 +1835,7 @@ func resolve(counters: Array) -> void:
 			continue                                    # in_melee: it has already fought this pulse
 		# Troops already falling back are followed up, not assaulted again from behind: the
 		# attack goes in against the nearest enemy still standing.
-		var reach := CHARGE_REACH if a.kind == "cavalry" else CONTACT
+		var reach := CHARGE_REACH if a.kind == "cavalry" else storm_reach(a)
 		var d = _formed_enemy_near(a, reach, false)
 		if d == null:
 			a.blocked = false                       # nothing in the way any more: march on
@@ -1782,6 +1844,8 @@ func resolve(counters: Array) -> void:
 			_assault(a, d)
 		elif a.withdrawing and a.has_order and a.kind != "hq":
 			_break_off(a, d)
+
+	_clear_close_quarters(fighters)
 
 	# 4. Pursuit, rout, rally, rest and resupply.
 	_pursue(fighters)

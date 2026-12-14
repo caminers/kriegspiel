@@ -180,7 +180,9 @@ test, easier for each kind of cover behind it (a formed line, guns, cavalry, the
 harder with none. Exhausted infantry is not taken into a new assault. Infantry opens fire only
 inside its effective range; a fire fight between halted troops slackens to a quarter after six
 minutes until someone moves. Troops within 400 m support a fight only if they can see the enemy,
-and a village covers only the 4,200 or so men who can line it.
+and a village covers only the 4,200 or so men who can line it. Infantry heading for an
+enemy halts at the effective range of its own rifles and decides there whether to storm; nobody
+stays halted within 75 m of a formed enemy in the open.
 
 On top of that (numbers are kept as named constants at the top of `scripts/combat.gd` and in
 `tools/make_scenario.py`). Fire, straggling, prisoners, fatigue and commander losses were
