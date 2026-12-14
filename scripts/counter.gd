@@ -56,6 +56,7 @@ var morale_state := 0            # 0 steady, 1 shaken, 2 retreating, 3 routed
 var disordered := false
 var stance := "advance"          # "advance" halts and fires on meeting the enemy, "attack" assaults
 var blocked := false             # halted by an enemy in contact
+var fire_run := 0                # pulses it has been in the same standing fire fight
 var withdrawing := false         # its order is to get away: in contact it tests to break off
 var via = null                   # a point to pass on the way to order_target (breaking off round an enemy)
 var speed_mult := 1.0

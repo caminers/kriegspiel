@@ -177,7 +177,10 @@ Austrians have the six gun emplacements they dug between Nedelist and Lipa. A wo
 and holds so many guns and men: it covers only that part of a unit, and only against what comes
 over its front. A formation in contact that is ordered to withdraw must first break off: a morale
 test, easier for each kind of cover behind it (a formed line, guns, cavalry, the ground) and two
-harder with none. Exhausted infantry is not taken into a new assault.
+harder with none. Exhausted infantry is not taken into a new assault. Infantry opens fire only
+inside its effective range; a fire fight between halted troops slackens to a quarter after six
+minutes until someone moves. Troops within 400 m support a fight only if they can see the enemy,
+and a village covers only the 4,200 or so men who can line it.
 
 On top of that (numbers are kept as named constants at the top of `scripts/combat.gd` and in
 `tools/make_scenario.py`). Fire, straggling, prisoners, fatigue and commander losses were

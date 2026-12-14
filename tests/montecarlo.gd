@@ -527,4 +527,5 @@ func _result(seed_value: int) -> Dictionary:
 		out[k] = stats[k]
 	if detail:
 		out["fire_split"] = stats["fire_split"]
+	out["fire_tally"] = game.combat.fire_tally
 	return out

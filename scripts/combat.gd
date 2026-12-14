@@ -21,10 +21,25 @@ const ROUTED := 3
 const STATE_NAMES := ["Steady", "Shaken", "Retreating", "Routed"]
 const FIRE_DIE := [0.25, 0.5, 1.0, 1.0, 1.5, 2.0]
 const OFF_FRONT := 0.5          # fire at a target outside the 120 degree front arc
-## Calibrated against Königgrätz (tests/montecarlo.gd, December 2026). A firing line is not
-## shooting all the time: over a pulse it fires, and spends cartridges, a quarter as fast as
-## its best rate. Guns hurt troops an eighth as much as the first guess (Fire / 16) had it.
-const RIFLE_TEMPO := 0.25
+## A firing line is not shooting all the time. In a hot fight (the enemy coming on, or the
+## first minutes) it fires at this share of its best rate: set so that Prussian infantry empties
+## a 60-round pouch in 45 minutes at point blank, as three Guard companies did in Rosberitz
+## (staff history pp. 261-262; tests/fire_episodes.gd, episode 2).
+## Guns hurt troops an eighth as much as the first guess (Fire / 16) had it (calibrated against
+## Königgrätz, December 2026).
+const RIFLE_TEMPO := 0.44
+## Once two halted bodies have been firing at each other for SLACK_AFTER pulses, the men have gone
+## to ground and the fire slackens to SLACK of the hot rate, in rounds and in effect, until either
+## side moves. The record says this happened and not by how much: SLACK is set so that a brigade
+## holding a wood for six hours against two brigades loses no more than the 7th Division did in
+## the Swiepwald (15%, assaults and guns included; tests/fire_episodes.gd, episode 3).
+## SLACK_AFTER is a guess.
+const SLACK_AFTER := 2
+const SLACK := 0.25
+## A village shelters the men who can line its edge and houses: two ranks at 0.75 m a file round
+## its edge. For the game's 250 m villages that is about 4,200 men, which is the largest
+## garrison in the 1866 cases read (Problus, 3 3/4 battalions).
+const VILLAGE_MEN_PER_M := 2.67
 const GUN_DIVISOR := 128.0
 ## Men who slip away from a routed unit: a share each pulse, up to a share of the unit, and
 ## half of them find their way back when it rallies.
@@ -149,6 +164,7 @@ var map_size := Vector2.ZERO
 var visibility_m := 5000.0      # weather hook: mist, rain or smoke shorten this
 var villages: Array = []        # {"at": Vector2, "r": float}
 var woods: Array = []           # {"at": Vector2, "rx": float, "ry": float}
+var _village_men := {}           # "village index camp" -> infantry in it this pulse
 var works: Array = []           # {"at": Vector2, "r": float, "sides": Array}
 var leaders: Array = []         # corps, division and army commanders: {"key", "prefix", "counter"}
 var events: Array = []          # {"unit": counter, "text": String, ...}; read and cleared by the game
@@ -275,10 +291,20 @@ func _in_wood(p: Vector2) -> bool:
 
 
 func _in_village(p: Vector2) -> bool:
-	for v in villages:
-		if p.distance_to(v["at"]) <= float(v["r"]):
-			return true
-	return false
+	return village_at(p) >= 0
+
+
+## Index of the village a point is in, or -1.
+func village_at(p: Vector2) -> int:
+	for i in villages.size():
+		if p.distance_to(villages[i]["at"]) <= float(villages[i]["r"]):
+			return i
+	return -1
+
+
+## Men a village can shelter: two ranks round its edge.
+func village_holds(i: int) -> float:
+	return TAU * float(villages[i]["r"]) * 100.0 * VILLAGE_MEN_PER_M
 
 
 ## Can a man standing at p see a man standing at q? The ground in between, and woods and
@@ -376,7 +402,7 @@ func _target_for(a, fighters: Array):
 ## Cover the ground gives at a point: {"c": small arms factor, "name": text, "works": false,
 ## "melee": weight of a defender there}.
 func cover_at(p: Vector2, _side: String = "") -> Dictionary:
-	if _in_village(p):
+	if village_at(p) >= 0:
 		return {"c": 0.4, "name": "a village", "works": false, "melee": 1.5}
 	if _in_wood(p):
 		return {"c": 0.6, "name": "a wood", "works": false, "melee": 1.0}
@@ -407,6 +433,15 @@ func work_share(u, w: Dictionary) -> float:
 ## hold, and only against what comes over its front.
 func cover_for(u, from = null) -> Dictionary:
 	var cover := cover_at(u.center)
+	var vi := village_at(u.center)
+	if vi >= 0 and u.kind == "infantry":
+		# A village covers only the men it can hold; the rest of a crowd stands in the open.
+		var inside: float = float(_village_men.get("%d %s" % [vi, camp(u.info["side"])], u.men))
+		var share := clampf(village_holds(vi) / maxf(1.0, maxf(inside, float(u.men))), 0.0, 1.0)
+		cover["c"] = lerpf(1.0, float(cover["c"]), share)
+		cover["melee"] = lerpf(1.0, float(cover["melee"]), share)
+		if share < 0.5:
+			cover["name"] = ""
 	var found: Variant = work_of(u)
 	if found == null:
 		return cover
@@ -509,16 +544,14 @@ func fire_per_minute(a, t, range_override: float = -1.0, volley: bool = false) -
 	if _aspect(t, a) > 0:
 		state *= OFF_FRONT                          # the target is off to a flank or behind
 	var total := 0.0
-	if a.kind == "infantry" and range_m <= float(a.rating["long_m"]):
-		var r := 0.3
-		if range_m <= 100.0:
-			r = 1.5
-		elif range_m <= float(a.rating["effective_m"]):
-			r = 1.0
+	# Rifles open inside effective range only (Prussian volleys at 350 paces, file fire at 250).
+	if a.kind == "infantry" and range_m <= float(a.rating["effective_m"]):
+		var r := 1.5 if range_m <= 100.0 else 1.0
 		var firers: float = a.men * float(formation(a)["fire"]) * _front_share(a)
 		var supply := _ammo_factor(ammo_state(a.rounds, a.rounds_full))
-		var tempo := 1.0 if volley else RIFLE_TEMPO
+		var tempo := 1.0 if volley else RIFLE_TEMPO * _slack(a, t)
 		total += firers / 100.0 * float(a.rating["fire"]) * tempo * r * float(form_t["d_small"]) * float(cover["c"]) * state * supply
+	_rifle_part = total
 	if a.guns > 0:
 		var g: Dictionary = a.gun_rating
 		if range_m <= float(g["long_m"]):
@@ -535,12 +568,38 @@ func fire_per_minute(a, t, range_override: float = -1.0, volley: bool = false) -
 	return total
 
 
-## Cartridges and shells go as the unit fires. Slow fire at long range spends less.
-func _spend(a, range_m: float) -> void:
+## Hits by who was hit, by what, at what range and whether the target was moving: for the tests.
+var fire_tally := {}
+var _rifle_part := 0.0
+
+
+func _tally_fire(a, t, hits: float, per_minute: float) -> void:
+	var range_m := gap(a, t) * 100.0
+	var rifle := hits * _rifle_part / per_minute
+	var state := "moving" if _moving(t) else "halted"
+	if rifle > 0.0:
+		var band := "to 100 m" if range_m <= 100.0 else "to effective range"
+		var key := "%s|rifles|%s|%s" % [t.info["side"], band, state]
+		fire_tally[key] = float(fire_tally.get(key, 0.0)) + rifle
+	if hits - rifle > 0.0:
+		var band := "to 1000 m" if range_m <= 1000.0 else ("to effective range" if range_m <= float(a.gun_rating["effective_m"]) else "long range")
+		var key := "%s|guns|%s|%s" % [t.info["side"], band, state]
+		fire_tally[key] = float(fire_tally.get(key, 0.0)) + hits - rifle
+
+
+## 1.0 in a hot fight, SLACK in a standing one: both halted, and `a` firing for some time.
+func _slack(a, t) -> float:
+	if a.fire_run >= SLACK_AFTER and not _moving(a) and not _moving(t) and not t.in_melee:
+		return SLACK
+	return 1.0
+
+
+## Cartridges and shells go as the unit fires. Slow gun fire at long range spends less.
+func _spend(a, range_m: float, t = null) -> void:
 	var before := ammo_of(a)
 	var side_supply: Dictionary = ratings[a.info["side"]].get("supply", {})
-	if a.kind == "infantry" and range_m <= float(a.rating["long_m"]) and a.rounds > 0.0:
-		var rate := 1.0 if range_m <= float(a.rating["effective_m"]) else LONG_RANGE_RATE
+	if a.kind == "infantry" and range_m <= float(a.rating["effective_m"]) and a.rounds > 0.0:
+		var rate := _slack(a, t) if t != null else 1.0
 		var per_man: float = float(formation(a)["fire"]) * _front_share(a) * float(side_supply.get("rpm", 1.5))
 		a.rounds = maxf(0.0, a.rounds - per_man * rate * RIFLE_TEMPO * PULSE_MIN)
 	if a.guns > 0 and range_m <= float(a.gun_rating["long_m"]) and a.shells > 0.0:
@@ -1018,8 +1077,8 @@ func _attack_weight(a, d, partners: Array) -> float:
 	for x in _fighters:
 		if group.has(x) or x.kind != "infantry" or camp(x.info["side"]) != mine:
 			continue
-		if x.morale_state >= RETREATING or x.in_melee or gap(x, d) > SUPPORT_NEAR:
-			continue
+		if x.morale_state >= RETREATING or x.in_melee or gap(x, d) > SUPPORT_NEAR or not sees(x, d):
+			continue                                    # out of reach, or out of sight behind a crest
 		if x.stance != "attack" or not (x.has_order or x.blocked):
 			continue                                    # troops standing by are not part of this attack
 		v += _melee_value(x) * SUPPORT_WEIGHT
@@ -1040,6 +1099,8 @@ func _defence_weight(d, attackers: Array) -> float:
 		var own = _formed_enemy_near(f, CONTACT, false)
 		if own != null and not attackers.has(own):
 			continue
+		if not attackers.is_empty() and not sees(f, attackers[0]):
+			continue                                    # behind a crest: no part in this fight
 		v += _melee_value(f) * _cover_melee(cover_for(f, from)) * SUPPORT_WEIGHT
 	return v
 
@@ -1625,9 +1686,15 @@ func resolve(counters: Array) -> void:
 		l["exposed"] = false
 	var fighters: Array = []
 	_fighters = fighters
+	_village_men.clear()
 	for u in counters:
 		if _fights(u):
 			fighters.append(u)
+			if u.kind == "infantry":
+				var vi := village_at(u.center)
+				if vi >= 0:
+					var key := "%d %s" % [vi, camp(u.info["side"])]
+					_village_men[key] = int(_village_men.get(key, 0)) + u.men
 			u.lost_pulse = 0
 			if u.in_melee:
 				u.in_melee = false
@@ -1646,6 +1713,7 @@ func resolve(counters: Array) -> void:
 	var damage := {}
 	var shooter := {}
 	var tiring := {}
+	var rifles := {}
 	for a in fighters:
 		if a.morale_state >= RETREATING or (a.kind != "infantry" and a.guns <= 0):
 			continue
@@ -1655,17 +1723,24 @@ func resolve(counters: Array) -> void:
 		var per_minute := fire_per_minute(a, t)
 		if per_minute <= 0.0:
 			continue
+		if a.kind == "infantry" and not _moving(a) and gap(a, t) * 100.0 <= float(a.rating["effective_m"]):
+			rifles[a] = true
 		var hits: float = per_minute * PULSE_MIN * float(FIRE_DIE[_d6(a, "fire") - 1])
 		damage[t] = float(damage.get(t, 0.0)) + hits
+		_tally_fire(a, t, hits, per_minute)
 		shooter[t] = a
 		a.firing = true
 		a.fire_at = t.center
 		a.dirty = true
 		var range_m := gap(a, t) * 100.0
-		_spend(a, range_m)
+		_spend(a, range_m, t)
 		var close: bool = a.kind == "infantry" and range_m <= float(a.rating["effective_m"])
 		tiring[a] = FATIGUE_FIGHT if close else FATIGUE_LIGHT
 		_tire(a, float(tiring[a]) * PULSE_MIN)
+
+	# A standing fire fight is counted in pulses; it starts again whenever the firing stops.
+	for a in fighters:
+		a.fire_run = a.fire_run + 1 if rifles.has(a) else 0
 
 	# 2. Casualties and morale.
 	for t in damage:
