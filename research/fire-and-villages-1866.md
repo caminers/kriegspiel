@@ -16,7 +16,7 @@ Hozier's are not marked in the scan, so he is cited by chapter (Book VII, the ba
 | "The number of cartridges fired by the Prussian army in the battle barely exceeded one per man on the ground." | Hozier | A |
 | "Nor did the infantry fire tell except at close quarters." The artillery of both sides "appeared to fail in causing such numerous casualties as might have been anticipated". | Hozier | A |
 | Three Guard companies in Rosberitz "so completely exhausted their pouch ammunition" in a 45-minute fight at a few paces that they fired on with the cartridges of the dead. A pouch held 60. | Staff pp. 261-262 | A |
-| Prussian infantry at Chlum opened with a volley at 350 paces and file fire at 250; at Rosberitz it held its fire to "little more than 200 paces" against cavalry. | Staff pp. 225, 262-263 | A |
+| Prussian infantry at Chlum opened with a volley at 350 paces and file fire at 250; at Rosberitz it held its fire to "little more than 200 paces" against cavalry. | Staff p. 225 for the cavalry; the Chlum ranges are from my earlier reading of the same account, page not noted | A |
 | At Nechanitz, 24 Prussian and 34 Saxon and Austrian guns fired at each other at 4,000 paces for about two hours: "the fire did but little harm on either side". | Staff p. 245 | A |
 | The 11th Division, under the cross-fire of two groups of batteries, sheltered "behind the massive houses" of Sendrasitz and in hollow ways for about an hour. | Staff p. 229 | A |
 | Fusiliers attacking Problus "lay down behind" a bank and fired until the rest came up. | Staff p. 253 | A |
@@ -74,8 +74,8 @@ Hozier's are not marked in the scan, so he is cited by chapter (Book VII, the ba
 |---|---|---|---|---|
 | Chlum | 1 battalion in it, 1 behind; 5 more 600 to 800 paces off behind the crest | 1st Guard Division, about 10 battalions on a broad front | "The skirts were carried at all points at the very first onset"; serious resistance only in the centre; taken in about 15 minutes. The five battalions behind the crest attacked afterwards and were repulsed by 15:00 | 221, 224, 226 |
 | Problus | 3¾ Saxon battalions, village prepared for defence that morning | 27th Brigade, 5½ battalions, over 1,600 paces of open ground | Taken in one attack; "a new and obstinate struggle ensued in each farm-yard"; attackers lost 388, defenders left 300 prisoners | 252-253 |
-| Rosberitz | Parts of 5 Guard battalions | Two to three Austrian brigades, six battalions "in one dense mass" on one side alone | Held 45 minutes, then given up; 70 prisoners; the Guard re-formed 400 m behind | 261-262 |
-| Nieder Prim | 2½ battalions | 15th Division, three battalions engaged | "Disputed the ground step by step", forced back; 170 prisoners | 251 |
+| Rosberitz | Parts of several Guard battalions | Two to three Austrian brigades, six battalions "in one dense mass" on one side alone | Held 45 minutes, then given up; 70 prisoners; the Guard re-formed 400 m behind | 261-262 |
+| Nieder Prim | 2½ battalions | Three companies of the 65th and a detachment of the 15th Division, after shelling | "Disputed the ground step by step", forced back; 170 prisoners | 251 |
 | Racitz | Riflemen and infantry of two battalions on the village and slope | One battalion, a second in support | "The first assault ... carried Racitz" | 215 |
 | Nedelist | Gun escorts and a garrison | One company, then three | Entered "in the first onset", the garrison "completely taken by surprise" | 229 |
 | Horenowes | Detachments of a retiring brigade | Five companies | Overcome, mostly taken prisoner | 217-218 |
