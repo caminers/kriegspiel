@@ -76,8 +76,8 @@ participant writing afterwards, **C** my reading of a passage that gives no numb
 
 ## What the game does
 
-- An attack is decided when the gap is 150 m or less (`CONTACT` in `combat.gd`). A unit moves about
-  240 m in a three minute pulse, so the decision is usually taken well inside 100 m.
+- An attack is decided when the gap is 150 m or less (`CONTACT` in `combat.gd`). A unit moves
+  200 m in a three minute pulse, so the decision is usually taken well inside 100 m.
 - A brigadier who judges the enemy too strong to storm "halts in front of" him, where he stands.
   Exhausted infantry does the same.
 - A marching unit is stopped when an enemy is within 100 m ahead (`main.gd` `_check_contacts`).
