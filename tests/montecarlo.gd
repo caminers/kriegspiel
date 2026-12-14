@@ -269,6 +269,14 @@ func _issue(e: Dictionary) -> void:
 	if units.is_empty():
 		push_error("script order at %s matches no unit: %s" % [e["at"], e["who"]])
 		return
+	if str(e["task"]) == "deploy":
+		# Break the brigade into its battalions (the player's B key) so that later orders can
+		# name them: the record sometimes has one battalion in a village and the rest elsewhere.
+		for c in units:
+			if c.parent_counter == null and c.info.get("battalions", []).size() > 0:
+				standing.erase(c)
+				game._break_down(c, true)
+		return
 	mid /= float(units.size())
 	var to := _world(e["to"])
 	var spread := float(e.get("spread", 1.0))
