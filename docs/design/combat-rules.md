@@ -523,6 +523,28 @@ approaches are in `tests/halting_episodes.gd`. Both rules apply to every side.
 - **Not built:** any protection for troops lying down (no figure found). The 1.5 for fire inside
   100 m is unchanged; it now falls on attacks going in and on fights across a wall or wood edge.
 
+## Gun lines, open-order flanks and cut-off troops (built 14 Dec 2026)
+
+Evidence is in `research/chlum-and-prisoners-1866.md` (26 facts from the two staff histories). The
+staged fights are in `tests/chlum_episodes.gd`. All three rules apply to every side.
+
+- **A battery is not weighed as infantry.** In the decision to storm and in the fight itself a
+  gun line counts nothing hand to hand; only infantry supports within 400 m that can see the
+  attacker count. The guns still fire as before. The 1st Guard Division took 55 guns between Chlum
+  and Nedelist, most of them by skirmishers running in.
+- **Open-order infantry turns to meet what it sees.** Infantry whose formation is marked open
+  (company columns behind a skirmish line: Prussia in 1866) is taken in flank or rear only when it
+  cannot see the attacker or is already fighting hand to hand on another side. Close-order infantry
+  is taken in flank as before. This applies to infantry assaults, cavalry charges and the odds a
+  brigadier judges by eye.
+- **Men lay down their arms only when their way out is cut.** "Cut off" means formed enemy infantry
+  or cavalry within 400 m on two sides, a right angle or more apart. The "surrounded and
+  surrendered" result now needs that; without it the beaten side runs instead. Troops in a village,
+  wood or work who are routed in a melee, or give way before one, while cut off lay down their
+  arms: four in ten are taken (the figure the surrender result already used; the record says only
+  "the greater part" at Rosberitz, so it is a *guess* and probably low).
+- **Not built:** beaten troops staying shaken for the day (no duration in the sources).
+
 ## Hooks for later: logistics, fortifications and weather
 
 These are not in v1, but the combat rules already carry the fields they will need, so adding them later means filling in values rather than rewriting rules.

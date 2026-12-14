@@ -76,7 +76,9 @@ PLACED = {
     ("III Corps", "Brigade Appiano"): (17.0, 11.45, 285),
     ("III Corps", "Brigade Benedek"): (15.8, 11.85, 285),
     ("III Corps", "Brigade Kirchsberg"): (15.9, 11.2, 280),
-    ("III Corps", "Brigade Prohaska"): (16.35, 12.3, 300),
+    # Prohaska "was stationed at Sadowa" and fell back on the heights of Lipa about 09:00
+    # (staff history p. 200); the test script takes him there.
+    ("III Corps", "Brigade Prohaska"): (13.7, 12.5, 285),
     ("III Corps", "Corps artillery"): (16.6, 11.7, 285),
     ("III Corps", "Corps cavalry"): (17.3, 11.0, 285),
     ("IV Corps", "Brigade Brandenstein"): (16.6, 13.75, 300),

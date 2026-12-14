@@ -62,7 +62,7 @@ def main():
     for s in SIDES:
         h = hist["losses"][s]
         out.append("| %s, all losses | %s | %s |" % (s.title(), "{:,}".format(h["total"]), spread([r["lost"][s] for r in runs])))
-        out.append("| %s, of which prisoners | %s | %s |" % (s.title(), "{:,}".format(h["prisoners"]), spread([r["prisoners"][s] for r in runs])))
+        out.append("| %s, of which unwounded prisoners | %s | %s |" % (s.title(), "{:,}".format(h["prisoners"]), spread([r["prisoners"][s] for r in runs])))
         out.append("| %s, of which stragglers from routs | n/a | %s |" % (s.title(), spread([r["missing"][s] for r in runs])))
         out.append("| %s, guns lost | %s | %s |" % (s.title(), h["guns_lost"], spread([r["guns_lost"][s] for r in runs])))
     allied = [r["lost"]["austria"] + r["lost"]["saxony"] for r in runs]
