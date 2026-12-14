@@ -45,7 +45,7 @@ participant writing later. C = one source, thin.
 | 16 | Mondl's brigade at Trautenau, 27 June | Driven off the heights about noon, "slowly, and fighting" | "Again attacked in front" about 15:30 beside a fresh brigade, and went on advancing | PS line 6060-6200 | A |
 | 17 | Hertwek's brigade at Nachod, 27 June | Its attack repulsed about 09:00; "assembled his main body south of Wenzelsberg" | The 11:30 attack is made by Rosenzweig's and Jonak's brigades. Hertwek's is not named in it | PS line 6440-6530 | B |
 | 18 | Prussian advanced guard at Nachod | Driven back on Wysokow | "Rallied near Wysokow under a severe shelling"; still re-forming when the Austrian attack ebbed. Held | PS line 6655 | A |
-| 19 | Germans in 1870 | Driven back by a counter-attack | "Generally ... rallied quickly, and went forward again at the word of their officers"; "the soldiers, who when driven back always rallied and came to the scratch again" | Boguslawski pp. 70, 81 | B |
+| 19 | Germans in 1870 | Driven back by a counter-attack | "Generally ... rallied quickly, and went forward again at the word of their officers"; "the soldiers, who when driven back always rallied and came to the scratch again" | Boguslawski pp. 65-66, 81 | B |
 
 ## What it shows
 
@@ -107,7 +107,7 @@ change the support rule for all infantry.
 Not proposed: the garrison looking the wrong way (5). That is surprise, which is out.
 
 What these would and would not do to the logged battle: rule 1 would put the Guard at 2.7 to 1
-against Chlum on its second try and at about even against Poeckh. Rules 2 and 3 would not have
+against Chlum on its second try and at 1.2 to 1 under Poeckh's attack instead of 2.4. Rules 2 and 3 would not have
 touched Brandenstein or Poeckh in that battle, because neither had been beaten in it.
 
 ## Not found
