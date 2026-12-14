@@ -1986,7 +1986,9 @@ func _order_units(o: Dictionary) -> Array:
 	return units
 
 
-## A marching unit that comes within 100 m of the enemy stops: it fires, or assaults at the next pulse.
+## A marching unit heading for an enemy stops in front of him: it fires, or assaults at the next
+## pulse. Infantry that can see him stops at the effective range of its own rifles; troops that
+## come on him unseen stop at 100 m.
 func _check_contacts() -> void:
 	for c in counters:
 		if not c.active or not c.has_order or c.blocked or c.kind == "hq":
@@ -1995,8 +1997,12 @@ func _check_contacts() -> void:
 			continue
 		var e = combat.nearest_enemy(c, counters, false)
 		# Cavalry ordered to attack pulls up 250 m off so that it has room to charge.
+		if e == null:
+			continue
 		var halt_at := 2.5 if c.kind == "cavalry" and c.stance == "attack" else 1.0
-		if e == null or combat.gap(c, e) > halt_at:
+		if c.kind == "infantry" and combat.gap(c, e) <= combat.storm_reach(c) and combat.sees_now(c, e):
+			halt_at = combat.storm_reach(c)
+		if combat.gap(c, e) > halt_at:
 			continue
 		if (c.march_aim() - c.center).dot(e.center - c.center) > 0.0:    # only when heading for him
 			c.blocked = true

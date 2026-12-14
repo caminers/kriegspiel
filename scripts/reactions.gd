@@ -188,7 +188,7 @@ func _carry_on(fighters: Array) -> void:
 		if u.has_order and u.order_target != st["set"]:
 			state.erase(u)                              # someone has given it an order since
 			continue
-		var close = combat._formed_enemy_near(u, combat.CONTACT, false)
+		var close = combat._formed_enemy_near(u, combat.storm_reach(u), false)
 		match str(st["mode"]):
 			"return":
 				if close != null:
@@ -283,7 +283,7 @@ func _counter_charges(fighters: Array) -> void:
 		var horse: bool = u.kind == "cavalry"
 		if horse and not combat._can_charge(u):
 			continue
-		var e = combat._formed_enemy_near(u, combat.CHARGE_REACH if horse else combat.CONTACT, false)
+		var e = combat._formed_enemy_near(u, combat.CHARGE_REACH if horse else combat.storm_reach(u), false)
 		if e == null or not combat.sees(u, e):
 			continue
 		var odds := _odds(u, e)

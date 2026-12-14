@@ -406,6 +406,35 @@ func _process(_delta: float) -> bool:
 	_check(is_equal_approx(float(snug["melee"]), 1.5) and is_equal_approx(float(crowded["melee"]), 1.25),
 		"a village covers the men it can hold and no more")
 
+	print("Where troops halt in front of an enemy")
+	_check(is_equal_approx(cb.storm_reach(first), float(first.rating["effective_m"]) / 100.0) and cb.storm_reach(first) >= cb.CONTACT,
+		"infantry decides whether to storm at its own rifle range (%d m)" % roundi(cb.storm_reach(first) * 100.0))
+	first.morale_state = cb.STEADY; holder.morale_state = cb.STEADY
+	first.in_melee = false; holder.in_melee = false
+	_stage(first, holder, 600.0, here)
+	first.blocked = false
+	first.stance = "advance"
+	cb._los_cache.clear()
+	for step in 40:
+		first.advance(20.0)
+		game._check_contacts()
+	var stopped: float = cb.gap(first, holder) * 100.0
+	_check(first.blocked and stopped > 200.0 and stopped <= cb.storm_reach(first) * 100.0 + 1.0,
+		"a brigade marching on an enemy it can see halts at rifle range, not at 100 m (%d m)" % roundi(stopped))
+	_stage(first, holder, 50.0, here)
+	first.stance = "advance"
+	holder.has_order = false; holder.blocked = false
+	cb._fighters = [first, holder]
+	cb._clear_close_quarters([first, holder])
+	_check(not first.blocked and first.via != null and holder.via == null and not holder.has_order,
+		"halted 50 m from a formed enemy in the open, the side that came up draws back")
+	first.via = null
+	first.halt(); first.blocked = false
+	_stage(first, holder, 200.0, here)
+	cb._clear_close_quarters([first, holder])
+	_check(first.blocked and first.via == null, "at 200 m nobody has to move")
+	first.halt(); first.blocked = false
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")
