@@ -76,7 +76,7 @@ I Corps' attack; it follows VI Corps' failure.
   three brigades on a point 360 m south of Chlum church) are the ordered attacks of 8 to 13.
   I Corps' had no page.
 
-## Proposed (not built)
+## Proposed (all three built, 2026-12-14)
 
 1. **Measure a village by the village.** In the test, a village is taken when Prussian infantry is
    in it (250 m) and no formed Austrian infantry is; troops and guns 600 m away do not count. This

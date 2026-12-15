@@ -229,7 +229,7 @@ func _reset_stats() -> void:
 		stats["events"][s] = {}
 		stats["fire_split"][s] = {"rifles": 0.0, "guns": 0.0}
 	for w in plan["watch"]:
-		stats["watch"][w["name"]] = {"first_taken": "", "held_from": "", "now": "empty"}
+		stats["watch"][w["name"]] = {"first_taken": "", "held_from": "", "now": "empty", "retaken": false}
 
 
 func _world(at: Array) -> Vector2:
@@ -442,10 +442,16 @@ const _EVENT_WORDS := {
 
 
 ## Who holds each watched place: formed infantry (or guns) of one side and none of the other.
+## A village is measured by the village itself: formed infantry within VILLAGE_KM of it, and
+## guns or troops standing farther off do not count. The histories call a village taken while
+## formed enemy troops still stand a few hundred metres away (Chlum at 14:45: Staff pp. 221, 224).
+const VILLAGE_KM := 0.25        # the game's village (combat.gd gives a village a 250 m radius)
+
 func _watch() -> void:
 	for w in plan["watch"]:
 		var at := _world(w["at"])
-		var r := float(w["r_km"]) * 10.0
+		var village: bool = str(w.get("kind", "")) == "village"
+		var r := (VILLAGE_KM if village else float(w["r_km"])) * 10.0
 		var blue := false
 		var white := false
 		for c in game.counters:
@@ -456,7 +462,7 @@ func _watch() -> void:
 			if _side(c) == "prussia":
 				if c.kind == "infantry":
 					blue = true
-			elif c.kind == "infantry" or c.guns > 0:
+			elif c.kind == "infantry" or (c.guns > 0 and not village):
 				white = true
 		var now := "empty"
 		if blue and white:
@@ -472,6 +478,8 @@ func _watch() -> void:
 			if s["held_from"] == "":
 				s["held_from"] = _clock(game.game_seconds)
 		elif now != "empty":
+			if now == "austria" and s["first_taken"] != "":
+				s["retaken"] = true                     # the other side got back in for a time
 			s["held_from"] = ""
 		s["now"] = now
 

@@ -8,7 +8,8 @@ extends RefCounted
 ##      adds or subtracts (Austrian shock tactics +1, Prussian and Saxon fire tactics -2).
 ##   3. Support. An uncommitted brigade near a hard-pressed neighbour may move up to help.
 ##      The brigadier tests on Initiative and his army's habit of acting unasked. One who
-##      fails reports the trouble and asks for orders instead.
+##      fails reports the trouble and asks for orders instead. So does one whose neighbour
+##      belongs to another corps, unless his army's habit of initiative is high.
 ##   4. Afterwards the unit goes back to the ground it was given.
 ## A unit that is carrying out an order is never diverted. "Hold" at freedom level 1 forbids
 ## leaving the position at all; at level 2 it allows the counter-charge only.
@@ -389,11 +390,15 @@ func _supports(fighters: Array) -> void:
 			if horse and not (combat._can_charge(s) and (
 					foe.kind != "infantry" or shaky or combat.taken_in(s, foe) > 0)):
 				continue                                # no opening for horsemen
+			var habit: String = str(combat.nations[side].get("initiative", "medium"))
 			var target: int = combat._attr(_leader(s), side, "initiative") + 1
-			target += int(HABIT.get(str(combat.nations[side].get("initiative", "medium")), 0))
+			target += int(HABIT.get(habit, 0))
 			if _same_division(s, f):
 				target += 1
-			if not _test(s, "support", target):
+			# Troops of another corps: only an army in the habit of acting unasked marches to
+			# them. Elsewhere the commander reports and asks for orders (Ramming at Chlum).
+			var own_corps: bool = _same_formation(s, f) or habit == "high"
+			if not own_corps or not _test(s, "support", target):
 				_declined[s] = combat.pulse
 				if not _asked.has(s) or combat.pulse - int(_asked[s]) >= ALARM_REPEAT:
 					_asked[s] = combat.pulse
