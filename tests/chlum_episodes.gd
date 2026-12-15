@@ -27,7 +27,7 @@ func _fresh(u, at: Vector2, bearing: float) -> void:
 	u.lost_pulse = 0; u.fatigue = 0.0; u.rounds = u.rounds_full; u.shells = u.shells_full
 	u.reserve_rounds = 0.0; u.reserve_shells = 0.0
 	u.prisoners = 0; u.missing = 0; u.strays = 0; u.routs = 0; u.quiet = 0; u.close_mind = {}
-	u.withdrawing = false; u.via = null; u.gun_damage = 0.0
+	u.withdrawing = false; u.via = null; u.gun_damage = 0.0; u.intermixed = false
 	if "fire_run" in u:
 		u.fire_run = 0
 	u.stance = "advance"; u.center = at; u.bearing = bearing; u.halt()
@@ -126,5 +126,27 @@ func _process(_d: float) -> bool:
 			pris += 100.0 * float(au.prisoners) / float(au.men_start)
 		print("3. Village held by a brigade, two brigades attack from %s (record: %s): taken %d of %d, %.0f%% of the garrison made prisoner" % [
 			"two sides" if two else "one side", "\"the greater part\" laid down their arms" if two else "few prisoners", taken, RUNS, pris / RUNS])
+	# 4. A brigade goes on against a battalion in a village, fresh, and mixed up by a fight it
+	#    has just won. Record: the battalions that took the guns at Chlum carried the village
+	#    "at the very first onset".
+	var whole: int = au.men_start
+	for mixed in [false, true]:
+		var taken4 := 0; var lost4 := 0.0
+		for i in RUNS:
+			_fresh(pb, Vector2(40.0, 40.0), 0.0)
+			_fresh(au, village, 270.0)
+			au.men = 1000; au.men_start = 1000
+			_fresh(pa, village + Vector2(-5.0 - (pa.depth + au.depth) * 0.5, 0.0), 90.0)
+			pa.disordered = mixed; pa.intermixed = mixed
+			cb.seed_value = 1100 + i
+			pa.stance = "attack"; pa.order_march(village)
+			_run([pa, au], 20)
+			if au.morale_state >= 2 and pa.morale_state < 2:
+				taken4 += 1
+			lost4 += _pct(pa)
+			au.men_start = whole
+		print("4. Brigade against one battalion in a village, %s (record: carried at the first onset): taken %d of %d, brigade lost %.1f%%" % [
+			"mixed up by a fight it has just won" if mixed else "fresh", taken4, RUNS, lost4 / RUNS])
+	_fresh(au, village, 270.0)
 	quit()
 	return true

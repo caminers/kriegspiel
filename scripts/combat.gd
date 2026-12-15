@@ -902,6 +902,7 @@ func _fall_back(u, from: Vector2, rout: bool, distance: float = 3.0) -> void:
 			"unit": u, "order_dead": u,
 			"text": "%s reports that %s can no longer carry out its order." % [u.leader["name"], u.info["name"]]})
 	u.disordered = true
+	u.intermixed = false                            # thrown back: this is not the disorder of success
 	u.blocked = false
 	u.withdrawing = false
 	u.stance = "advance"
@@ -955,7 +956,9 @@ func _lose(u, men: int) -> int:
 
 func _melee_value(u, bonus: float = 0.0) -> float:
 	var v: float = u.men * (float(u.rating["melee"]) + bonus)
-	if u.disordered:
+	# Open-order infantry mixed up by a fight it won or drew goes on at its full weight
+	# (research/chlum-village-and-beaten-troops-1866.md); troops thrown back do not.
+	if u.disordered and not (u.intermixed and _open_order(u)):
 		v *= 0.5
 	if u.morale_state == SHAKEN:
 		v *= 0.75
@@ -1054,11 +1057,15 @@ func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: 
 	var lost_a := 0
 	for x in group:
 		lost_a += _lose(x, int(round(x.men * float(row[0]) * _front_share(x))))
+		if not x.disordered:
+			x.intermixed = true
 		x.disordered = true
 		x.in_melee = true
 		x.dirty = true
 		_tire(x, FATIGUE_MELEE)
 	var lost_d := _lose(d, int(round(d.men * float(row[1]) * _front_share(d))))
+	if not d.disordered:
+		d.intermixed = true
 	d.disordered = true
 	d.in_melee = true
 	d.dirty = true
@@ -1332,6 +1339,8 @@ func _assault(a, d) -> void:
 		else:
 			_fall_back(d, a.center, fail_d >= 5 and not _open_order(d))
 		for x in group:
+			if not x.disordered:
+				x.intermixed = true
 			x.disordered = true
 			x.blocked = false
 			x.dirty = true
@@ -1645,6 +1654,7 @@ func _break_off(u, e) -> void:
 	u.via = _away(u, u.center - (away + dir.normalized()).normalized(), BREAK_STEP)
 	if cover.is_empty():
 		u.disordered = true                         # pulling out with nothing behind is never tidy
+		u.intermixed = false
 	_say(u, "%s breaks off from %s%s." % [
 		name_u, e.info["name"], " under cover of " + _list_text(cover) if not cover.is_empty() else ", uncovered and in some disorder"])
 
@@ -2030,13 +2040,15 @@ func resolve(counters: Array) -> void:
 		elif u.morale_state == RETREATING and not u.has_order:
 			u.morale_state = SHAKEN
 			u.dirty = true
-		elif u.morale_state == SHAKEN and u.quiet >= 4:
+		elif u.morale_state == SHAKEN and u.quiet >= 4 and u.routs == 0:
+			# Troops that have routed today rally, hold and fire, but stay shaken for the day.
 			u.morale_state = STEADY
 			u.dirty = true
 		# A skilled brigadier gets his men back into their ranks sooner.
 		var reform := 1 if _attr(brigade_of(u).leader, u.info["side"], "skill") >= 7 else 2
 		if u.disordered and u.quiet >= reform and not u.has_order:
 			u.disordered = false
+			u.intermixed = false
 			u.dirty = true
 		if not _moving(u) and not u.firing and u.quiet >= 1:
 			var was_tired := fatigue_state(u)

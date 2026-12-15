@@ -63,6 +63,7 @@ var speed_mult := 1.0
 var quiet := 0                   # pulses since last under fire
 var lost_pulse := 0
 var routs := 0
+var intermixed := false          # its disorder comes from a fight it won or drew, not from being thrown back
 var missing := 0
 var overrun := 0                 # pulses enemy infantry has spent taking prisoners from this unit
 var strays := 0                  # stragglers from the present rout, some of whom come back
