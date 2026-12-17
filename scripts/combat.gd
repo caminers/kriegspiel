@@ -1275,8 +1275,17 @@ func _assault(a, d) -> void:
 	# The defenders' rapid fire as the attack comes on: infantry standing its ground, taken
 	# from the front, fires as fast as it can load for the last two minutes. Breech-loaders
 	# load half as fast again, which is what broke the Austrian bayonet charges of 1866.
+	# Infantry on the march that sees the attack coming halts and receives it: the companies
+	# out of Rosberitz "halted and fronted", and the line in the hollow way awaited the attack
+	# (research/how-the-attacks-on-chlum-were-met-1866.md). Troops ordered away keep going.
+	if d.kind == "infantry" and d.morale_state < RETREATING and _moving(d) and not d.withdrawing and sees(d, a):
+		d.blocked = true
+		d.dirty = true
+		_say(d, "%s halts to receive %s's attack." % [name_d, name_a])
+	# The fire goes by how the attack takes the defenders, not by the way the counter faces:
+	# open-order infantry turns to what it sees coming (taken_in).
 	var shot := 0
-	if d.kind == "infantry" and d.morale_state < RETREATING and not _moving(d) and _aspect(a, d) == 0:
+	if d.kind == "infantry" and d.morale_state < RETREATING and not _moving(d) and taken_in(a, d) == 0:
 		var rapid := fire_per_minute(d, a, 80.0, true) * (1.5 if _breech(d) else 1.0) * CLOSING_FIRE_MIN
 		# Before that the attack has to cross the ground from where it stood to 150 m, at its
 		# marching pace, under the defenders' ordinary fire once it is inside their range.

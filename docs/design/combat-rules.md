@@ -543,6 +543,13 @@ staged fights are in `tests/chlum_episodes.gd`. All three rules apply to every s
   cannot see the attacker or is already fighting hand to hand on another side. Close-order infantry
   is taken in flank as before. This applies to infantry assaults, cavalry charges and the odds a
   brigadier judges by eye.
+  It applies to the fire that meets an attack as well: such infantry fires its rapid fire on an
+  attack it sees coming from any side. Companies out of Rosberitz "halted and fronted" beside the
+  line in the hollow way (Staff pp. 262-263; research/how-the-attacks-on-chlum-were-met-1866.md).
+- **Infantry on the march halts to receive an attack.** A body under orders that sees an attack
+  coming at it halts and fires as troops standing do, for both sides. Troops ordered away keep
+  going. The Guard's line south of Chlum "quietly and steadily awaited" the columns from Rosberitz
+  (Staff p. 262).
 - **Men lay down their arms only when their way out is cut.** "Cut off" means formed enemy infantry
   or cavalry within 400 m on two sides, a right angle or more apart. The "surrounded and
   surrendered" result now needs that; without it the beaten side runs instead. Troops in a village,

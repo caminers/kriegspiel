@@ -558,6 +558,48 @@ func _process(_delta: float) -> bool:
 	po.frontage = keep_f
 	_check(is_equal_approx(kmh_line, 2.0), "a deployed line still marches at half the rate")
 	po.center = Vector2(40.0, 40.0)
+	print("Meeting an attack: fire from any side the defenders can see, and halting to receive it")
+	var fresh := func(x):
+		x.men = x.men_start; x.morale_state = cb.STEADY; x.disordered = false; x.intermixed = false
+		x.in_melee = false; x.fatigue = 0.0; x.rounds = x.rounds_full; x.lost_pulse = 0; x.withdrawing = false
+		x.firing = false; x.speed_mult = 1.0; x.close_mind = {}; x.halt(); x.blocked = false
+	for x in game.counters:
+		if x != po and x != af:
+			x.center = Vector2(40.0, 40.0)
+	fresh.call(po); fresh.call(af)
+	_stage(af, po, 200.0, here, true)
+	af.close_mind = {"enemy": po.uid, "pulse": cb.pulse, "go": true}
+	cb._fighters = [af, po]; cb._los_cache.clear(); cb.events.clear()
+	cb._assault(af, po)
+	_check(po.firing and af.men < af.men_start, "open-order infantry fires on an attack it sees coming at its flank")
+	fresh.call(po); fresh.call(af)
+	_stage(po, af, 200.0, here, true)
+	po.close_mind = {"enemy": af.uid, "pulse": cb.pulse, "go": true}
+	cb._los_cache.clear(); cb.events.clear()
+	cb._assault(po, af)
+	_check(not af.firing, "close-order infantry taken in flank still fires no volley")
+	fresh.call(po); fresh.call(af)
+	_stage(af, po, 200.0, here)
+	po.order_march(po.center + Vector2(0.0, 30.0))
+	af.close_mind = {"enemy": po.uid, "pulse": cb.pulse, "go": true}
+	cb._los_cache.clear(); cb.events.clear()
+	_check(cb._moving(po), "(a brigade on the march)")
+	cb._assault(af, po)
+	var texts: Array = cb.events.map(func(e): return e["text"])
+	_check(texts.any(func(t): return str(t).contains("halts to receive")) and po.firing,
+		"infantry on the march that sees an attack coming halts and fires on it")
+	fresh.call(po); fresh.call(af)
+	_stage(af, po, 200.0, here)
+	po.order_march(po.center + Vector2(0.0, 30.0))
+	po.withdrawing = true
+	af.close_mind = {"enemy": po.uid, "pulse": cb.pulse, "go": true}
+	cb._los_cache.clear(); cb.events.clear()
+	cb._assault(af, po)
+	texts = cb.events.map(func(e): return e["text"])
+	_check(not texts.any(func(t): return str(t).contains("halts to receive")) and not po.firing,
+		"troops ordered away do not halt for it")
+	fresh.call(po); fresh.call(af)
+	cb._late.clear(); cb.events.clear()
 
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
