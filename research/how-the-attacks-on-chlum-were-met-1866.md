@@ -2,7 +2,7 @@
 
 Asked 17 December 2026: research how the Prussians met the attacks of the Austrian reserve
 (VI Corps, then I Corps) on Rosberitz and Chlum. In the game those attacks cost Austrian I Corps
-1,500 men; the record has 10,000 in some twenty minutes. Nothing here is built.
+1,500 men; the record has 10,000 in some twenty minutes.
 
 Confidence: A = stated outright in the source. B = my reading of it.
 
@@ -85,7 +85,7 @@ brigades about Chlum were attacked 24 times.
 - In the logged battle (seed 3) I Corps' brigades reach the height at about 16:20, and their
   corps' retreat is scripted for 16:30.
 
-## Proposed (not built)
+## Proposed (all three built, 2026-12-17)
 
 1. **The fire that meets an attack goes by what the defender can see, not by the counter's
    facing.** Open-order infantry that sees the attack coming and is not already fighting hand to
