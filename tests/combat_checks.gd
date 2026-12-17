@@ -541,6 +541,24 @@ func _process(_delta: float) -> bool:
 	_check(af.morale_state == cb.SHAKEN, "troops that have routed today stay shaken")
 	af.routs = 0; af.morale_state = cb.STEADY; po.morale_state = cb.STEADY
 
+	print("March rate of infantry in columns")
+	var flat := Vector2(250.0, 215.0)
+	for x in [po, af]:
+		x.halt(); x.blocked = false; x.fatigue = 0.0; x.speed_mult = 1.0; x.morale_state = cb.STEADY
+		x.center = Vector2(40.0 + 200.0 * [po, af].find(x), 40.0)
+	po.center = flat; po.bearing = 90.0
+	var ahead: Vector2 = flat + po.forward()
+	var slope_here: float = clampf(1.0 - 4.0 * absf(po.terrain.metres_at(ahead.x, ahead.y) - po.terrain.metres_at(flat.x, flat.y)) / 100.0, 0.4, 1.0)
+	var kmh_cols: float = po.march_speed() / slope_here * 100.0 * 3600.0 / 1000.0
+	print("      brigade %.0f m wide, %.0f m deep: %.1f km/h on the flat" % [po.frontage * 100.0, po.depth * 100.0, kmh_cols])
+	_check(po.frontage / po.depth >= 1.0 and po.frontage / po.depth < 4.0 and is_equal_approx(kmh_cols, 4.0), "a brigade in battalion columns marches at the full 4 km/h")
+	var keep_f: float = po.frontage
+	po.frontage = po.depth * 5.0
+	var kmh_line: float = po.march_speed() / slope_here * 100.0 * 3600.0 / 1000.0
+	po.frontage = keep_f
+	_check(is_equal_approx(kmh_line, 2.0), "a deployed line still marches at half the rate")
+	po.center = Vector2(40.0, 40.0)
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")

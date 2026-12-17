@@ -4,7 +4,8 @@ Asked 17 December 2026: research march rates of formed troops across country and
 troops took while retreating under fire. It came from two things seen in the test battles: the
 Prussian 1st Brigade crosses country at about 2.8 km/h and reaches the brow south of Chlum about
 an hour after the record implies, and the Austrian reserve goes back at 16:30 at little cost.
-Nothing here is built.
+Proposal 1 was built on 17 December 2026 (results in
+`tests/history/koniggratz_1866_march_rate.md`).
 
 Confidence: A = stated outright in the source. B = my reading of it, or a time from the source
 with a distance measured on the game map. C = a time from the source with a distance I could only
@@ -122,7 +123,7 @@ when the pursuer follows. That is the same order as the cases, as far as they ca
 The reserve's cheap retreat in the test battles has another cause: its attack rarely gets inside
 rifle range of standing Prussians before 16:30 (see `how-the-attacks-on-chlum-were-met-1866.md`).
 
-## Proposed, not built
+## Proposed (1 built, for infantry only)
 
 1. **Infantry in columns marches at the full rate.** Drop the 0.75 for a counter that is merely
    wider than deep (a brigade in two lines of battalion columns). Keep the 0.5 for a deployed line

@@ -218,14 +218,17 @@ func distance_to_go() -> float:
 	return center.distance_to(order_target) if has_order else 0.0
 
 
-## World units per game second. Slower in wide formations and on slopes (rough guesses).
+## World units per game second. Slower in a deployed line and on slopes (rough guesses).
+## Infantry in columns, a brigade in two lines of battalion columns included, marches at the
+## full rate: 200 paces in two minutes in Reisswitz, and 3.4 to 4.4 km/h across country under
+## fire on 3 July 1866 (research/march-rates-and-retreat-losses-1866.md).
 func march_speed() -> float:
 	var kmh: float = SPEED_KMH.get(kind, 4.0)
 	var ratio := frontage / depth
 	var formation := 1.0
 	if ratio >= 4.0:
 		formation = 0.5
-	elif ratio >= 1.0:
+	elif ratio >= 1.0 and kind != "infantry":
 		formation = 0.75
 	var ahead := center + forward()
 	var rise := terrain.metres_at(ahead.x, ahead.y) - terrain.metres_at(center.x, center.y)
