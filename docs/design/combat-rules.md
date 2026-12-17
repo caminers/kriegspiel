@@ -434,6 +434,12 @@ history). Numbers marked *guess* have no source yet.
   less (was 30%; *guess*, the record gives no measure).
 - Exhausted infantry is not taken into a new assault: it halts and fires until rested. Exhausted
   cavalry already could not charge or pursue. Exhausted troops still march at 65% pace.
+- March rate: infantry 4 km/h, halved in a deployed line (a counter four times wider than deep).
+  Infantry in columns, a brigade in two lines of battalion columns included, marches at the full
+  rate. *Reisswitz (1824) reckons 200 paces in two minutes on the march; on 3 July 1866 brigades in
+  columns crossed 2 to 3 km of open country under shell fire at 3.4 to 4.4 km/h
+  (research/march-rates-and-retreat-losses-1866.md). The slope and weariness factors and the
+  three-quarter rate of cavalry and guns in a wide counter are still guesses. No road effect.*
 - Not built: horses tiring faster than men (the record says so but gives no rate).
 
 ### Breaking off
