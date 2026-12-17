@@ -248,6 +248,8 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
     (shaken, in a mêlée, or facing 60% of its own strength at 500 m) may move up. The test, every 15 minutes, is
     2d6 against Initiative + 1, +1 Prussian, -1 Austrian (the army's habit of acting unasked),
     +1 in the same division. A brigadier who fails reports the trouble and asks for orders.
+    Troops of another corps are helped only from within 750 m and only by an army whose habit
+    of initiative is high; otherwise the brigadier reports and asks for orders.
   - A unit carrying out an order is never diverted. "Hold" at freedom level 1 forbids all of
     it, level 2 allows only the counter-charge.
 - **Rapid fire against an assault.** Infantry standing its ground and attacked from the front

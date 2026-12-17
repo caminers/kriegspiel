@@ -204,5 +204,49 @@ func _process(_delta: float) -> bool:
 	_show(said.filter(func(l): return str(l).contains("support") or str(l).contains("asks for orders")))
 	_check(_said(said, "up to support"), "within 12 minutes the Prussian neighbour moved up")
 
+	print("Another corps: an Austrian brigade 700 m behind reports and asks; a Prussian one marches")
+	var guard = _unit("1st Guard Brigade", "prussia")
+	_park(s2, far + Vector2(60.0, 0.0))
+	_park(guard, spot - s1.forward() * 7.0)
+	guard.bearing = 270.0
+	var went := false
+	said = []
+	for i in 6:
+		_stage(foe, s1, 100.0, spot)                    # the same fight, kept going
+		rx.note_order([s1], "hold", 1)
+		foe.stance = "advance"
+		foe.blocked = true
+		foe.has_order = true
+		foe.order_target = s1.center
+		said.append_array(_pulse(5))
+		went = went or _said(said, "bringing 1st Guard Brigade")
+	_show(said.filter(func(l): return str(l).contains("support") or str(l).contains("asks for orders")))
+	_check(went, "a Prussian brigade of another corps moved up within 90 minutes")
+	_park(s1, far + Vector2(80.0, 0.0))
+	_park(guard, far + Vector2(100.0, 0.0))
+	_park(foe, far + Vector2(120.0, 0.0))
+	var other = _unit("Brigade Knebel", "austria")
+	_park(other, far + Vector2(140.0, 0.0))
+	went = false
+	said = []
+	var rear := Vector2.ZERO
+	for i in 6:
+		_stage(p, a, 100.0, spot)
+		rx.note_order([a], "hold", 1)
+		if i == 0:
+			rear = spot - a.forward() * 7.0
+			_park(other, rear)
+			other.bearing = 270.0
+		p.stance = "advance"
+		p.blocked = true
+		p.has_order = true
+		p.order_target = a.center
+		said.append_array(_pulse(5))
+		went = went or _said(said, "bringing Brigade Knebel")
+	_show(said.filter(func(l): return str(l).contains("Knebel")))
+	_check(not went and other.center.distance_to(rear) < 0.1,
+		"an Austrian brigade of another corps did not march in 90 minutes")
+	_check(_said(said, "asks for orders"), "its commander reported and asked for orders")
+
 	print("FAILURES: %d" % failures)
 	return true

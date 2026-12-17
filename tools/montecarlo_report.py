@@ -113,18 +113,21 @@ def main():
     out.append("")
 
     out += ["## When the Prussians took each place", "",
-            "| Place | History | Taken in | Median first taken | 5% to 95% | Held at the end or passed through |", "|---|---|---|---|---|---|"]
+            "| Place | History | Taken in | Median first taken | 5% to 95% | Held at the end or passed through | Retaken for a time |", "|---|---|---|---|---|---|---|"]
     for w in plan["watch"]:
         name = w["name"]
         taken = [minutes(r["watch"][name]["first_taken"]) for r in runs if r["watch"][name]["first_taken"]]
         kept = sum(1 for r in runs if r["watch"][name]["held_from"])
+        back = sum(1 for r in runs if r["watch"][name].get("retaken"))
         if taken:
-            out.append("| %s | %s | %d%% | %s | %s to %s | %d%% |" % (
+            out.append("| %s | %s | %d%% | %s | %s to %s | %d%% | %d%% |" % (
                 name, hist["places"].get(name, ""), round(100 * len(taken) / n), clock(statistics.median(taken)),
-                clock(pct(taken, 5)), clock(pct(taken, 95)), round(100 * kept / n)))
+                clock(pct(taken, 5)), clock(pct(taken, 95)), round(100 * kept / n), round(100 * back / n)))
         else:
-            out.append("| %s | %s | 0%% | never | | 0%% |" % (name, hist["places"].get(name, "")))
-    out.append("")
+            out.append("| %s | %s | 0%% | never | | 0%% | |" % (name, hist["places"].get(name, "")))
+    out += ["", "A village counts as taken when Prussian infantry is in it (250 m) and no formed enemy infantry is; "
+            "a wood by the circle given in the plan. The Austrian history has Chlum partly retaken for a time "
+            "(Österreichs Kämpfe III pp. 356-357), so \"retaken for a time\" there is not a fault.", ""]
 
     out += ["## What happened (mean count per battle)", "", "| Event | Prussia | Austria | Saxony |", "|---|---|---|---|"]
     names = set()
