@@ -621,7 +621,7 @@ func _process(_delta: float) -> bool:
 		x.center = Vector2(40.0 + 200.0 * [po, af].find(x), 40.0)
 	po.center = flat; po.bearing = 90.0
 	var ahead: Vector2 = flat + po.forward()
-	var slope_here: float = clampf(1.0 - 4.0 * absf(po.terrain.metres_at(ahead.x, ahead.y) - po.terrain.metres_at(flat.x, flat.y)) / 100.0, 0.4, 1.0)
+	var slope_here: float = po.slope_factor(po.terrain.metres_at(ahead.x, ahead.y) - po.terrain.metres_at(flat.x, flat.y))
 	var kmh_cols: float = po.march_speed() / slope_here * 100.0 * 3600.0 / 1000.0
 	print("      brigade %.0f m wide, %.0f m deep: %.1f km/h on the flat" % [po.frontage * 100.0, po.depth * 100.0, kmh_cols])
 	_check(po.frontage / po.depth >= 1.0 and po.frontage / po.depth < 4.0 and is_equal_approx(kmh_cols, 4.0), "a brigade in battalion columns marches at the full 4 km/h")
@@ -630,6 +630,20 @@ func _process(_delta: float) -> bool:
 	var kmh_line: float = po.march_speed() / slope_here * 100.0 * 3600.0 / 1000.0
 	po.frontage = keep_f
 	_check(is_equal_approx(kmh_line, 2.0), "a deployed line still marches at half the rate")
+	print("Pace on a slope")
+	var up5: float = 100.0 * tan(deg_to_rad(5.0))
+	var up10: float = 100.0 * tan(deg_to_rad(10.0))
+	print("      infantry: up 5 degrees %.2f, up 10 %.2f, down 5 %.2f, down 10 %.2f, up 2 %.2f of the level rate" % [
+		po.slope_factor(up5), po.slope_factor(up10), po.slope_factor(-up5), po.slope_factor(-up10), po.slope_factor(100.0 * tan(deg_to_rad(2.0)))])
+	_check(is_equal_approx(po.slope_factor(0.0), 1.0) and absf(po.slope_factor(up5) - 74.0 / 77.0) < 0.001 and absf(po.slope_factor(up10) - 72.0 / 77.0) < 0.001, "infantry going up 5 and 10 degrees keeps 74 and 72 parts in 77 of its pace")
+	_check(absf(po.slope_factor(-up5) - 70.0 / 77.0) < 0.001 and po.slope_factor(-up10) < po.slope_factor(up10), "going down shortens the pace more than going up")
+	_check(po.slope_factor(1000.0) >= 30.0 / 77.0 - 0.001 and po.slope_factor(-1000.0) >= 30.0 / 77.0 - 0.001, "the table stops at 30 degrees")
+	var horse = null
+	for x in game.counters:
+		if x.kind == "cavalry":
+			horse = x
+			break
+	_check(horse != null and is_equal_approx(horse.slope_factor(5.0), 0.8), "cavalry and guns keep the old rough factor")
 	po.center = Vector2(40.0, 40.0)
 	print("Meeting an attack: fire from any side the defenders can see, and halting to receive it")
 	var fresh := func(x):

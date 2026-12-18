@@ -226,7 +226,26 @@ func distance_to_go() -> float:
 	return center.distance_to(order_target) if has_order else 0.0
 
 
-## World units per game second. Slower in a deployed line and on slopes (rough guesses).
+## Length of an infantryman's pace in cm on a slope, every 5 degrees from 0 to 30 (Rziha's
+## measurements, in Balck, Tactics I; research/height-effects-1866.md). Going down shortens
+## the pace more than going up.
+const PACE_UP_CM := [77.0, 74.0, 72.0, 70.0, 67.0, 60.0, 50.0]
+const PACE_DOWN_CM := [77.0, 70.0, 62.0, 56.0, 50.0, 45.0, 30.0]
+
+
+## Share of the level march rate kept on a slope, from the rise in metres over the next
+## 100 m (negative going down). Infantry keeps the share of its pace length; for cavalry and
+## guns there is no measurement and the old rough guess stands.
+func slope_factor(rise: float) -> float:
+	if kind != "infantry":
+		return clampf(1.0 - 4.0 * absf(rise) / Terrain.M_PER_UNIT, 0.4, 1.0)
+	var table: Array = PACE_UP_CM if rise >= 0.0 else PACE_DOWN_CM
+	var steps: float = minf(rad_to_deg(atan(absf(rise) / Terrain.M_PER_UNIT)) / 5.0, 6.0)
+	var i: int = mini(int(steps), 5)
+	return lerpf(table[i], table[i + 1], steps - float(i)) / 77.0
+
+
+## World units per game second. Slower in a deployed line (a rough guess) and on slopes.
 ## Infantry in columns, a brigade in two lines of battalion columns included, marches at the
 ## full rate: 200 paces in two minutes in Reisswitz, and 3.4 to 4.4 km/h across country under
 ## fire on 3 July 1866 (research/march-rates-and-retreat-losses-1866.md).
@@ -240,7 +259,7 @@ func march_speed() -> float:
 		formation = 0.75
 	var ahead := center + forward()
 	var rise := terrain.metres_at(ahead.x, ahead.y) - terrain.metres_at(center.x, center.y)
-	var slope := clampf(1.0 - 4.0 * absf(rise) / Terrain.M_PER_UNIT, 0.4, 1.0)
+	var slope := slope_factor(rise)
 	var weary := 1.0                # tired men march slower; men running for their lives do not
 	if speed_mult <= 1.0:
 		if fatigue >= 75.0:

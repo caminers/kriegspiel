@@ -321,8 +321,10 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
 - Combat and movement use the true footprint. Counters shallower than 25 m are drawn
   (and clicked) 25 m deep so they stay visible: a display floor, not a real size.
 - Battalion names are derived from the composition text where it adds up, otherwise numbered.
-- March rates come from the workbook; slope and formation penalties and the wheeling
-  rate are guesses. Roads, woods and rivers do not affect movement yet.
+- March rates come from the workbook. Infantry on a slope keeps the share of its pace
+  length that Rziha measured (96% going up 5 degrees, 91% going down 5 degrees;
+  research/height-effects-1866.md). The slope factor for cavalry and guns, the formation
+  penalties and the wheeling rate are guesses. Roads, woods and rivers do not affect movement yet.
 - Prussian battalions do not yet split into company columns.
 - Combat: factors are first guesses from the combat rules doc except those calibrated against
   Königgrätz (above). The scripted battle still costs the Prussians more than two and a half times
