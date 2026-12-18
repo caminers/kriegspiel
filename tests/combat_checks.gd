@@ -397,6 +397,37 @@ func _process(_delta: float) -> bool:
 	battery.smoke = false
 	battery.center = here + Vector2(0.0, 70.0)
 
+	print("Gun against gun: shell fire hits men and horses but takes off no gun")
+	var pguns = _unit("Corps reserve artillery", "prussia")
+	pguns.center = here + Vector2(-8.0, 0.0)
+	pguns.bearing = 90.0
+	pguns.halt()
+	pguns.morale_state = cb.STEADY
+	pguns.guns = int(pguns.info["guns"])
+	pguns.guns_left = 0
+	pguns.gun_damage = 0.0
+	pguns.shells = pguns.shells_full
+	battery.gun_damage = 0.0
+	battery.center = here
+	battery.bearing = 270.0
+	battery.halt()
+	battery.morale_state = cb.STEADY
+	var guns_a: int = battery.guns
+	var guns_p: int = pguns.guns
+	var men_a: int = battery.men
+	var men_p: int = pguns.men
+	cb._los_cache.clear()
+	for i in 20:
+		cb.resolve([battery, pguns])
+	print("      after an hour at %d m: the Austrian guns %d men down and %d guns, the Prussian %d men and %d guns" % [
+		roundi(cb.gap(battery, pguns) * 100.0), men_a - battery.men, guns_a - battery.guns, men_p - pguns.men, guns_p - pguns.guns])
+	_check(cb.sees(battery, pguns) and battery.men < men_a and pguns.men < men_p, "an hour's duel costs both batteries men")
+	_check(battery.guns == guns_a and pguns.guns == guns_p, "and neither loses a gun to shell fire")
+	battery.center = here + Vector2(0.0, 70.0)
+	pguns.center = here + Vector2(0.0, 90.0)
+	battery.morale_state = cb.STEADY
+	cb.events.clear()
+
 	print("Fire inside effective range, slackening, supports in sight, and what a village holds")
 	first.morale_state = cb.STEADY
 	holder.morale_state = cb.STEADY

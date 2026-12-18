@@ -2084,6 +2084,7 @@ func resolve(counters: Array) -> void:
 
 	# 1. Fire, all worked out from the same positions, at the nearest enemy in sight.
 	var damage := {}
+	var by_rifles := {}                                 # the part of it done by small arms
 	var shooter := {}
 	var tiring := {}
 	var rifles := {}
@@ -2111,6 +2112,7 @@ func resolve(counters: Array) -> void:
 		var minutes: float = LIMBER_MIN if going.has(t) and a.kind == "infantry" else PULSE_MIN
 		var hits: float = per_minute * minutes * float(FIRE_DIE[_d6(a, "fire") - 1])
 		damage[t] = float(damage.get(t, 0.0)) + hits
+		by_rifles[t] = float(by_rifles.get(t, 0.0)) + hits * _rifle_part / per_minute
 		_tally_fire(a, t, hits, per_minute)
 		shooter[t] = a
 		a.firing = true
@@ -2131,7 +2133,12 @@ func resolve(counters: Array) -> void:
 		var before: int = t.men
 		var hits: float = damage[t]
 		if t.kind == "artillery":
-			t.gun_damage += hits
+			# Only rifles put guns out of action, by shooting down teams and detachments. Shell
+			# and shrapnel hit men and horses, but in 1866 took off no gun: of nearly 200 guns
+			# taken at Königgrätz "not one ... had been injured by fire", and one gun was
+			# disabled by fire in the whole war (Hohenlohe, Letters on Artillery, p. 73;
+			# research/guns-not-dismounted-1866.md).
+			t.gun_damage += float(by_rifles.get(t, 0.0))
 			while t.gun_damage >= 10.0 and t.guns > 0:
 				t.gun_damage -= 10.0
 				t.guns -= 1
