@@ -12120,20 +12120,20 @@
    "side": "austria",
    "kind": "artillery",
    "echelon": "",
-   "name": "Army Artillery Reserve",
+   "name": "4th Battery Division",
    "type": "Artillery",
    "commander": "",
-   "composition": "16 batteries from the VI, XI and XII Artillery Regiments",
-   "men": 2700,
+   "composition": "4 batteries, from Army Artillery Reserve",
+   "men": 675,
    "battalion_count": 0,
    "squadrons": 0,
-   "guns": 128,
+   "guns": 32,
    "path": [
     "North Army",
     "Army Artillery Reserve",
     ""
    ],
-   "frontage_m": 1920,
+   "frontage_m": 480,
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
@@ -12146,10 +12146,119 @@
     "shrapnel": true
    },
    "at": [
-    19.4,
-    9.6
+    19.275,
+    8.891
    ],
-   "bearing": 280
+   "bearing": 280,
+   "split_from": "Army Artillery Reserve"
+  },
+  {
+   "side": "austria",
+   "kind": "artillery",
+   "echelon": "",
+   "name": "3rd Battery Division",
+   "type": "Artillery",
+   "commander": "",
+   "composition": "4 batteries, from Army Artillery Reserve",
+   "men": 675,
+   "battalion_count": 0,
+   "squadrons": 0,
+   "guns": 32,
+   "path": [
+    "North Army",
+    "Army Artillery Reserve",
+    ""
+   ],
+   "frontage_m": 480,
+   "depth_m": 25,
+   "battalions": [],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
+   "at": [
+    19.358,
+    9.364
+   ],
+   "bearing": 280,
+   "split_from": "Army Artillery Reserve"
+  },
+  {
+   "side": "austria",
+   "kind": "artillery",
+   "echelon": "",
+   "name": "2nd Battery Division",
+   "type": "Artillery",
+   "commander": "",
+   "composition": "4 batteries, from Army Artillery Reserve",
+   "men": 675,
+   "battalion_count": 0,
+   "squadrons": 0,
+   "guns": 32,
+   "path": [
+    "North Army",
+    "Army Artillery Reserve",
+    ""
+   ],
+   "frontage_m": 480,
+   "depth_m": 25,
+   "battalions": [],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
+   "at": [
+    19.442,
+    9.836
+   ],
+   "bearing": 280,
+   "split_from": "Army Artillery Reserve"
+  },
+  {
+   "side": "austria",
+   "kind": "artillery",
+   "echelon": "",
+   "name": "1st Battery Division",
+   "type": "Artillery",
+   "commander": "",
+   "composition": "4 batteries, from Army Artillery Reserve",
+   "men": 675,
+   "battalion_count": 0,
+   "squadrons": 0,
+   "guns": 32,
+   "path": [
+    "North Army",
+    "Army Artillery Reserve",
+    ""
+   ],
+   "frontage_m": 480,
+   "depth_m": 25,
+   "battalions": [],
+   "gun_rating": {
+    "label": "4-pdr battery",
+    "effective_m": 2200,
+    "long_m": 3375,
+    "fire": 8.0,
+    "melee": 2.0,
+    "morale": 8.0,
+    "shrapnel": true
+   },
+   "at": [
+    19.525,
+    10.309
+   ],
+   "bearing": 280,
+   "split_from": "Army Artillery Reserve"
   },
   {
    "side": "saxony",

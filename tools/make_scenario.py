@@ -104,6 +104,14 @@ SPLIT = {
     ("austria", "IV Corps", "Corps artillery reserve"): [
         ("8-pounder Battery 10", 8), ("8-pounder Battery 9", 8), ("Horse Battery 7", 8),
         ("4-pounder Battery 4", 8), ("Horse Battery 8", 8)],
+    # The army's gun reserve fought as four divisions of four batteries, and from about 09:00 in
+    # two halves a long way apart (Österreichs Kämpfe III pp. 270-271: 1st Division batteries
+    # 2, 3, 4/VI and 6/XII, 2nd 7-10/VI, 3rd 7-10/XI, 4th 7-10/XII; the 3rd and 4th under Colonel
+    # von Tiller went to the height of Chlum and into the gun line at Langenhof, the 1st and 2nd
+    # under Lieutenant-Colonel von Hofbauer stayed and later stood between Chlum and Nedelist).
+    ("austria", "Army Artillery Reserve", "Army Artillery Reserve"): [
+        ("4th Battery Division", 32), ("3rd Battery Division", 32),
+        ("2nd Battery Division", 32), ("1st Battery Division", 32)],
 }
 
 # Field works, sited from the Prussian General Staff history (The Campaign of 1866 in Germany,
@@ -573,7 +581,7 @@ def main():
         for n, (piece, guns) in enumerate(pieces):
             f, dp = footprint("artillery", w["type"], 0, 0, guns)
             u = dict(w, name=piece, guns=guns, men=round(w["men"] * guns / w["guns"]), frontage_m=f, depth_m=dp,
-                     composition="1 battery, from %s" % w["name"], split_from=w["name"],
+                     composition="%s, from %s" % ("1 battery" if guns <= 8 else "%d batteries" % (guns // 8), w["name"]), split_from=w["name"],
                      at=[round(w["at"][0] + right[0] * (x + f / 2000), 3), round(w["at"][1] + right[1] * (x + f / 2000), 3)])
             x += f / 1000
             units.insert(at + n, u)
