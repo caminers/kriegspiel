@@ -681,6 +681,24 @@ func _process(_delta: float) -> bool:
 		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0; x.gave_up = false; x.prisoners = 0
 		x.center = Vector2(40.0 + 200.0 * [po, po2, af, mon].find(x), 40.0)
 
+	print("Infantry in the open does not wait for the bayonet")
+	for x in [po, af]:
+		x.halt(); x.blocked = false; x.fatigue = 0.0; x.speed_mult = 1.0; x.morale_state = cb.STEADY
+		x.men = x.men_start; x.disordered = false; x.withdrawing = false; x.routs = 0; x.gave_up = false; x.prisoners = 0
+	po.center = flat; af.center = flat + Vector2(6.0, 0.0)
+	cb._fighters = [po, af]
+	cb._melee(af, po, 1.0, 1000.0, "", "", "against")
+	_check(po.men == po.men_start and af.men == af.men_start and af.morale_state >= cb.RETREATING,
+		"beaten in the open, the attackers go back and neither side loses men hand to hand")
+	for x in [po, af]:
+		x.halt(); x.blocked = false; x.morale_state = cb.STEADY; x.men = x.men_start; x.disordered = false; x.in_melee = false
+	po.center = flat; af.center = flat + Vector2(6.0, 0.0)
+	cb._melee(af, po, 1.0, 1000.0, " in a village", "", "against")
+	_check(af.men < af.men_start and po.men < po.men_start, "in a village both still pay")
+	for x in [po, af]:
+		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0; x.disordered = false; x.in_melee = false
+		x.center = Vector2(40.0 + 200.0 * [po, af].find(x), 40.0)
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")

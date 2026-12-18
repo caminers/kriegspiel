@@ -551,6 +551,12 @@ staged fights are in `tests/chlum_episodes.gd`. All three rules apply to every s
   coming at it halts and fires as troops standing do, for both sides. Troops ordered away keep
   going. The Guard's line south of Chlum "quietly and steadily awaited" the columns from Rosberitz
   (Staff p. 262).
+- **Infantry in the open does not wait for the bayonet.** When infantry attacks infantry in the
+  open and both pass their tests, the odds die still says who gives way, but neither side loses men
+  hand to hand; the cost is the fire on the way in and on the way back. In villages, woods and
+  works, and for cavalry and guns, the hand-to-hand table applies as before. *"Bayonets were never
+  once crossed in the open field, and but seldom in village or wood fights" (Boguslawski p. 81);
+  research/bayonets-in-the-open-1866-1870.md.*
 - **Troops going back face about at once.** A body that falls back, breaks or is ordered to withdraw
   turns where it stands and moves in the same pulse; only formed troops under an ordinary order
   wheel. Columns "halted and faced about" at 60 paces (Staff, Schweinschädel).

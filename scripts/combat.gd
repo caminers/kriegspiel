@@ -1110,17 +1110,23 @@ func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: 
 	var had: int = d.guns
 	var group: Array = [a]
 	group.append_array(partners)
+	# Infantry against infantry in the open: the dice say who gives way, but nobody waits for
+	# the bayonet, so there is no butcher's bill beyond the fire already taken. ("Bayonets were
+	# never once crossed in the open field, and but seldom in village or wood fights",
+	# Boguslawski p. 81; "the enemy seldom waits to receive the assault", Hohenlohe, Letters on
+	# Infantry p. 35; research/bayonets-in-the-open-1866-1870.md.)
+	var steel := 0.0 if where == "" and a.kind == "infantry" and d.kind == "infantry" else 1.0
 	# Only the battalions in contact pay the butcher's bill: half of a brigade counter.
 	var lost_a := 0
 	for x in group:
-		lost_a += _lose(x, int(round(x.men * float(row[0]) * _front_share(x))))
+		lost_a += _lose(x, int(round(x.men * float(row[0]) * _front_share(x) * steel)))
 		if not x.disordered:
 			x.intermixed = true
 		x.disordered = true
 		x.in_melee = true
 		x.dirty = true
 		_tire(x, FATIGUE_MELEE)
-	var lost_d := _lose(d, int(round(d.men * float(row[1]) * _front_share(d))))
+	var lost_d := _lose(d, int(round(d.men * float(row[1]) * _front_share(d) * steel)))
 	if not d.disordered:
 		d.intermixed = true
 	d.disordered = true
