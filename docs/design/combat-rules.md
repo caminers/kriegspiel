@@ -557,6 +557,11 @@ staged fights are in `tests/chlum_episodes.gd`. All three rules apply to every s
   works, and for cavalry and guns, the hand-to-hand table applies as before. *"Bayonets were never
   once crossed in the open field, and but seldom in village or wood fights" (Boguslawski p. 81);
   research/bayonets-in-the-open-1866-1870.md.*
+- **Hand-to-hand losses are measured on the smaller body.** Each side loses its share (3% to 15%)
+  of the smaller of the two bodies in contact, so a brigade that overruns a battery or a squadron
+  pays on their numbers and not on its own. Equal bodies lose as before. *Reasoned from what the
+  shares mean; guns were taken where their teams had been shot down (Hohenlohe, Letters on
+  Artillery p. 77). `research/southern-wing-and-small-bodies-1866.md`.*
 - **Troops going back face about at once.** A body that falls back, breaks or is ordered to withdraw
   turns where it stands and moves in the same pulse; only formed troops under an ordinary order
   wheel. Columns "halted and faced about" at 60 paces (Staff, Schweinschädel).

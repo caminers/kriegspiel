@@ -699,6 +699,28 @@ func _process(_delta: float) -> bool:
 		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0; x.disordered = false; x.in_melee = false
 		x.center = Vector2(40.0 + 200.0 * [po, af].find(x), 40.0)
 
+	print("Hand-to-hand losses are measured on the smaller body")
+	for x in [po, af]:
+		x.halt(); x.blocked = false; x.morale_state = cb.STEADY; x.men = x.men_start; x.disordered = false; x.in_melee = false
+	po.center = flat; af.center = flat + Vector2(6.0, 0.0)
+	af.men = 300
+	cb._fighters = [po, af]
+	cb._melee(po, af, 1000.0, 1.0, " in a village", "", "against")
+	var paid: int = po.men_start - po.men
+	_check(paid > 0 and paid <= int(ceil(300 * cb._front_share(af) * 0.15)) + 1,
+		"a brigade that overruns 300 men in a village pays on their numbers, not its own (lost %d)" % paid)
+	for x in [po, af]:
+		x.halt(); x.blocked = false; x.morale_state = cb.STEADY; x.men = x.men_start; x.disordered = false; x.in_melee = false
+	po.center = flat; af.center = flat + Vector2(6.0, 0.0)
+	po.men = 300
+	cb._melee(po, af, 1000.0, 1.0, " in a village", "", "against")
+	var paid_d: int = af.men_start - af.men
+	_check(paid_d > 0 and paid_d <= int(ceil(300 * cb._front_share(po) * 0.15)) + 1,
+		"and a brigade beaten by 300 men loses to their steel no more than they could reach (lost %d)" % paid_d)
+	for x in [po, af]:
+		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0; x.disordered = false; x.in_melee = false
+		x.center = Vector2(40.0 + 200.0 * [po, af].find(x), 40.0)
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")

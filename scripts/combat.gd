@@ -1116,17 +1116,27 @@ func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: 
 	# Boguslawski p. 81; "the enemy seldom waits to receive the assault", Hohenlohe, Letters on
 	# Infantry p. 35; research/bayonets-in-the-open-1866-1870.md.)
 	var steel := 0.0 if where == "" and a.kind == "infantry" and d.kind == "infantry" else 1.0
-	# Only the battalions in contact pay the butcher's bill: half of a brigade counter.
+	# Only the battalions in contact pay the butcher's bill: half of a brigade counter. And no
+	# body loses to cold steel a share of more men than the enemy brought against it: a brigade
+	# that overruns a battery or a squadron pays on the battery's numbers, not on its own.
+	# (Guns in 1866 were taken where their teams had been shot down, not by a costly fight at
+	# the guns: Hohenlohe, Letters on Artillery p. 77; research/southern-wing-and-small-bodies-1866.md.)
+	var engaged_a := 0.0
+	for x in group:
+		engaged_a += x.men * _front_share(x)
+	var engaged_d: float = d.men * _front_share(d)
+	var cap_a := minf(1.0, engaged_d / maxf(1.0, engaged_a))
+	var cap_d := minf(1.0, engaged_a / maxf(1.0, engaged_d))
 	var lost_a := 0
 	for x in group:
-		lost_a += _lose(x, int(round(x.men * float(row[0]) * _front_share(x) * steel)))
+		lost_a += _lose(x, int(round(x.men * float(row[0]) * _front_share(x) * steel * cap_a)))
 		if not x.disordered:
 			x.intermixed = true
 		x.disordered = true
 		x.in_melee = true
 		x.dirty = true
 		_tire(x, FATIGUE_MELEE)
-	var lost_d := _lose(d, int(round(d.men * float(row[1]) * _front_share(d) * steel)))
+	var lost_d := _lose(d, int(round(d.men * float(row[1]) * _front_share(d) * steel * cap_d)))
 	if not d.disordered:
 		d.intermixed = true
 	d.disordered = true
