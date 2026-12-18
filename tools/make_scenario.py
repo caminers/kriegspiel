@@ -93,6 +93,15 @@ PLACED = {
     ("II Corps", "Brigade Henriquez"): (19.5, 14.5, 350),
     ("II Corps", "Corps artillery"): (17.7, 14.8, 340),
     ("II Corps", "Corps cavalry"): (18.2, 14.2, 340),
+    # The Saxons as the Prussian staff history has them at 11:00 (p. 244): the 3rd Brigade in
+    # Problus (three battalions) and Nieder Prim (two, with the 4th Rifles); the 2nd Brigade in
+    # reserve between Problus and Stresetitz; the 2nd Division sheltered with its right behind
+    # Problus, the Leib Brigade on the right and the 1st Brigade on the left. The spots behind
+    # the villages are read off the game map.
+    ("Saxon Corps", "3rd Brigade"): (14.4, 7.45, 265),
+    ("Saxon Corps", "2nd Brigade"): (15.3, 8.5, 265),
+    ("Saxon Corps", "Leib Brigade"): (15.1, 7.9, 265),
+    ("Saxon Corps", "1st Brigade"): (15.1, 7.25, 265),
 }
 
 # Gun lines broken into their batteries, where the record names them: (side, corps, unit) ->

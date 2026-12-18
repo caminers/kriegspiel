@@ -80,6 +80,8 @@
      "why": "The second advance, begun shortly before 14:00, is broken up by the Austrian fugitives and the 68th Regiment; the Leib Brigade does not advance again, and both brigades are ordered to rally behind the hill of Problus, going back through Nieder Prim under cover of 28 guns (Staff pp. 248-250). The hour is a guess between 14:00 and the storm of Nieder Prim."},
     {"at": "14:15", "who": "North Army/Saxon Corps/2nd Division", "units": ["1st Brigade"], "task": "advance", "to": [15.4, 7.5],
      "why": "The 1st Brigade, the last reserve behind Nieder Prim, is sent to hold the abatis on the south edge of the wood between Problus and Charbusitz (Staff p. 250). The wood is not on the game map; the spot is a guess."},
+    {"at": "12:45", "who": "North Army/Saxon Corps/1st Division", "units": ["2nd Brigade"], "task": "advance", "to": [14.5, 6.75], "kinds": ["infantry"],
+     "why": "At a quarter to one the Crown Prince orders up the 2nd Brigade from its reserve position between Problus and Stresetitz; at half past one it arrives on the left of the Leib Brigade, on the meadows south of Nieder Prim (Staff pp. 244, 247)."},
     {"at": "13:45", "who": "North Army/Saxon Corps/1st Division", "units": ["2nd Brigade"], "task": "attack", "to": [13.6, 6.9], "kinds": ["infantry"],
      "why": "The 2nd Saxon Brigade comes up at 13:30 and the second counter-attack starts shortly before 14:00 (Staff p. 247)."},
     {"at": "14:15", "who": "Elbe Army//15th Division", "task": "attack", "to": [14.2, 7.0], "spread": 0.6,
