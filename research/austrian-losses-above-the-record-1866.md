@@ -2,7 +2,8 @@
 
 Asked 17 December 2026, after PRs 32 and 34 were merged: with all the rules together the test
 gives Austria 63,882 lost against 42,812 in the record. Find where the extra 21,000 come from.
-Nothing here is built.
+The one rule proposed was built on 17 December 2026 (results in
+`tests/history/koniggratz_1866_broken_troops.md`).
 
 Confidence: A = stated outright in the source. B = my reading of it. Game figures are measured,
 from 32 battles (totals) or from 8 battles, seeds 1 to 8, with a temporary per-unit print every
@@ -84,7 +85,7 @@ VI 3,428.
 - No case shows a broken body halting in the open inside the enemy's fire and staying there.
 - Brigades were wrecked for the day at a third to a half lost (cases 2, 4, 5). None was destroyed.
 
-## Proposed, not built
+## Proposed (built)
 
 1. **Broken troops keep going until they are out of the enemy's reach.** A routed body does not
    halt while a formed enemy can see it within gun range, unless a formed body of its own side

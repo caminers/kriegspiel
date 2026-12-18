@@ -601,6 +601,38 @@ func _process(_delta: float) -> bool:
 	fresh.call(po); fresh.call(af)
 	cb._late.clear(); cb.events.clear()
 
+	print("Broken troops keep going until they are out of the enemy's reach")
+	var mon = _unit("Brigade Mondel", "austria")
+	for x in [po, af, mon]:
+		x.halt(); x.blocked = false; x.fatigue = 0.0; x.speed_mult = 1.0; x.morale_state = cb.STEADY
+		x.men = x.men_start; x.disordered = false; x.withdrawing = false; x.routs = 0; x.quiet = 0
+	po.center = flat; po.bearing = 90.0
+	af.center = flat + po.forward() * (4.0 + (minf(af.frontage, af.depth) + minf(po.frontage, po.depth)) * 0.5)
+	mon.center = Vector2(40.0, 40.0)
+	af.morale_state = cb.ROUTED; af.routs = 1; af.quiet = 5
+	cb._fighters = [po, af]
+	cb._los_cache.clear()
+	_check(cb.sees(po, af) and cb._in_reach_of(af) == po, "(setup) the broken brigade stands 400 m in front of a formed enemy that sees it")
+	var stood: Vector2 = af.center
+	cb.resolve([po, af])
+	cb.events.clear()
+	_check(af.morale_state == cb.ROUTED and af.has_order and af.order_target.distance_to(po.center) > stood.distance_to(po.center) + 5.0,
+		"it does not halt or rally there: it runs on, away from him")
+	af.halt(); af.center = stood; af.morale_state = cb.ROUTED; af.quiet = 5; af.men = af.men_start
+	mon.center = (po.center + af.center) * 0.5
+	po.center = flat - po.forward() * 3.0             # so that the friends between are not at close quarters
+	mon.bearing = fposmod(po.bearing + 180.0, 360.0)
+	cb._fighters = [po, af, mon]
+	cb._los_cache.clear()
+	_check(cb._in_reach_of(af) == null, "with a formed brigade of its own side between, it is covered")
+	cb._fighters = [po, af]
+	af.center = flat + po.forward() * 80.0
+	cb._los_cache.clear()
+	_check(cb._in_reach_of(af) == null, "8 km off it is out of reach")
+	for x in [po, af, mon]:
+		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0
+		x.center = Vector2(40.0 + 200.0 * [po, af, mon].find(x), 40.0)
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")

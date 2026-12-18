@@ -387,6 +387,7 @@ A unit becomes Disordered after crossing woods, villages, streams or broken grou
 ### Rout and rally
 
 - Routed units move away from the enemy at double pace, ignore orders, cannot fire and lose 2% a tick as stragglers (counted as missing; many return after the battle in campaign mode).
+- Broken troops do not halt in the enemy's sight and reach. A routed unit runs 1.5 km at a time and runs on while a formed enemy sees it within the reach of his weapons, unless a formed body of its own side stands between (within 200 m of the line). Only when covered or out of reach can it rally. *On 3 July 1866 beaten brigades rallied behind Maslowed and behind their gun line, the Guard out of Rosberitz behind a line in a hollow way, and the fugitives at Problus passed through the second line, which closed again (Prussian staff history pp. 216, 248, 262; research/austrian-losses-above-the-record-1866.md). The 1.5 km and the 200 m are guesses.*
 - A routed unit that has been out of enemy fire for 3 minutes tests to rally each tick at Morale −2, with the brigade commander's bonus. Success leaves it Shaken and Disordered; it recovers to Steady after 10 more quiet minutes.
 - A unit that routs twice in a battle rallies at −4.
 

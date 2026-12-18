@@ -49,6 +49,8 @@ const STRAGGLE_RETURN := 0.5
 ## Prisoners: routed troops with formed enemy infantry on top of them are taken, a share each
 ## pulse for a few pulses; the remnant of a wrecked unit lays down its arms. (Taking them from
 ## troops merely falling back as well gave 49,000 Austrian and 28,000 Prussian prisoners.)
+const ROUT_RUN := 15.0          # a broken body runs 1.5 km at a time
+const SCREEN_SIDE := 2.0        # a formed body covers fugitives passing within 200 m of its flank
 const OVERRUN_REACH := 3.0      # formed enemy infantry within 300 m
 const OVERRUN_SHARE := 0.10
 const OVERRUN_PULSES := 3
@@ -895,6 +897,48 @@ func _away(u, from: Vector2, distance: float) -> Vector2:
 	return Vector2(clampf(p.x, 0.5, map_size.x - 0.5), clampf(p.y, 0.5, map_size.y - 0.5))
 
 
+## The nearest formed enemy that sees a unit within the reach of its own weapons, with no
+## formed body of the unit's side standing between the two. Broken troops run on from it.
+## (Brandenstein's and Poeckh's brigades rallied behind Maslowed and behind the gun line, the
+## Guard out of Rosberitz behind a line in a hollow way, the fugitives at Problus passed through
+## the second line: Prussian staff history pp. 216, 248, 262;
+## research/austrian-losses-above-the-record-1866.md.)
+func _in_reach_of(u):
+	var best = null
+	var best_gap := INF
+	var mine := camp(u.info["side"])
+	for e in _fighters:
+		if camp(e.info["side"]) == mine or e.morale_state >= RETREATING or e.limbered:
+			continue
+		var g := gap(u, e)
+		if g > _reach(e) or g >= best_gap or not sees(e, u):
+			continue
+		if _screened(u, e):
+			continue
+		best = e
+		best_gap = g
+	return best
+
+
+## True when a formed body of the unit's own side stands on the line between it and the enemy.
+func _screened(u, e) -> bool:
+	var mine := camp(u.info["side"])
+	var line: Vector2 = e.center - u.center
+	var length := line.length()
+	if length <= 0.0:
+		return false
+	for f in _fighters:
+		if f == u or camp(f.info["side"]) != mine or f.morale_state >= RETREATING or f.limbered:
+			continue
+		var along: float = (f.center - u.center).dot(line) / length
+		if along <= 0.0 or along >= length:
+			continue
+		var off: float = absf((f.center - u.center).cross(line) / length)
+		if off <= maxf(f.frontage, f.depth) * 0.5 + SCREEN_SIDE:
+			return true
+	return false
+
+
 func _fall_back(u, from: Vector2, rout: bool, distance: float = 3.0) -> void:
 	# An unbroken brigade that was carrying out an order tells its superior the order is dead.
 	if u.parent_counter == null and u.morale_state < RETREATING and (u.has_order or u.blocked):
@@ -914,7 +958,7 @@ func _fall_back(u, from: Vector2, rout: bool, distance: float = 3.0) -> void:
 		u.speed_mult = 2.0
 		if u.guns + u.guns_left > 0:
 			_abandon_guns(u)
-		u.order_march(_away(u, from, 15.0))
+		u.order_march(_away(u, from, ROUT_RUN))
 	else:
 		u.morale_state = RETREATING
 		u.speed_mult = 1.0
@@ -2033,7 +2077,15 @@ func resolve(counters: Array) -> void:
 				var gone := _lose(u, int(round(u.men * STRAGGLE_RATE)))
 				u.missing += gone
 				u.strays += gone
-			if u.quiet >= 2:
+			# Broken troops do not halt in the enemy's sight and reach: they go on until their
+			# own formed troops or the ground cover them, and only there can they rally.
+			var chaser = _in_reach_of(u)
+			if chaser != null and not _moving(u):
+				var on: Vector2 = _away(u, chaser.center, ROUT_RUN)
+				if on.distance_to(u.center) > 1.0:
+					u.speed_mult = 2.0
+					u.order_march(on)
+			if u.quiet >= 2 and chaser == null:
 				_rally_in_person(u)
 				if morale_test(u, "rally", -2 * u.routs) == 0:
 					u.morale_state = SHAKEN
