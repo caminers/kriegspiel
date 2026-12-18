@@ -52,6 +52,16 @@ func _pct(u) -> float:
 	return 100.0 * float(u.men_start - u.men) / float(u.men_start)
 
 
+## Where a named village or wood lies on the map, in world units.
+func _place(place_name: String) -> Vector2:
+	for p in game.scenario["places"] + game.scenario["woods"]:
+		if p["name"] == place_name:
+			return Vector2(float(p["at"][0]) * 10.0, game.terrain.size.y - float(p["at"][1]) * 10.0)
+	push_error("no place called " + place_name)
+	return Vector2.ZERO
+
+
+
 func _process(_d: float) -> bool:
 	frame += 1
 	if frame < 3:
@@ -107,7 +117,7 @@ func _process(_d: float) -> bool:
 	# 3. A village held by a brigade, attacked by two brigades from one side, then from two.
 	#    Record: Rosberitz entered "on all sides, whereupon the greater part of its defenders
 	#    laid down their arms", about 3,000; Problus, stormed from one side, 300.
-	var village := Vector2(146.0, 162.0)
+	var village := _place("Problus")
 	for two in [false, true]:
 		var taken := 0; var pris := 0.0
 		for i in RUNS:

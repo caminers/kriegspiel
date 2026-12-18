@@ -282,7 +282,8 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
 - `data/koniggratz.json`    scenario: relief, places, roads, sides, units.
 - `tools/make_scenario.py`  rebuilds the unit list from the unit stats workbook
                             (needs openpyxl). Deployment anchors live at the top of this file.
-- `tools/make_map.py`       regenerates `data/height.bin` and `assets/topo.png` (needs numpy, Pillow).
+- `tools/make_map.py`       regenerates `data/height.bin` and `assets/topo.png` from the Czech survey's
+                            public services (needs numpy, Pillow and the network; frame in `tools/map_frame.py`).
 - `scripts/terrain.gd`      height field mesh and height queries.
 - `scripts/counter.gd`      counter geometry draped on the ground, marching.
 - `scripts/command.gd`      the obedience rules: checks, dice, doctrine. Numbers to tune live here
@@ -295,8 +296,16 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
 
 ### Placeholders (guesses to replace)
 
-- The map is 28 by 24 km. Relief is hand-built from approximate summit heights and
-  stream lines, not survey data. Village positions are approximate.
+- The map is 28 by 24 km of real ground: heights are the Czech laser-scanned ground model
+  (DMR 5G, sampled every 25 m) and the 37 villages stand at their surveyed places. The frame
+  is tied to real coordinates (`map.crs` and `map.origin_m` in the scenario). Still to do
+  (`research/accurate-map-koniggratz-1866.md`, stages 2 to 4): modern earthworks such as
+  motorway embankments are still in the ground; woods are ellipses sized from today's forests
+  (the Prim wood is not yet found); roads are straight lines between villages; streams follow
+  today's courses; roads, streams and field cover have no effect on movement.
+- Unit positions and the history test's objectives were sited on the earlier hand-built map
+  and moved to the real ground with the villages round them (`tools/migrate_to_real_map.py`).
+  March start times in the history test have not been re-timed for the true distances.
 - The 133 counters are the rows of the workbook's brigade-level order of battle
   (v0.2). Each corps or division has an approximate anchor for about 08:00 on 3 July
   and its units are laid out around it in a standard pattern, not in their true positions.
@@ -344,3 +353,9 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   You may reuse them with credit to "Kriegspiel contributors" and a link to this repository.
 
 Third-party sources cited in the research keep their own terms; the workbook's Sources tab lists them.
+
+### Map data credit
+
+Ground heights (DMR 5G), village reference points, stream courses and forest outlines: © ČÚZK
+(Czech Office for Surveying, Mapping and Cadastre, www.cuzk.gov.cz), open data under CC BY 4.0,
+resampled and simplified for the game.

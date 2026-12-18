@@ -7,6 +7,7 @@ const M_PER_UNIT := 100.0
 var cols := 0
 var rows := 0
 var cell := 0.5                 # world units between height samples
+var mesh_step := 1              # the drawn surface uses every mesh_step-th sample; the rules use them all
 var base_m := 0.0
 var exaggeration := 5.0         # vertical exaggeration, display only
 var heights := PackedFloat32Array()
@@ -19,6 +20,9 @@ func setup(map: Dictionary, height_path: String, texture: Texture2D) -> void:
 	size = Vector2(float(map["width_km"]), float(map["height_km"])) * 1000.0 / M_PER_UNIT
 	cols = int(round(size.x / cell)) + 1
 	rows = int(round(size.y / cell)) + 1
+	mesh_step = maxi(1, int(round(float(map.get("mesh_m", map["cell_m"])) / float(map["cell_m"]))))
+	if (cols - 1) % mesh_step != 0 or (rows - 1) % mesh_step != 0:
+		mesh_step = 1
 	heights = FileAccess.get_file_as_bytes(height_path).to_float32_array()
 	if heights.size() != cols * rows:
 		push_error("height.bin has %d samples, expected %d" % [heights.size(), cols * rows])
@@ -59,29 +63,41 @@ func rebuild() -> void:
 	var normals := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
-	verts.resize(cols * rows)
-	normals.resize(cols * rows)
-	uvs.resize(cols * rows)
+	var st := mesh_step
+	var mc := (cols - 1) / st + 1
+	var mr := (rows - 1) / st + 1
+	verts.resize(mc * mr)
+	normals.resize(mc * mr)
+	uvs.resize(mc * mr)
 	var k := exaggeration / M_PER_UNIT
-	for r in rows:
-		for c in cols:
-			var i := r * cols + c
+	for r in mr:
+		for c in mc:
+			var i := r * st * cols + c * st
+			var j := r * mc + c
 			var h := heights[i]
-			verts[i] = Vector3(c * cell, (h - base_m) * k, r * cell)
-			uvs[i] = Vector2(float(c) / (cols - 1), float(r) / (rows - 1))
-			var hl := heights[i - 1] if c > 0 else h
-			var hr := heights[i + 1] if c < cols - 1 else h
-			var hu := heights[i - cols] if r > 0 else h
-			var hd := heights[i + cols] if r < rows - 1 else h
-			normals[i] = Vector3((hl - hr) * k, 2.0 * cell, (hu - hd) * k).normalized()
-	for r in rows - 1:
-		for c in cols - 1:
-			var a := r * cols + c
+			verts[j] = Vector3(c * st * cell, (h - base_m) * k, r * st * cell)
+			uvs[j] = Vector2(float(c) / (mc - 1), float(r) / (mr - 1))
+			var hl := heights[i - st] if c > 0 else h
+			var hr := heights[i + st] if c < mc - 1 else h
+			var hu := heights[i - st * cols] if r > 0 else h
+			var hd := heights[i + st * cols] if r < mr - 1 else h
+			normals[j] = Vector3((hl - hr) * k, 2.0 * st * cell, (hu - hd) * k).normalized()
+	indices.resize((mr - 1) * (mc - 1) * 6)
+	var n := 0
+	for r in mr - 1:
+		for c in mc - 1:
+			var a := r * mc + c
 			var b := a + 1
-			var d := a + cols
+			var d := a + mc
 			var e := d + 1
 			# clockwise seen from above = front face in Godot
-			indices.append_array(PackedInt32Array([a, b, e, a, e, d]))
+			indices[n] = a
+			indices[n + 1] = b
+			indices[n + 2] = e
+			indices[n + 3] = a
+			indices[n + 4] = e
+			indices[n + 5] = d
+			n += 6
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts

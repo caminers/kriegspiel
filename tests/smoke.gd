@@ -12,6 +12,16 @@ func _initialize() -> void:
 	root.add_child(game)
 
 
+## Where a named village or wood lies on the map, in world units.
+func _place(place_name: String) -> Vector2:
+	for p in game.scenario["places"] + game.scenario["woods"]:
+		if p["name"] == place_name:
+			return Vector2(float(p["at"][0]) * 10.0, game.terrain.size.y - float(p["at"][1]) * 10.0)
+	push_error("no place called " + place_name)
+	return Vector2.ZERO
+
+
+
 func _process(_delta: float) -> bool:
 	frame += 1
 	if frame < 3:
@@ -39,7 +49,7 @@ func _process(_delta: float) -> bool:
 	print(game.order_readback.text)
 	game._staff_estimate()
 	print(game.order_estimate.text)
-	game._insert_from_map(Vector2(135.0, game.terrain.size.y - 125.0))              # Sadowa
+	game._insert_from_map(_place("Sadowa"))
 	game._right_click(Vector2(400, 300), false)
 	game._send_order()
 	# Several real orders by courier, so that delivery, the dice and execution all run.
