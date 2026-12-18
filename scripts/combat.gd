@@ -1761,16 +1761,21 @@ func break_off_cover(u, e) -> PackedStringArray:
 	return out
 
 
-## A formation ordered away while an enemy holds it in contact. With nothing to cover it the
-## test is two harder; each kind of cover makes it one easier. Taken in flank or rear it is one
-## harder. On a pass it steps clear, round the enemy if he lies on its road, and marches on.
+## A formation ordered away while an enemy holds it in contact. With something to cover the
+## move and the enemy in front only, it goes without a test. With nothing to cover it, it tests
+## two harder; taken in flank or rear it tests whatever covers it, one harder, each kind of
+## cover one easier. When it goes it steps clear, round the enemy if he lies on its road.
 func _break_off(u, e) -> void:
 	var cover := break_off_cover(u, e)
 	var mod := cover.size() - BREAK_BARE
 	if _aspect(e, u) > 0:
 		mod -= 1
 	var name_u: String = u.info["name"]
-	if morale_test(u, "break off", mod) > 0:
+	# With something to cover the move and the enemy in front only, it goes: every covered
+	# withdrawal in the record got away (six of six, research/works-fatigue-breaking-off-1866.md
+	# and research/breaking-off-with-cover-1866.md). Bare, or taken in flank or rear, it tests.
+	var covered: bool = not cover.is_empty() and _aspect(e, u) == 0
+	if not covered and morale_test(u, "break off", mod) > 0:
 		if not u.charge_note:
 			u.charge_note = true
 			_say(u, "%s cannot break off from %s%s and fights on where it stands." % [

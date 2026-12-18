@@ -312,17 +312,19 @@ func _process(_delta: float) -> bool:
 	var rear: Vector2 = leaver.center - leaver.forward() * 30.0
 	var rearguard = friend
 	var battery = _unit("Corps artillery reserve", "austria")
-	var got_away := {"bare": 0, "covered": 0}
+	var got_away := {"bare": 0, "covered": 0, "covered, taken in flank": 0}
 	var cover_names := PackedStringArray()
 	var stepped_clear := true
-	for label in ["bare", "covered"]:
-		if label == "covered":
-			rearguard.center = leaver.center - leaver.forward() * 4.5
-			rearguard.bearing = leaver.bearing
+	var front: float = leaver.bearing
+	for label in ["bare", "covered", "covered, taken in flank"]:
+		leaver.bearing = front + (90.0 if label.ends_with("flank") else 0.0)
+		if label != "bare":
+			rearguard.center = leaver.center - Vector2(sin(deg_to_rad(front)), -cos(deg_to_rad(front))) * 4.5
+			rearguard.bearing = front
 			rearguard.morale_state = cb.STEADY
 			rearguard.halt()
-			battery.center = leaver.center - leaver.forward() * 5.0 + leaver.right() * 4.0
-			battery.bearing = leaver.bearing
+			battery.center = rearguard.center + Vector2(cos(deg_to_rad(front)), sin(deg_to_rad(front))) * 4.0
+			battery.bearing = front
 			battery.halt()
 		else:
 			rearguard.center = here + Vector2(0.0, 60.0)
@@ -351,7 +353,11 @@ func _process(_delta: float) -> bool:
 	print("      got away %d times in 200 with nothing behind it, %d with %s" % [
 		got_away["bare"], got_away["covered"], ", ".join(cover_names)])
 	_check(cover_names.has("a formed line") and cover_names.has("guns"), "a formed brigade and a battery behind count as cover")
-	_check(got_away["covered"] > got_away["bare"] + 40 and got_away["bare"] > 0, "cover makes breaking off far more likely, and it is possible without")
+	print("      taken in flank with the same cover it got away %d times in 200" % got_away["covered, taken in flank"])
+	_check(got_away["covered"] == 200, "covered, with the enemy in front only, it always gets away")
+	_check(got_away["bare"] > 0 and got_away["bare"] < 160, "with nothing behind it breaking off is a test that can fail, and can pass")
+	_check(got_away["covered, taken in flank"] < 200 and got_away["covered, taken in flank"] > got_away["bare"], "taken in flank it tests even with cover, and cover still helps")
+	leaver.bearing = front
 	_check(stepped_clear, "a formation that breaks off steps away from the enemy")
 	leaver.withdrawing = false
 	leaver.via = null
