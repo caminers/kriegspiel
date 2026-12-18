@@ -93,6 +93,15 @@ PLACED = {
     ("II Corps", "Brigade Henriquez"): (19.5, 14.5, 350),
     ("II Corps", "Corps artillery"): (17.7, 14.8, 340),
     ("II Corps", "Corps cavalry"): (18.2, 14.2, 340),
+    # The Saxons as the Prussian staff history has them at 11:00 (p. 244): the 3rd Brigade in
+    # Problus (three battalions) and Nieder Prim (two, with the 4th Rifles); the 2nd Brigade in
+    # reserve between Problus and Stresetitz; the 2nd Division sheltered with its right behind
+    # Problus, the Leib Brigade on the right and the 1st Brigade on the left. The spots behind
+    # the villages are read off the game map.
+    ("Saxon Corps", "3rd Brigade"): (14.4, 7.45, 265),
+    ("Saxon Corps", "2nd Brigade"): (15.3, 8.5, 265),
+    ("Saxon Corps", "Leib Brigade"): (15.1, 7.9, 265),
+    ("Saxon Corps", "1st Brigade"): (15.1, 7.25, 265),
 }
 
 # Gun lines broken into their batteries, where the record names them: (side, corps, unit) ->
@@ -104,6 +113,14 @@ SPLIT = {
     ("austria", "IV Corps", "Corps artillery reserve"): [
         ("8-pounder Battery 10", 8), ("8-pounder Battery 9", 8), ("Horse Battery 7", 8),
         ("4-pounder Battery 4", 8), ("Horse Battery 8", 8)],
+    # The army's gun reserve fought as four divisions of four batteries, and from about 09:00 in
+    # two halves a long way apart (Österreichs Kämpfe III pp. 270-271: 1st Division batteries
+    # 2, 3, 4/VI and 6/XII, 2nd 7-10/VI, 3rd 7-10/XI, 4th 7-10/XII; the 3rd and 4th under Colonel
+    # von Tiller went to the height of Chlum and into the gun line at Langenhof, the 1st and 2nd
+    # under Lieutenant-Colonel von Hofbauer stayed and later stood between Chlum and Nedelist).
+    ("austria", "Army Artillery Reserve", "Army Artillery Reserve"): [
+        ("4th Battery Division", 32), ("3rd Battery Division", 32),
+        ("2nd Battery Division", 32), ("1st Battery Division", 32)],
 }
 
 # Field works, sited from the Prussian General Staff history (The Campaign of 1866 in Germany,
@@ -573,7 +590,7 @@ def main():
         for n, (piece, guns) in enumerate(pieces):
             f, dp = footprint("artillery", w["type"], 0, 0, guns)
             u = dict(w, name=piece, guns=guns, men=round(w["men"] * guns / w["guns"]), frontage_m=f, depth_m=dp,
-                     composition="1 battery, from %s" % w["name"], split_from=w["name"],
+                     composition="%s, from %s" % ("1 battery" if guns <= 8 else "%d batteries" % (guns // 8), w["name"]), split_from=w["name"],
                      at=[round(w["at"][0] + right[0] * (x + f / 2000), 3), round(w["at"][1] + right[1] * (x + f / 2000), 3)])
             x += f / 1000
             units.insert(at + n, u)
@@ -621,6 +638,9 @@ def main():
     S["ratings"] = ratings_from(wb)
     S["seed"] = 1866
     S["works"] = WORKS
+    # 3 July: the corn stood uncut and "very high" over the open ground (Hohenlohe, Letters on
+    # Artillery, pp. 23-24, 67; Prussian staff history pp. 107, 245 for other fields of the war).
+    S["standing_corn"] = True
     W, H = S["map"]["width_km"], S["map"]["height_km"]
     for u in units:
         assert 0.2 < u["at"][0] < W - 0.2 and 0.2 < u["at"][1] < H - 0.2, (u["name"], u["path"], u["at"])

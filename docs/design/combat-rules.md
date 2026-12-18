@@ -387,6 +387,7 @@ A unit becomes Disordered after crossing woods, villages, streams or broken grou
 ### Rout and rally
 
 - Routed units move away from the enemy at double pace, ignore orders, cannot fire and lose 2% a tick as stragglers (counted as missing; many return after the battle in campaign mode).
+- Broken troops do not halt in the enemy's sight and reach. A routed unit runs 1.5 km at a time and runs on while a formed enemy sees it within the reach of his weapons, unless a formed body of its own side stands between (within 200 m of the line). Only when covered or out of reach can it rally. *On 3 July 1866 beaten brigades rallied behind Maslowed and behind their gun line, the Guard out of Rosberitz behind a line in a hollow way, and the fugitives at Problus passed through the second line, which closed again (Prussian staff history pp. 216, 248, 262; research/austrian-losses-above-the-record-1866.md). The 1.5 km and the 200 m are guesses.*
 - A routed unit that has been out of enemy fire for 3 minutes tests to rally each tick at Morale −2, with the brigade commander's bonus. Success leaves it Shaken and Disordered; it recovers to Steady after 10 more quiet minutes.
 - A unit that routs twice in a battle rallies at −4.
 
@@ -550,8 +551,34 @@ staged fights are in `tests/chlum_episodes.gd`. All three rules apply to every s
   coming at it halts and fires as troops standing do, for both sides. Troops ordered away keep
   going. The Guard's line south of Chlum "quietly and steadily awaited" the columns from Rosberitz
   (Staff p. 262).
-- **Men lay down their arms only when their way out is cut.** "Cut off" means formed enemy infantry
-  or cavalry within 400 m on two sides, a right angle or more apart. The "surrounded and
+- **Infantry in the open does not wait for the bayonet.** When infantry attacks infantry in the
+  open and both pass their tests, the odds die still says who gives way, but neither side loses men
+  hand to hand; the cost is the fire on the way in and on the way back. In villages, woods and
+  works, and for cavalry and guns, the hand-to-hand table applies as before. *"Bayonets were never
+  once crossed in the open field, and but seldom in village or wood fights" (Boguslawski p. 81);
+  research/bayonets-in-the-open-1866-1870.md.*
+- **Hand-to-hand losses are measured on the smaller body.** Each side loses its share (3% to 15%)
+  of the smaller of the two bodies in contact, so a brigade that overruns a battery or a squadron
+  pays on their numbers and not on its own. Equal bodies lose as before. *Reasoned from what the
+  shares mean; guns were taken where their teams had been shot down (Hohenlohe, Letters on
+  Artillery p. 77). `research/southern-wing-and-small-bodies-1866.md`.*
+- **Cavalry keeps out of rifle shot unless it means to charge.** Cavalry halted within 600 m of
+  formed enemy infantry that it can see draws off 500 m, in hand, unless it has an order to attack
+  and can still charge. Infantry sent at cavalry on foot finds it gone, or stands and fires if the
+  cavalry means to charge. In action (attacking, drawing off, ordered back, beaten) cavalry trots
+  at 13 km/h; on the march it walks. Infantry with breech-loaders that is not formed tests at -1,
+  not -3, to stand against a charge. *Österreichs Kämpfe III p. 348; Boguslawski pp. 94, 157;
+  Reisswitz 1824 (600 paces at the trot in two minutes). Guesses: the 500 m and the size of the
+  breech-loader change. `research/cavalry-and-rifles-1866.md`.*
+- **Troops going back face about at once.** A body that falls back, breaks or is ordered to withdraw
+  turns where it stands and moves in the same pulse; only formed troops under an ordinary order
+  wheel. Columns "halted and faced about" at 60 paces (Staff, Schweinschädel).
+- **Broken troops fired on with their way out cut lay down their arms**: four in ten, once until
+  they rally. Troops falling back in hand do not (research/losses-of-broken-troops-1866.md).
+- **Men lay down their arms only when their way out is cut.** "Cut off" means a second body of formed
+  enemy infantry or cavalry within 400 m straight behind (within 45 degrees), as seen from the enemy
+  in front; enemies on the flanks leave the rear open (the Guard out of Rosberitz, three sides, 70
+  prisoners, against 3,000 when it was entered on all sides: Staff pp. 261-263, 285). The "surrounded and
   surrendered" result now needs that; without it the beaten side runs instead. Troops in a village,
   wood or work who are routed in a melee, or give way before one, while cut off lay down their
   arms: four in ten are taken (the figure the surrender result already used; the record says only

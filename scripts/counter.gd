@@ -24,6 +24,10 @@ const HANDLE := Color(1.0, 0.85, 0.1)
 ## Sustained rates on open ground, km/h, from the unit stats workbook (Movement sheet):
 ## infantry road march, cavalry walk, foot artillery walk.
 const SPEED_KMH := {"infantry": 4.0, "cavalry": 6.0, "artillery": 4.8, "hq": 8.0}
+## Formed cavalry at the trot: 600 paces in a two-minute move, the gallop 800 (Reisswitz 1824,
+## the scale of marches; the pace taken at 0.73 m).
+const TROT_KMH := 13.0
+const GALLOP_OVER_TROT := 800.0 / 600.0
 const TURN_DEG_PER_MIN := 30.0
 
 var terrain: Terrain
@@ -61,10 +65,13 @@ var withdrawing := false         # its order is to get away: in contact it tests
 var via = null                   # a point to pass on the way to order_target (breaking off round an enemy)
 var speed_mult := 1.0
 var quiet := 0                   # pulses since last under fire
+var smoke := false               # it fired in the last pulse: its own powder smoke hangs in front of it
 var lost_pulse := 0
 var routs := 0
 var intermixed := false          # its disorder comes from a fight it won or drew, not from being thrown back
 var missing := 0
+var trot := false                # cavalry drawing off out of fire rides at the trot until it halts
+var gave_up := false             # a part of it has laid down its arms since it last broke
 var overrun := 0                 # pulses enemy infantry has spent taking prisoners from this unit
 var strays := 0                  # stragglers from the present rout, some of whom come back
 var prisoners := 0
@@ -211,6 +218,7 @@ func order_march(target: Vector2) -> void:
 
 func halt() -> void:
 	has_order = false
+	trot = false
 	rebuild()
 
 
@@ -239,6 +247,10 @@ func march_speed() -> float:
 			weary = 0.65
 		elif fatigue >= 40.0:
 			weary = 0.85
+	# Cavalry in action does not walk: going in to attack, drawing off out of fire, ordered
+	# back or beaten, it trots, and breaks into a gallop when it runs.
+	if kind == "cavalry" and (trot or withdrawing or morale_state >= 2 or stance == "attack"):
+		return TROT_KMH * 1000.0 / 3600.0 / Terrain.M_PER_UNIT * slope * minf(speed_mult, GALLOP_OVER_TROT) * weary
 	return kmh * 1000.0 / 3600.0 / Terrain.M_PER_UNIT * formation * slope * speed_mult * weary
 
 
@@ -266,6 +278,12 @@ func advance(dt: float) -> void:
 		return
 	var want := fposmod(rad_to_deg(atan2(to.x, -to.y)), 360.0)
 	var diff := fposmod(want - bearing + 180.0, 360.0) - 180.0
+	# Troops going back face about where they stand; they do not wheel the brigade round.
+	# ("Their columns halted and faced about", "halted and fronted": Prussian staff history,
+	# Schweinschädel and p. 263; research/losses-of-broken-troops-1866.md.)
+	if absf(diff) > 90.0 and (withdrawing or morale_state >= 2):
+		bearing = fposmod(bearing + 180.0, 360.0)
+		diff = fposmod(want - bearing + 180.0, 360.0) - 180.0
 	if absf(diff) > 1.0:
 		var max_turn := TURN_DEG_PER_MIN * dt / 60.0
 		bearing = fposmod(bearing + clampf(diff, -max_turn, max_turn), 360.0)

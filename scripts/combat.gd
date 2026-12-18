@@ -49,6 +49,8 @@ const STRAGGLE_RETURN := 0.5
 ## Prisoners: routed troops with formed enemy infantry on top of them are taken, a share each
 ## pulse for a few pulses; the remnant of a wrecked unit lays down its arms. (Taking them from
 ## troops merely falling back as well gave 49,000 Austrian and 28,000 Prussian prisoners.)
+const ROUT_RUN := 15.0          # a broken body runs 1.5 km at a time
+const SCREEN_SIDE := 2.0        # a formed body covers fugitives passing within 200 m of its flank
 const OVERRUN_REACH := 3.0      # formed enemy infantry within 300 m
 const OVERRUN_SHARE := 0.10
 const OVERRUN_PULSES := 3
@@ -79,6 +81,7 @@ const GALLOP := 1.5             # a charge that covers 150 m or more has momentu
 # A brigadier ordered to attack closes with the bayonet at even weight or better. At worse
 # he decides for himself, on Aggression and his army's doctrine, and thinks again every
 # 15 minutes; one who decides against it engages by fire and says so.
+const CUT_OFF_ARC := 0.707      # cosine of 45 degrees: how square behind it the second enemy must be
 const SUPPORT_NEAR := 4.0
 const SUPPORT_WEIGHT := 0.5
 const CLOSE_ODDS := 1.0
@@ -113,6 +116,7 @@ const ALWAYS_SEEN := 3.0        # inside 300 m nothing is hidden
 # --- breaking off (first guesses: the record gives the kinds of cover, not their weight) ---
 const BREAK_BARE := 2           # the test is this much harder with nothing covering the move
 const BREAK_STEP := 5.0         # it steps 500 m clear, out of effective rifle range
+const RIFLE_SHOT := 6.0         # map units searched for infantry whose rifles reach (long range, 600 m)
 const BREAK_GUNS_REACH := 12.0  # friendly guns within 1,200 m of the enemy and seeing him
 const BREAK_HORSE_REACH := 6.0  # formed friendly cavalry within 600 m
 
@@ -153,6 +157,7 @@ const OUT := 2
 const AMMO_NAMES := ["ammunition full", "ammunition LOW", "OUT of ammunition"]
 const LOW_BELOW := 0.25
 const LONG_RANGE_RATE := 0.3    # slow, deliberate fire beyond effective range
+const CORN_SIGHT_M := 225.0     # 300 paces: where guns in their smoke first see skirmishers in the corn
 const REFILL_ROUNDS := 10.0     # rounds a man per quiet pulse from the battalion carts
 const REFILL_SHELLS := 5.0      # rounds a gun per quiet pulse from the wagons
 
@@ -187,6 +192,7 @@ func _init(scenario: Dictionary, p_terrain) -> void:
 	commanders = scenario["commanders"]
 	nations = scenario["nations"]
 	seed_value = int(scenario.get("seed", 1866))
+	standing_corn = bool(scenario.get("standing_corn", false))
 	visibility_m = float(scenario.get("visibility_m", 5000.0))
 	terrain = p_terrain
 	map_size = terrain.size
@@ -400,9 +406,31 @@ func _target_for(a, fighters: Array):
 			near.append([g, b])
 	near.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
 	for entry in near:
-		if sees(a, entry[1]):
+		if sees(a, entry[1]) and not hidden_in_corn(a, entry[1]):
 			return entry[1]
 	return null
+
+
+## Guns in their own powder smoke do not see infantry in open order coming on through standing
+## corn until it is within 300 paces: the Guard's skirmishers "advancing in very high corn, had
+## approached to within 200 or 300 paces of the enemy's artillery, who could not see them on
+## account of the thick smoke caused by his fire" (Hohenlohe, Letters on Artillery, p. 67;
+## research/corn-and-smoke-1866.md). The smoke is the battery's own, from firing in the last
+## pulse. Infantry that fires shows itself by its own smoke. Columns, cavalry and guns stand
+## above the corn.
+var standing_corn := false       # the scenario's season: crops uncut on the open ground
+
+
+func hidden_in_corn(a, b) -> bool:
+	if not standing_corn or a.kind == "infantry" or a.guns <= 0 or not a.smoke:
+		return false
+	if not _open_order(b) or b.smoke or b.morale_state >= RETREATING or b.in_melee:
+		return false
+	return gap(a, b) * 100.0 > CORN_SIGHT_M and _in_open(b)
+
+
+func _in_open(u) -> bool:
+	return float(cover_at(u.center)["c"]) >= 1.0
 
 
 # ------------------------------------------------------------------ fire ----
@@ -895,6 +923,48 @@ func _away(u, from: Vector2, distance: float) -> Vector2:
 	return Vector2(clampf(p.x, 0.5, map_size.x - 0.5), clampf(p.y, 0.5, map_size.y - 0.5))
 
 
+## The nearest formed enemy that sees a unit within the reach of its own weapons, with no
+## formed body of the unit's side standing between the two. Broken troops run on from it.
+## (Brandenstein's and Poeckh's brigades rallied behind Maslowed and behind the gun line, the
+## Guard out of Rosberitz behind a line in a hollow way, the fugitives at Problus passed through
+## the second line: Prussian staff history pp. 216, 248, 262;
+## research/austrian-losses-above-the-record-1866.md.)
+func _in_reach_of(u):
+	var best = null
+	var best_gap := INF
+	var mine := camp(u.info["side"])
+	for e in _fighters:
+		if camp(e.info["side"]) == mine or e.morale_state >= RETREATING or e.limbered:
+			continue
+		var g := gap(u, e)
+		if g > _reach(e) or g >= best_gap or not sees(e, u):
+			continue
+		if _screened(u, e):
+			continue
+		best = e
+		best_gap = g
+	return best
+
+
+## True when a formed body of the unit's own side stands on the line between it and the enemy.
+func _screened(u, e) -> bool:
+	var mine := camp(u.info["side"])
+	var line: Vector2 = e.center - u.center
+	var length := line.length()
+	if length <= 0.0:
+		return false
+	for f in _fighters:
+		if f == u or camp(f.info["side"]) != mine or f.morale_state >= RETREATING or f.limbered:
+			continue
+		var along: float = (f.center - u.center).dot(line) / length
+		if along <= 0.0 or along >= length:
+			continue
+		var off: float = absf((f.center - u.center).cross(line) / length)
+		if off <= maxf(f.frontage, f.depth) * 0.5 + SCREEN_SIDE:
+			return true
+	return false
+
+
 func _fall_back(u, from: Vector2, rout: bool, distance: float = 3.0) -> void:
 	# An unbroken brigade that was carrying out an order tells its superior the order is dead.
 	if u.parent_counter == null and u.morale_state < RETREATING and (u.has_order or u.blocked):
@@ -914,7 +984,7 @@ func _fall_back(u, from: Vector2, rout: bool, distance: float = 3.0) -> void:
 		u.speed_mult = 2.0
 		if u.guns + u.guns_left > 0:
 			_abandon_guns(u)
-		u.order_march(_away(u, from, 15.0))
+		u.order_march(_away(u, from, ROUT_RUN))
 	else:
 		u.morale_state = RETREATING
 		u.speed_mult = 1.0
@@ -998,21 +1068,33 @@ func taken_in(a, d) -> int:
 	return aspect
 
 
-## Is the way out of `d` cut? Formed enemy infantry or cavalry within 400 m on two sides of it,
-## a right angle or more apart as seen from `d`.
-func cut_off(d) -> bool:
-	var dirs: Array = []
+## Is the way out of `d` cut? The way out is straight back from the enemy it is dealing with
+## (`from`, or the nearest formed enemy). It is cut when another body of formed enemy infantry
+## or cavalry stands within 400 m in that direction, within 45 degrees either side. An enemy on
+## each flank as well as in front leaves the rear open: the Guard went out of Rosberitz with
+## the enemy on three sides and left 70 prisoners; the Austrians in it an hour later, entered
+## "on all sides", left 3,000 (Prussian staff history pp. 261-263, 285).
+func cut_off(d, from = null) -> bool:
 	var mine := camp(d.info["side"])
+	var ring: Array = []
+	var front = from
+	var front_gap := INF
 	for e in _fighters:
 		if camp(e.info["side"]) == mine or e.morale_state >= RETREATING or e.kind == "artillery" or e.kind == "hq":
 			continue
-		if gap(e, d) > SUPPORT_NEAR:
+		var g := gap(e, d)
+		if g > SUPPORT_NEAR:
 			continue
-		var dir: Vector2 = (e.center - d.center).normalized()
-		for other in dirs:
-			if dir.dot(other) <= 0.0:
-				return true
-		dirs.append(dir)
+		ring.append(e)
+		if from == null and g < front_gap:
+			front = e
+			front_gap = g
+	if front == null:
+		return false
+	var back: Vector2 = (d.center - front.center).normalized()
+	for e in ring:
+		if e != front and (e.center - d.center).normalized().dot(back) >= CUT_OFF_ARC:
+			return true
 	return false
 
 
@@ -1044,26 +1126,42 @@ func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: 
 	# Men lay down their arms when their way out is cut, and not otherwise. A beaten body in a
 	# village or wood with the enemy on two sides is cut off; one in the open, or with only
 	# one enemy before it, runs.
-	if result == "DS" and not cut_off(d):
+	if result == "DS" and not cut_off(d, a):
 		result = "DR"
-	elif result == "DR" and where != "" and cut_off(d):
+	elif result == "DR" and where != "" and cut_off(d, a):
 		result = "DS"
 	var row: Array = MELEE[result]
 	var outcome: String = row[2]
 	var had: int = d.guns
 	var group: Array = [a]
 	group.append_array(partners)
-	# Only the battalions in contact pay the butcher's bill: half of a brigade counter.
+	# Infantry against infantry in the open: the dice say who gives way, but nobody waits for
+	# the bayonet, so there is no butcher's bill beyond the fire already taken. ("Bayonets were
+	# never once crossed in the open field, and but seldom in village or wood fights",
+	# Boguslawski p. 81; "the enemy seldom waits to receive the assault", Hohenlohe, Letters on
+	# Infantry p. 35; research/bayonets-in-the-open-1866-1870.md.)
+	var steel := 0.0 if where == "" and a.kind == "infantry" and d.kind == "infantry" else 1.0
+	# Only the battalions in contact pay the butcher's bill: half of a brigade counter. And no
+	# body loses to cold steel a share of more men than the enemy brought against it: a brigade
+	# that overruns a battery or a squadron pays on the battery's numbers, not on its own.
+	# (Guns in 1866 were taken where their teams had been shot down, not by a costly fight at
+	# the guns: Hohenlohe, Letters on Artillery p. 77; research/southern-wing-and-small-bodies-1866.md.)
+	var engaged_a := 0.0
+	for x in group:
+		engaged_a += x.men * _front_share(x)
+	var engaged_d: float = d.men * _front_share(d)
+	var cap_a := minf(1.0, engaged_d / maxf(1.0, engaged_a))
+	var cap_d := minf(1.0, engaged_a / maxf(1.0, engaged_d))
 	var lost_a := 0
 	for x in group:
-		lost_a += _lose(x, int(round(x.men * float(row[0]) * _front_share(x))))
+		lost_a += _lose(x, int(round(x.men * float(row[0]) * _front_share(x) * steel * cap_a)))
 		if not x.disordered:
 			x.intermixed = true
 		x.disordered = true
 		x.in_melee = true
 		x.dirty = true
 		_tire(x, FATIGUE_MELEE)
-	var lost_d := _lose(d, int(round(d.men * float(row[1]) * _front_share(d))))
+	var lost_d := _lose(d, int(round(d.men * float(row[1]) * _front_share(d) * steel * cap_d)))
 	if not d.disordered:
 		d.intermixed = true
 	d.disordered = true
@@ -1265,6 +1363,15 @@ func _assault(a, d) -> void:
 			_say(a, "%s halts in front of %s: the men are spent, and it engages by fire." % [name_a, name_d])
 		return
 	a.charge_note = false
+	# Horsemen do not wait for infantry to come at them on foot: they charge it or they go.
+	# Against horsemen who mean to charge, the infantry stands and fires.
+	if d.kind == "cavalry" and _draws_off(d, a):
+		if not _moving(d):
+			_draw_off(d, a)
+		a.blocked = false
+		return
+	if d.kind == "cavalry" and d.stance == "attack" and _can_charge(d):
+		return
 	var partners := _attack_partners(a, d)
 	var group: Array = [a]
 	group.append_array(partners)
@@ -1342,7 +1449,7 @@ func _assault(a, d) -> void:
 		# Troops in a village, wood or work who give way with the enemy on two sides have
 		# nowhere to go: Rosberitz was entered "on all sides, whereupon the greater part of
 		# its defenders laid down their arms".
-		var trapped: bool = where != "" and cut_off(d)
+		var trapped: bool = where != "" and cut_off(d, a)
 		if trapped:
 			_lay_down_arms(d, a)
 		else:
@@ -1448,7 +1555,9 @@ func _charge(a, d) -> void:
 			if _breech(d):
 				mod_d += 1
 		else:
-			mod_d -= 3
+			# Infantry with breech-loaders, "even if defeated and dispersed, still possesses
+			# great power of resistance against" cavalry (Boguslawski p. 157; p. 94).
+			mod_d -= 1 if _breech(d) else 3
 	elif aspect > 0:
 		mod_d -= 2
 	var fail_d := morale_test(d, "stand", mod_d)
@@ -1526,7 +1635,7 @@ func _guns_under_rifles(rifled: Dictionary) -> Dictionary:
 			continue
 		if reactions != null and reactions._hold_level(u) <= 1:
 			continue                                    # ordered to stand fast
-		if not sees(u, e) or cut_off(u):
+		if not sees(u, e) or cut_off(u, e):
 			continue
 		going[u] = true
 		u.limbered = true
@@ -1544,6 +1653,44 @@ func _guns_under_rifles(rifled: Dictionary) -> Dictionary:
 			"text": "%s has %s within rifle shot and has limbered up to take a position farther back." % [
 				u.info["name"], e.info["name"]]})
 	return going
+
+
+## Cavalry that is not about to charge does not stand within rifle shot of formed infantry
+## (the rifles' long range): it draws off, in hand, before the fire tells. ("Die Cavallerie-Division Holstein musste sich aus dem Feuer ziehen", Österreichs
+## Kämpfe III p. 348; "we are obliged to keep them further back", Boguslawski p. 157;
+## research/cavalry-and-rifles-1866.md.) It stays unless ordered to stand fast, cut off, or
+## unable to see who is firing. Horsemen with an order to attack who can still charge stay.
+func _draws_off(u, e) -> bool:
+	if u.kind != "cavalry" or u.morale_state >= RETREATING:
+		return false
+	if u.stance == "attack" and _can_charge(u):
+		return false
+	if reactions != null and reactions._hold_level(u) <= 1:
+		return false
+	return sees(u, e) and not cut_off(u, e)
+
+
+func _draw_off(u, e) -> void:
+	u.blocked = false
+	u.withdrawing = false
+	u.stance = "advance"
+	var to := _away(u, e.center, BREAK_STEP)
+	u.bearing = fposmod(rad_to_deg(atan2(to.x - u.center.x, -(to.y - u.center.y))), 360.0)
+	u.order_march(to)
+	u.trot = true
+	u.dirty = true
+	_late.append({
+		"unit": u, "order_dead": u, "drew_off": true,
+		"text": "%s has %s within rifle shot and has drawn off out of the fire." % [u.info["name"], e.info["name"]]})
+
+
+func _horse_under_rifles(fighters: Array) -> void:
+	for u in fighters:
+		if u.kind != "cavalry" or _moving(u):
+			continue                                    # riding past, or already going
+		var e = _formed_enemy_near(u, RIFLE_SHOT, true)
+		if e != null and gap(u, e) * 100.0 <= float(e.rating["long_m"]) and _draws_off(u, e):
+			_draw_off(u, e)
 
 
 ## Guns whose teams were shot down stay where they are when their battery drives off, and
@@ -1638,16 +1785,21 @@ func break_off_cover(u, e) -> PackedStringArray:
 	return out
 
 
-## A formation ordered away while an enemy holds it in contact. With nothing to cover it the
-## test is two harder; each kind of cover makes it one easier. Taken in flank or rear it is one
-## harder. On a pass it steps clear, round the enemy if he lies on its road, and marches on.
+## A formation ordered away while an enemy holds it in contact. With something to cover the
+## move and the enemy in front only, it goes without a test. With nothing to cover it, it tests
+## two harder; taken in flank or rear it tests whatever covers it, one harder, each kind of
+## cover one easier. When it goes it steps clear, round the enemy if he lies on its road.
 func _break_off(u, e) -> void:
 	var cover := break_off_cover(u, e)
 	var mod := cover.size() - BREAK_BARE
 	if _aspect(e, u) > 0:
 		mod -= 1
 	var name_u: String = u.info["name"]
-	if morale_test(u, "break off", mod) > 0:
+	# With something to cover the move and the enemy in front only, it goes: every covered
+	# withdrawal in the record got away (six of six, research/works-fatigue-breaking-off-1866.md
+	# and research/breaking-off-with-cover-1866.md). Bare, or taken in flank or rear, it tests.
+	var covered: bool = not cover.is_empty() and _aspect(e, u) == 0
+	if not covered and morale_test(u, "break off", mod) > 0:
 		if not u.charge_note:
 			u.charge_note = true
 			_say(u, "%s cannot break off from %s%s and fights on where it stands." % [
@@ -1920,6 +2072,7 @@ func resolve(counters: Array) -> void:
 			brigade_of(u).leader["exposed"] = false
 			if _moving(u):
 				_tire(u, FATIGUE_MARCH * PULSE_MIN * maxf(1.0, u.speed_mult * u.speed_mult))
+			u.smoke = u.firing
 			if u.firing:
 				u.firing = false
 				u.dirty = true
@@ -1927,8 +2080,11 @@ func resolve(counters: Array) -> void:
 	for u in fighters:
 		_face_enemy(u, fighters)
 
+	_horse_under_rifles(fighters)                       # cavalry keeps out of rifle shot before the fire
+
 	# 1. Fire, all worked out from the same positions, at the nearest enemy in sight.
 	var damage := {}
+	var by_rifles := {}                                 # the part of it done by small arms
 	var shooter := {}
 	var tiring := {}
 	var rifles := {}
@@ -1956,6 +2112,7 @@ func resolve(counters: Array) -> void:
 		var minutes: float = LIMBER_MIN if going.has(t) and a.kind == "infantry" else PULSE_MIN
 		var hits: float = per_minute * minutes * float(FIRE_DIE[_d6(a, "fire") - 1])
 		damage[t] = float(damage.get(t, 0.0)) + hits
+		by_rifles[t] = float(by_rifles.get(t, 0.0)) + hits * _rifle_part / per_minute
 		_tally_fire(a, t, hits, per_minute)
 		shooter[t] = a
 		a.firing = true
@@ -1976,7 +2133,12 @@ func resolve(counters: Array) -> void:
 		var before: int = t.men
 		var hits: float = damage[t]
 		if t.kind == "artillery":
-			t.gun_damage += hits
+			# Only rifles put guns out of action, by shooting down teams and detachments. Shell
+			# and shrapnel hit men and horses, but in 1866 took off no gun: of nearly 200 guns
+			# taken at Königgrätz "not one ... had been injured by fire", and one gun was
+			# disabled by fire in the whole war (Hohenlohe, Letters on Artillery, p. 73;
+			# research/guns-not-dismounted-1866.md).
+			t.gun_damage += float(by_rifles.get(t, 0.0))
 			while t.gun_damage >= 10.0 and t.guns > 0:
 				t.gun_damage -= 10.0
 				t.guns -= 1
@@ -1984,6 +2146,16 @@ func resolve(counters: Array) -> void:
 					t.guns_left += 1                    # its team is down: the gun stays where it is
 			hits *= 0.5
 		var lost := _lose(t, int(round(hits)))
+		# Broken troops under fire with enemy infantry on two sides lay down their arms: four
+		# in ten, once, and the rest get out as they can. (Rosberitz, Wsestar, the 11th
+		# Division's 5,000: Prussian staff history pp. 227, 285-291.) Troops falling back in
+		# hand do not: the Guard went out of Rosberitz with the enemy on three sides, left 70
+		# prisoners and stood again 500 m back (pp. 261-263).
+		if lost > 0 and t.kind == "infantry" and t.morale_state == ROUTED and not t.gave_up and t.men >= 20 and cut_off(t, shooter[t]):
+			t.gave_up = true
+			var taken := _lose(t, int(round(t.men * 0.4)))
+			t.prisoners += taken
+			_say(shooter[t], "%s, broken and with the enemy on two sides, has laid down its arms under fire: %d prisoners." % [t.info["name"], taken])
 		t.lost_pulse = lost
 		t.quiet = 0
 		var strain := FATIGUE_FIGHT if lost >= HOT_LOSS * before else FATIGUE_LIGHT
@@ -2033,13 +2205,22 @@ func resolve(counters: Array) -> void:
 				var gone := _lose(u, int(round(u.men * STRAGGLE_RATE)))
 				u.missing += gone
 				u.strays += gone
-			if u.quiet >= 2:
+			# Broken troops do not halt in the enemy's sight and reach: they go on until their
+			# own formed troops or the ground cover them, and only there can they rally.
+			var chaser = _in_reach_of(u)
+			if chaser != null and not _moving(u):
+				var on: Vector2 = _away(u, chaser.center, ROUT_RUN)
+				if on.distance_to(u.center) > 1.0:
+					u.speed_mult = 2.0
+					u.order_march(on)
+			if u.quiet >= 2 and chaser == null:
 				_rally_in_person(u)
 				if morale_test(u, "rally", -2 * u.routs) == 0:
 					u.morale_state = SHAKEN
 					u.speed_mult = 1.0
 					u.pursued = 0
 					u.overrun = 0
+					u.gave_up = false
 					var back := int(round(u.strays * STRAGGLE_RETURN))
 					u.men += back
 					u.missing -= back

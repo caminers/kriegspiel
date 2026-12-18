@@ -312,17 +312,19 @@ func _process(_delta: float) -> bool:
 	var rear: Vector2 = leaver.center - leaver.forward() * 30.0
 	var rearguard = friend
 	var battery = _unit("Corps artillery reserve", "austria")
-	var got_away := {"bare": 0, "covered": 0}
+	var got_away := {"bare": 0, "covered": 0, "covered, taken in flank": 0}
 	var cover_names := PackedStringArray()
 	var stepped_clear := true
-	for label in ["bare", "covered"]:
-		if label == "covered":
-			rearguard.center = leaver.center - leaver.forward() * 4.5
-			rearguard.bearing = leaver.bearing
+	var front: float = leaver.bearing
+	for label in ["bare", "covered", "covered, taken in flank"]:
+		leaver.bearing = front + (90.0 if label.ends_with("flank") else 0.0)
+		if label != "bare":
+			rearguard.center = leaver.center - Vector2(sin(deg_to_rad(front)), -cos(deg_to_rad(front))) * 4.5
+			rearguard.bearing = front
 			rearguard.morale_state = cb.STEADY
 			rearguard.halt()
-			battery.center = leaver.center - leaver.forward() * 5.0 + leaver.right() * 4.0
-			battery.bearing = leaver.bearing
+			battery.center = rearguard.center + Vector2(cos(deg_to_rad(front)), sin(deg_to_rad(front))) * 4.0
+			battery.bearing = front
 			battery.halt()
 		else:
 			rearguard.center = here + Vector2(0.0, 60.0)
@@ -351,11 +353,80 @@ func _process(_delta: float) -> bool:
 	print("      got away %d times in 200 with nothing behind it, %d with %s" % [
 		got_away["bare"], got_away["covered"], ", ".join(cover_names)])
 	_check(cover_names.has("a formed line") and cover_names.has("guns"), "a formed brigade and a battery behind count as cover")
-	_check(got_away["covered"] > got_away["bare"] + 40 and got_away["bare"] > 0, "cover makes breaking off far more likely, and it is possible without")
+	print("      taken in flank with the same cover it got away %d times in 200" % got_away["covered, taken in flank"])
+	_check(got_away["covered"] == 200, "covered, with the enemy in front only, it always gets away")
+	_check(got_away["bare"] > 0 and got_away["bare"] < 160, "with nothing behind it breaking off is a test that can fail, and can pass")
+	_check(got_away["covered, taken in flank"] < 200 and got_away["covered, taken in flank"] > got_away["bare"], "taken in flank it tests even with cover, and cover still helps")
+	leaver.bearing = front
 	_check(stepped_clear, "a formation that breaks off steps away from the enemy")
 	leaver.withdrawing = false
 	leaver.via = null
 	leaver.halt()
+
+	print("Corn and smoke: guns in their own smoke and skirmishers coming on through standing corn")
+	var corn_was: bool = cb.standing_corn
+	cb.standing_corn = true
+	first.morale_state = cb.STEADY
+	first.in_melee = false
+	first.smoke = false
+	_stage(first, holder, 600.0, here)
+	battery.center = holder.center
+	battery.bearing = holder.bearing
+	battery.halt()
+	battery.morale_state = cb.STEADY
+	battery.smoke = true
+	cb._fighters = [first, battery]
+	cb._los_cache.clear()
+	var far_gap: float = cb.gap(battery, first) * 100.0
+	_check(cb.sees(battery, first) and cb.hidden_in_corn(battery, first) and cb._target_for(battery, [first, battery]) == null,
+		"a battery in its own smoke does not see open-order infantry in the corn at %d m" % roundi(far_gap))
+	battery.smoke = false
+	_check(not cb.hidden_in_corn(battery, first) and cb._target_for(battery, [first, battery]) == first, "with its smoke cleared it does")
+	battery.smoke = true
+	first.smoke = true
+	_check(not cb.hidden_in_corn(battery, first), "infantry that fires shows itself by its own smoke")
+	first.smoke = false
+	cb.standing_corn = false
+	_check(not cb.hidden_in_corn(battery, first), "with the corn cut it is seen")
+	cb.standing_corn = true
+	holder.smoke = false
+	_check(not cb.hidden_in_corn(battery, holder) and not cb.hidden_in_corn(first, holder), "columns stand above the corn, and infantry is not blinded by this rule")
+	first.center = battery.center + (first.center - battery.center).normalized() * (2.0 + (minf(first.frontage, first.depth) + minf(battery.frontage, battery.depth)) * 0.5)
+	_check(cb.gap(battery, first) * 100.0 <= cb.CORN_SIGHT_M and not cb.hidden_in_corn(battery, first), "inside 300 paces the skirmishers are seen")
+	cb.standing_corn = corn_was
+	battery.smoke = false
+	battery.center = here + Vector2(0.0, 70.0)
+
+	print("Gun against gun: shell fire hits men and horses but takes off no gun")
+	var pguns = _unit("Corps reserve artillery", "prussia")
+	pguns.center = here + Vector2(-8.0, 0.0)
+	pguns.bearing = 90.0
+	pguns.halt()
+	pguns.morale_state = cb.STEADY
+	pguns.guns = int(pguns.info["guns"])
+	pguns.guns_left = 0
+	pguns.gun_damage = 0.0
+	pguns.shells = pguns.shells_full
+	battery.gun_damage = 0.0
+	battery.center = here
+	battery.bearing = 270.0
+	battery.halt()
+	battery.morale_state = cb.STEADY
+	var guns_a: int = battery.guns
+	var guns_p: int = pguns.guns
+	var men_a: int = battery.men
+	var men_p: int = pguns.men
+	cb._los_cache.clear()
+	for i in 20:
+		cb.resolve([battery, pguns])
+	print("      after an hour at %d m: the Austrian guns %d men down and %d guns, the Prussian %d men and %d guns" % [
+		roundi(cb.gap(battery, pguns) * 100.0), men_a - battery.men, guns_a - battery.guns, men_p - pguns.men, guns_p - pguns.guns])
+	_check(cb.sees(battery, pguns) and battery.men < men_a and pguns.men < men_p, "an hour's duel costs both batteries men")
+	_check(battery.guns == guns_a and pguns.guns == guns_p, "and neither loses a gun to shell fire")
+	battery.center = here + Vector2(0.0, 70.0)
+	pguns.center = here + Vector2(0.0, 90.0)
+	battery.morale_state = cb.STEADY
+	cb.events.clear()
 
 	print("Fire inside effective range, slackening, supports in sight, and what a village holds")
 	first.morale_state = cb.STEADY
@@ -462,7 +533,9 @@ func _process(_delta: float) -> bool:
 	_check(not cb.cut_off(af), "one enemy in front does not cut a brigade off")
 	p2.center = af.center * 2.0 - po.center
 	cb._fighters = [af, po, p2]
-	_check(cb.cut_off(af), "enemies on two sides do")
+	_check(cb.cut_off(af), "an enemy in front and one behind do")
+	p2.center = af.center + (af.center - po.center).orthogonal()
+	_check(not cb.cut_off(af, po), "an enemy in front and one on the flank leave the way back open")
 	for x in [po, p2, af]:
 		x.blocked = false; x.halt()
 
@@ -600,6 +673,165 @@ func _process(_delta: float) -> bool:
 		"troops ordered away do not halt for it")
 	fresh.call(po); fresh.call(af)
 	cb._late.clear(); cb.events.clear()
+
+	print("Broken troops keep going until they are out of the enemy's reach")
+	var mon = _unit("Brigade Mondel", "austria")
+	for x in [po, af, mon]:
+		x.halt(); x.blocked = false; x.fatigue = 0.0; x.speed_mult = 1.0; x.morale_state = cb.STEADY
+		x.men = x.men_start; x.disordered = false; x.withdrawing = false; x.routs = 0; x.quiet = 0
+	po.center = flat; po.bearing = 90.0
+	af.center = flat + po.forward() * (4.0 + (minf(af.frontage, af.depth) + minf(po.frontage, po.depth)) * 0.5)
+	mon.center = Vector2(40.0, 40.0)
+	af.morale_state = cb.ROUTED; af.routs = 1; af.quiet = 5
+	cb._fighters = [po, af]
+	cb._los_cache.clear()
+	_check(cb.sees(po, af) and cb._in_reach_of(af) == po, "(setup) the broken brigade stands 400 m in front of a formed enemy that sees it")
+	var stood: Vector2 = af.center
+	cb.resolve([po, af])
+	cb.events.clear()
+	_check(af.morale_state == cb.ROUTED and af.has_order and af.order_target.distance_to(po.center) > stood.distance_to(po.center) + 5.0,
+		"it does not halt or rally there: it runs on, away from him")
+	af.halt(); af.center = stood; af.morale_state = cb.ROUTED; af.quiet = 5; af.men = af.men_start
+	mon.center = (po.center + af.center) * 0.5
+	po.center = flat - po.forward() * 3.0             # so that the friends between are not at close quarters
+	mon.bearing = fposmod(po.bearing + 180.0, 360.0)
+	cb._fighters = [po, af, mon]
+	cb._los_cache.clear()
+	_check(cb._in_reach_of(af) == null, "with a formed brigade of its own side between, it is covered")
+	cb._fighters = [po, af]
+	af.center = flat + po.forward() * 80.0
+	cb._los_cache.clear()
+	_check(cb._in_reach_of(af) == null, "8 km off it is out of reach")
+	for x in [po, af, mon]:
+		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0
+		x.center = Vector2(40.0 + 200.0 * [po, af, mon].find(x), 40.0)
+
+	print("Troops going back face about at once; broken troops with the enemy on two sides give up")
+	for x in [po, af, mon]:
+		x.halt(); x.blocked = false; x.fatigue = 0.0; x.speed_mult = 1.0; x.morale_state = cb.STEADY
+		x.men = x.men_start; x.disordered = false; x.withdrawing = false; x.routs = 0; x.gave_up = false; x.prisoners = 0
+		x.center = Vector2(40.0 + 200.0 * [po, af, mon].find(x), 40.0)
+	af.center = flat; af.bearing = 90.0
+	var behind: Vector2 = flat - af.forward() * 10.0
+	af.order_march(behind)
+	af.advance(20.0)
+	_check(af.center.distance_to(flat) < 0.01, "a formed brigade ordered to its rear still wheels before it moves")
+	af.halt(); af.center = flat; af.bearing = 90.0
+	af.morale_state = cb.RETREATING
+	af.order_march(behind)
+	af.advance(20.0)
+	_check(af.center.distance_to(flat) > 0.1 and af.center.distance_to(behind) < 10.0, "a brigade falling back faces about and is moving within 20 seconds")
+	af.halt(); af.center = flat; af.bearing = 90.0; af.morale_state = cb.ROUTED; af.routs = 1
+	var po2 = _unit("6th Brigade", "prussia")
+	po.center = flat + Vector2(5.0, 0.0); po.bearing = 270.0
+	po2.halt(); po2.blocked = false; po2.morale_state = cb.STEADY; po2.men = po2.men_start
+	po2.center = flat - Vector2(5.0, 0.0); po2.bearing = 90.0
+	cb._los_cache.clear()
+	var had: int = af.men
+	cb.resolve([po, po2, af])
+	cb.events.clear()
+	_check(af.prisoners >= int(had * 0.3) and af.gave_up, "a broken brigade fired on with enemy infantry on two sides lays down its arms (%d of %d taken)" % [af.prisoners, had])
+	var after_first: int = af.prisoners
+	af.center = flat; af.halt()
+	cb.resolve([po, po2, af])
+	cb.events.clear()
+	_check(af.prisoners - after_first < int(af.men * 0.4), "it does so once, not every pulse")
+	af.halt(); af.center = flat; af.morale_state = cb.RETREATING; af.men = af.men_start; af.prisoners = 0; af.gave_up = false
+	af.order_march(flat + Vector2(0.0, 10.0))
+	cb._los_cache.clear()
+	cb.resolve([po, po2, af])
+	cb.events.clear()
+	_check(not af.gave_up, "a brigade falling back in hand between two enemies is fired on but does not lay down its arms")
+	af.halt(); af.center = flat; af.morale_state = cb.ROUTED; af.men = af.men_start; af.prisoners = 0; af.gave_up = false
+	po2.center = Vector2(40.0, 80.0)
+	cb._los_cache.clear()
+	cb.resolve([po, af])
+	cb.events.clear()
+	_check(not af.gave_up, "with the enemy on one side only it runs and is shot at, as before")
+	for x in [po, po2, af, mon]:
+		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0; x.gave_up = false; x.prisoners = 0
+		x.center = Vector2(40.0 + 200.0 * [po, po2, af, mon].find(x), 40.0)
+
+	print("Infantry in the open does not wait for the bayonet")
+	for x in [po, af]:
+		x.halt(); x.blocked = false; x.fatigue = 0.0; x.speed_mult = 1.0; x.morale_state = cb.STEADY
+		x.men = x.men_start; x.disordered = false; x.withdrawing = false; x.routs = 0; x.gave_up = false; x.prisoners = 0
+	po.center = flat; af.center = flat + Vector2(6.0, 0.0)
+	cb._fighters = [po, af]
+	cb._melee(af, po, 1.0, 1000.0, "", "", "against")
+	_check(po.men == po.men_start and af.men == af.men_start and af.morale_state >= cb.RETREATING,
+		"beaten in the open, the attackers go back and neither side loses men hand to hand")
+	for x in [po, af]:
+		x.halt(); x.blocked = false; x.morale_state = cb.STEADY; x.men = x.men_start; x.disordered = false; x.in_melee = false
+	po.center = flat; af.center = flat + Vector2(6.0, 0.0)
+	cb._melee(af, po, 1.0, 1000.0, " in a village", "", "against")
+	_check(af.men < af.men_start and po.men < po.men_start, "in a village both still pay")
+	for x in [po, af]:
+		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0; x.disordered = false; x.in_melee = false
+		x.center = Vector2(40.0 + 200.0 * [po, af].find(x), 40.0)
+
+	print("Hand-to-hand losses are measured on the smaller body")
+	for x in [po, af]:
+		x.halt(); x.blocked = false; x.morale_state = cb.STEADY; x.men = x.men_start; x.disordered = false; x.in_melee = false
+	po.center = flat; af.center = flat + Vector2(6.0, 0.0)
+	af.men = 300
+	cb._fighters = [po, af]
+	cb._melee(po, af, 1000.0, 1.0, " in a village", "", "against")
+	var paid: int = po.men_start - po.men
+	_check(paid > 0 and paid <= int(ceil(300 * cb._front_share(af) * 0.15)) + 1,
+		"a brigade that overruns 300 men in a village pays on their numbers, not its own (lost %d)" % paid)
+	for x in [po, af]:
+		x.halt(); x.blocked = false; x.morale_state = cb.STEADY; x.men = x.men_start; x.disordered = false; x.in_melee = false
+	po.center = flat; af.center = flat + Vector2(6.0, 0.0)
+	po.men = 300
+	cb._melee(po, af, 1000.0, 1.0, " in a village", "", "against")
+	var paid_d: int = af.men_start - af.men
+	_check(paid_d > 0 and paid_d <= int(ceil(300 * cb._front_share(po) * 0.15)) + 1,
+		"and a brigade beaten by 300 men loses to their steel no more than they could reach (lost %d)" % paid_d)
+	for x in [po, af]:
+		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0; x.disordered = false; x.in_melee = false
+		x.center = Vector2(40.0 + 200.0 * [po, af].find(x), 40.0)
+
+	print("Cavalry does not stand in rifle fire")
+	var sol = _unit("Brigade Solms", "austria")
+	for x in [po, sol]:
+		x.halt(); x.blocked = false; x.fatigue = 0.0; x.morale_state = cb.STEADY; x.men = x.men_start
+		x.disordered = false; x.withdrawing = false; x.in_melee = false; x.stance = "advance"
+	sol.blown = 0
+	po.center = flat; po.bearing = 90.0
+	sol.center = flat + Vector2(4.0, 0.0); sol.bearing = 270.0
+	cb._los_cache.clear()
+	cb.resolve([po, sol])
+	var words := ""
+	for ev in cb.events:
+		words += str(ev["text"]) + " "
+	cb.events.clear()
+	_check(sol.has_order and sol.order_target.x > sol.center.x + 3.0 and words.contains("drawn off out of the fire"),
+		"cavalry halted 200 m from formed infantry, with no order to attack, draws off out of the fire")
+	_check(sol.march_speed() > 2.5 * po.march_speed(), "and it goes at the trot, well over twice the pace of infantry")
+	sol.halt(); sol.center = flat + Vector2(4.0, 0.0); sol.bearing = 270.0; sol.blocked = true; sol.stance = "attack"
+	sol.blown = 0; sol.disordered = false; sol.morale_state = cb.STEADY; sol.fatigue = 0.0
+	po.halt(); po.men = po.men_start; po.morale_state = cb.STEADY; po.disordered = false
+	_check(not cb._draws_off(sol, po), "with an order to attack and able to charge it stays to charge")
+	sol.blown = 2
+	_check(cb._draws_off(sol, po), "with blown horses it draws off even so")
+	sol.halt(); sol.blown = 0; sol.stance = "advance"; sol.blocked = false; sol.men = sol.men_start
+	po.men = po.men_start; po.stance = "attack"; po.blocked = true
+	cb._fighters = [po, sol]
+	cb._assault(po, sol)
+	cb.events.clear()
+	_check(po.men == po.men_start and sol.men == sol.men_start and sol.has_order,
+		"infantry sent at it on foot finds it gone: nobody is lost hand to hand")
+	sol.halt(); sol.center = flat + Vector2(2.0, 0.0); sol.stance = "attack"; sol.blocked = true; sol.blown = 0; sol.disordered = false
+	po.halt(); po.stance = "attack"; po.blocked = true; po.in_melee = false
+	cb._assault(po, sol)
+	cb.events.clear()
+	_check(po.men == po.men_start and sol.men == sol.men_start and not sol.in_melee,
+		"against horsemen who mean to charge, the infantry stands and fires instead of going in on foot")
+	for x in [po, sol]:
+		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0; x.disordered = false
+		x.in_melee = false; x.blocked = false; x.stance = "advance"; x.blown = 0
+		x.center = Vector2(40.0 + 200.0 * [po, sol].find(x), 40.0)
 
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")

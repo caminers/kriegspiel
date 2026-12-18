@@ -368,7 +368,7 @@ func _pulse() -> void:
 		var side := _side(u)
 		var repeat := text == last
 		last = text
-		if e.has("limbered"):
+		if e.has("limbered") or e.has("drew_off"):
 			standing.erase(u)                           # it stays where it has gone until it is ordered again
 		var m := RegEx.create_from_string("Losses (\\d+) and (\\d+)").search(text)
 		if m != null:
@@ -438,6 +438,7 @@ const _EVENT_WORDS := {
 	"is riding down the fugitives": "pursuit",
 	"can no longer carry out its order": "order_dead",
 	"has limbered up to take a position farther back": "limbered_up",
+	"has drawn off out of the fire": "drew_off",
 }
 
 

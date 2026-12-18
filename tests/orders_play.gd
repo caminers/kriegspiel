@@ -291,7 +291,8 @@ func _process(_delta: float) -> bool:
 	check(met >= 1, "and when he meets the enemy")
 	var single := 0
 	for msg in game.messages:
-		if not is_inf(float(msg["visible_at"])) and str(msg["text"]).contains("is shaken"):
+		# A commander's own report may say that a brigade of his is shaken; that is the channel.
+		if not is_inf(float(msg["visible_at"])) and str(msg["text"]).contains("is shaken") and not str(msg["text"]).contains(", written "):
 			single += 1
 	check(single == 0, "single units being shaken no longer come to the player one by one")
 

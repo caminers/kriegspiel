@@ -177,11 +177,13 @@ counter shows remaining strength. Combat reports ride to you by courier like eve
 press T to see the enemy's side as the umpire does. Woods and villages give cover, and the
 Austrians have the six gun emplacements they dug between Nedelist and Lipa. A work faces one way
 and holds so many guns and men: it covers only that part of a unit, and only against what comes
-over its front. A formation in contact that is ordered to withdraw must first break off: a morale
-test, easier for each kind of cover behind it (a formed line, guns, cavalry, the ground) and two
-harder with none. Exhausted infantry is not taken into a new assault. Infantry opens fire only
+over its front. A formation in contact that is ordered to withdraw must first break off: with
+cover behind it (a formed line, guns, cavalry, the ground) and the enemy in front only it goes;
+with none, or taken in flank or rear, it is a morale test, two harder with no cover. Exhausted infantry is not taken into a new assault. Infantry opens fire only
 inside its effective range; a fire fight between halted troops slackens to a quarter after six
-minutes until someone moves. Troops within 400 m support a fight only if they can see the enemy,
+minutes until someone moves. Guns that have just fired stand in their own smoke and do not see
+skirmishers coming on through standing corn until they are within 300 paces, unless the
+skirmishers fire. Troops within 400 m support a fight only if they can see the enemy,
 and a village covers only the 4,200 or so men who can line it. Infantry heading for an
 enemy halts at the effective range of its own rifles and decides there whether to storm; nobody
 stays halted within 75 m of a formed enemy in the open. A battery counts nothing hand to hand, open-order
