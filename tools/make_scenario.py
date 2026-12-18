@@ -6,7 +6,10 @@ Usage:  python3 tools/make_scenario.py path/to/unit-stats-1866-1870-vX.xlsx
 One counter per row of the "Koniggratz OOB" sheet. Positions are NOT historical
 survey: each corps or division gets an approximate anchor for about 08:00 on
 3 July 1866 (ANCHORS below, km east / km north on the game map, compass bearing)
-and its units are laid out around it in a standard pattern. The Austrian centre
+and its units are laid out around it in a standard pattern. Every position below was
+first sited on the hand-built placeholder map and then moved to the surveyed ground
+with the villages round it (tools/migrate_to_real_map.py), so it keeps its place
+relative to those villages and nothing more. The Austrian centre
 and right are then placed brigade by brigade from the sources (PLACED below). Footprints follow the
 workbook's "Formations" and "Spacing" sheets (guesses there too).
 """
@@ -18,48 +21,48 @@ PATH = os.path.join(ROOT, "data", "koniggratz.json")
 
 # (army, corps, division) prefix -> (east km, north km, facing bearing). First match wins.
 ANCHORS = [
-    (("First Army", "II Corps", "3rd Division"), (12.4, 10.0, 90)),
-    (("First Army", "II Corps", "4th Division"), (12.5, 11.4, 95)),
-    (("First Army", "II Corps"), (10.9, 10.6, 90)),
-    (("First Army", "III Corps", "5th Division"), (10.6, 13.9, 110)),
-    (("First Army", "III Corps", "6th Division"), (10.3, 12.4, 100)),
-    (("First Army", "IV Corps", "7th Division"), (14.4, 15.1, 150)),
-    (("First Army", "IV Corps", "8th Division"), (12.4, 12.9, 105)),
-    (("First Army", "Army troops"), (11.4, 13.2, 105)),
-    (("First Army", "Cavalry Corps"), (8.6, 11.6, 95)),
-    (("Elbe Army", "", "15th Division"), (10.4, 6.6, 75)),
-    (("Elbe Army", "", "14th Division"), (8.6, 7.0, 80)),
-    (("Elbe Army", "", "16th Division"), (6.8, 6.6, 85)),
-    (("Elbe Army", "Army troops"), (5.2, 6.9, 85)),
-    (("Second Army", "Guard Corps", "1st Guard Division"), (18.4, 20.4, 190)),
-    (("Second Army", "Guard Corps", "2nd Guard Division"), (19.2, 22.2, 190)),
-    (("Second Army", "Guard Corps"), (20.4, 23.0, 190)),
-    (("Second Army", "VI Corps", "11th Division"), (20.9, 19.9, 195)),
-    (("Second Army", "VI Corps", "12th Division"), (22.3, 19.0, 205)),
-    (("Second Army", "VI Corps"), (22.6, 21.2, 200)),
-    (("Second Army", "I Corps", "1st Division"), (14.6, 22.0, 165)),
-    (("Second Army", "I Corps", "2nd Division"), (16.2, 22.9, 170)),
-    (("Second Army", "I Corps"), (15.0, 23.4, 170)),
-    (("Second Army", "V Corps", "9th Division"), (24.2, 22.4, 200)),
-    (("Second Army", "V Corps", "10th Division"), (25.6, 21.6, 200)),
-    (("Second Army", "V Corps"), (25.4, 23.2, 200)),
-    (("Second Army", "Army troops"), (17.6, 23.4, 180)),
-    (("North Army", "III Corps"), (16.2, 11.7, 285)),
-    (("North Army", "X Corps"), (15.5, 10.5, 275)),
-    (("North Army", "IV Corps"), (16.3, 13.8, 320)),
-    (("North Army", "II Corps"), (17.9, 14.4, 345)),
-    (("North Army", "Saxon Corps", "1st Division"), (14.6, 7.9, 265)),
-    (("North Army", "Saxon Corps", "2nd Division"), (14.3, 7.0, 260)),
-    (("North Army", "Saxon Corps"), (15.7, 7.5, 265)),
-    (("North Army", "VIII Corps"), (16.2, 6.4, 260)),
-    (("North Army", "I Corps"), (18.2, 9.4, 290)),
-    (("North Army", "VI Corps"), (18.6, 10.5, 290)),
-    (("North Army", "1st Light Cavalry Division"), (15.4, 5.6, 250)),
-    (("North Army", "2nd Light Cavalry Division"), (20.0, 13.4, 10)),
-    (("North Army", "1st Reserve Cavalry Division"), (19.4, 11.2, 280)),
-    (("North Army", "2nd Reserve Cavalry Division"), (17.2, 8.5, 280)),
-    (("North Army", "3rd Reserve Cavalry Division"), (19.8, 10.3, 280)),
-    (("North Army", "Army Artillery Reserve"), (19.4, 9.6, 280)),
+    (("First Army", "II Corps", "3rd Division"), (12.34, 9.19, 100)),
+    (("First Army", "II Corps", "4th Division"), (12.54, 10.84, 110)),
+    (("First Army", "II Corps"), (10.83, 9.75, 85)),
+    (("First Army", "III Corps", "5th Division"), (9.57, 15.47, 125)),
+    (("First Army", "III Corps", "6th Division"), (10.06, 12.26, 100)),
+    (("First Army", "IV Corps", "7th Division"), (16.4, 14.15, 170)),
+    (("First Army", "IV Corps", "8th Division"), (12.43, 12.47, 115)),
+    (("First Army", "Army troops"), (11.24, 12.99, 110)),
+    (("First Army", "Cavalry Corps"), (8.49, 10.94, 95)),
+    (("Elbe Army", "", "15th Division"), (9.27, 5.46, 80)),
+    (("Elbe Army", "", "14th Division"), (8.19, 5.77, 75)),
+    (("Elbe Army", "", "16th Division"), (6.58, 5.33, 80)),
+    (("Elbe Army", "Army troops"), (5.09, 5.62, 85)),
+    (("Second Army", "Guard Corps", "1st Guard Division"), (19.42, 18.86, 185)),
+    (("Second Army", "Guard Corps", "2nd Guard Division"), (20.07, 20.6, 185)),
+    (("Second Army", "Guard Corps"), (21.21, 21.34, 185)),
+    (("Second Army", "VI Corps", "11th Division"), (21.87, 18.15, 190)),
+    (("Second Army", "VI Corps", "12th Division"), (23.23, 17.1, 195)),
+    (("Second Army", "VI Corps"), (23.42, 19.39, 195)),
+    (("Second Army", "I Corps", "1st Division"), (15.41, 20.63, 160)),
+    (("Second Army", "I Corps", "2nd Division"), (17.02, 21.44, 165)),
+    (("Second Army", "I Corps"), (15.76, 21.97, 165)),
+    (("Second Army", "V Corps", "9th Division"), (24.93, 20.57, 195)),
+    (("Second Army", "V Corps", "10th Division"), (26.3, 19.7, 200)),
+    (("Second Army", "V Corps"), (26.08, 21.36, 200)),
+    (("Second Army", "Army troops"), (18.41, 21.87, 175)),
+    (("North Army", "III Corps"), (16.49, 10.32, 305)),
+    (("North Army", "X Corps"), (15.48, 9.04, 290)),
+    (("North Army", "IV Corps"), (17.66, 12.26, 325)),
+    (("North Army", "II Corps"), (19.25, 12.56, 350)),
+    (("North Army", "Saxon Corps", "1st Division"), (15.01, 6.64, 265)),
+    (("North Army", "Saxon Corps", "2nd Division"), (14.6, 5.89, 270)),
+    (("North Army", "Saxon Corps"), (15.69, 5.82, 270)),
+    (("North Army", "VIII Corps"), (16.11, 4.27, 260)),
+    (("North Army", "I Corps"), (17.96, 7.02, 305)),
+    (("North Army", "VI Corps"), (18.71, 8.22, 305)),
+    (("North Army", "1st Light Cavalry Division"), (15.29, 3.81, 255)),
+    (("North Army", "2nd Light Cavalry Division"), (21.43, 10.9, 10)),
+    (("North Army", "1st Reserve Cavalry Division"), (19.72, 8.71, 300)),
+    (("North Army", "2nd Reserve Cavalry Division"), (16.75, 5.94, 305)),
+    (("North Army", "3rd Reserve Cavalry Division"), (19.99, 7.84, 295)),
+    (("North Army", "Army Artillery Reserve"), (19.41, 7.19, 290)),
 ]
 
 # Units placed one by one, over the pattern above: (corps, start of the unit's name) -> (east km,
@@ -73,35 +76,35 @@ ANCHORS = [
 # Archduke Joseph not up until 09:30). Which III Corps brigade stood where around Lipa, and the
 # exact spots within each village, are still guesses.
 PLACED = {
-    ("III Corps", "Brigade Appiano"): (17.0, 11.45, 285),
-    ("III Corps", "Brigade Benedek"): (15.8, 11.85, 285),
-    ("III Corps", "Brigade Kirchsberg"): (15.9, 11.2, 280),
+    ("III Corps", "Brigade Appiano"): (17.29, 10.23, 295),
+    ("III Corps", "Brigade Benedek"): (16.11, 10.54, 300),
+    ("III Corps", "Brigade Kirchsberg"): (16.05, 9.78, 295),
     # Prohaska "was stationed at Sadowa" and fell back on the heights of Lipa about 09:00
     # (staff history p. 200); the test script takes him there.
-    ("III Corps", "Brigade Prohaska"): (13.7, 12.5, 285),
-    ("III Corps", "Corps artillery"): (16.6, 11.7, 285),
-    ("III Corps", "Corps cavalry"): (17.3, 11.0, 285),
-    ("IV Corps", "Brigade Brandenstein"): (16.6, 13.75, 300),
-    ("IV Corps", "Brigade Fleischhacker"): (16.3, 13.1, 290),
-    ("IV Corps", "Brigade Poeckh"): (17.5, 12.7, 300),
-    ("IV Corps", "Brigade Archduke Joseph"): (17.9, 12.2, 300),
-    ("IV Corps", "Corps artillery"): (17.0, 13.4, 300),
-    ("IV Corps", "Corps cavalry"): (17.3, 12.9, 300),
-    ("II Corps", "Brigade Württemberg"): (16.9, 14.7, 330),
-    ("II Corps", "Brigade Thom"): (17.2, 15.3, 350),
-    ("II Corps", "Brigade Saffran"): (17.3, 14.2, 320),
-    ("II Corps", "Brigade Henriquez"): (19.5, 14.5, 350),
-    ("II Corps", "Corps artillery"): (17.7, 14.8, 340),
-    ("II Corps", "Corps cavalry"): (18.2, 14.2, 340),
+    ("III Corps", "Brigade Prohaska"): (14.04, 12.34, 290),
+    ("III Corps", "Corps artillery"): (16.89, 10.32, 305),
+    ("III Corps", "Corps cavalry"): (17.43, 9.47, 295),
+    ("IV Corps", "Brigade Brandenstein"): (17.99, 12.19, 310),
+    ("IV Corps", "Brigade Fleischhacker"): (16.98, 11.64, 300),
+    ("IV Corps", "Brigade Poeckh"): (18.23, 10.87, 315),
+    ("IV Corps", "Brigade Archduke Joseph"): (18.51, 10.28, 310),
+    ("IV Corps", "Corps artillery"): (17.99, 11.77, 320),
+    ("IV Corps", "Corps cavalry"): (18.07, 11.15, 315),
+    ("II Corps", "Brigade Württemberg"): (18.21, 13.18, 335),
+    ("II Corps", "Brigade Thom"): (18.64, 13.73, 350),
+    ("II Corps", "Brigade Saffran"): (18.54, 12.55, 330),
+    ("II Corps", "Brigade Henriquez"): (21.36, 12.05, 345),
+    ("II Corps", "Corps artillery"): (19.17, 13.15, 340),
+    ("II Corps", "Corps cavalry"): (19.58, 12.13, 345),
     # The Saxons as the Prussian staff history has them at 11:00 (p. 244): the 3rd Brigade in
     # Problus (three battalions) and Nieder Prim (two, with the 4th Rifles); the 2nd Brigade in
     # reserve between Problus and Stresetitz; the 2nd Division sheltered with its right behind
     # Problus, the Leib Brigade on the right and the 1st Brigade on the left. The spots behind
     # the villages are read off the game map.
-    ("Saxon Corps", "3rd Brigade"): (14.4, 7.45, 265),
-    ("Saxon Corps", "2nd Brigade"): (15.3, 8.5, 265),
-    ("Saxon Corps", "Leib Brigade"): (15.1, 7.9, 265),
-    ("Saxon Corps", "1st Brigade"): (15.1, 7.25, 265),
+    ("Saxon Corps", "3rd Brigade"): (14.67, 6.22, 270),
+    ("Saxon Corps", "2nd Brigade"): (15.29, 7.01, 275),
+    ("Saxon Corps", "Leib Brigade"): (15.3, 6.53, 270),
+    ("Saxon Corps", "1st Brigade"): (15.24, 5.83, 270),
 }
 
 # Gun lines broken into their batteries, where the record names them: (side, corps, unit) ->
@@ -139,22 +142,22 @@ def _work(name, at, bearing, length_m, guns, men):
 
 
 WORKS = [
-    _work("Battery 1", [18.6, 14.05], 0, 240, 8, 340),
-    _work("Battery 2", [17.8, 13.8], 0, 150, 8, 0),
-    _work("Battery 3", [17.75, 11.8], 0, 290, 16, 340),
-    _work("Battery 4", [16.9, 11.8], 315, 200, 8, 340),
-    _work("Battery 5", [16.45, 11.5], 290, 200, 8, 170),
-    _work("Battery 6", [16.2, 12.1], 290, 150, 8, 0),
-    _work("Chlum north entrance", [17.0, 11.85], 0, 60, 0, 170),
+    _work("Battery 1", [20.12, 11.69], 0, 240, 8, 340),
+    _work("Battery 2", [18.96, 11.86], 0, 150, 8, 0),
+    _work("Battery 3", [18.14, 10.07], 0, 290, 16, 340),
+    _work("Battery 4", [17.2, 10.46], 315, 200, 8, 340),
+    _work("Battery 5", [16.7, 10.1], 290, 200, 8, 170),
+    _work("Battery 6", [16.55, 10.71], 290, 150, 8, 0),
+    _work("Chlum north entrance", [17.31, 10.48], 0, 60, 0, 170),
 ]
 
 # Headquarters counters: (name, commander, path, east km, north km, bearing, player seat or "")
 ARMY_HQS = [
-    ("Royal Headquarters", "Moltke (for King Wilhelm I)", ["Royal Headquarters", "", ""], 11.3, 13.7, 105, "prussia"),
-    ("HQ First Army", "Prince Friedrich Karl", ["First Army", "Army headquarters", ""], 11.7, 12.9, 105, ""),
-    ("HQ Elbe Army", "Herwarth von Bittenfeld", ["Elbe Army", "Army headquarters", ""], 7.7, 6.3, 80, ""),
-    ("HQ Second Army", "Crown Prince Friedrich Wilhelm", ["Second Army", "Army headquarters", ""], 19.6, 23.2, 185, ""),
-    ("HQ North Army", "Benedek", ["North Army", "Army headquarters", ""], 17.2, 11.3, 285, "austria"),
+    ("Royal Headquarters", "Moltke (for King Wilhelm I)", ["Royal Headquarters", "", ""], 11.06, 13.7, 115, "prussia"),
+    ("HQ First Army", "Prince Friedrich Karl", ["First Army", "Army headquarters", ""], 11.6, 12.57, 115, ""),
+    ("HQ Elbe Army", "Herwarth von Bittenfeld", ["Elbe Army", "Army headquarters", ""], 7.38, 5.02, 70, ""),
+    ("HQ Second Army", "Crown Prince Friedrich Wilhelm", ["Second Army", "Army headquarters", ""], 20.42, 21.58, 180, ""),
+    ("HQ North Army", "Benedek", ["North Army", "Army headquarters", ""], 17.45, 9.95, 295, "austria"),
 ]
 
 # Commander ratings from the rules design doc (v0.1). Numbers are that doc's judgement, not sourced facts.

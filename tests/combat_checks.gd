@@ -59,6 +59,16 @@ func _stage(a, d, metres: float, spot: Vector2, flank: bool = false) -> void:
 	a.order_target = d.center
 
 
+## Where a named village or wood lies on the map, in world units.
+func _place(place_name: String) -> Vector2:
+	for p in game.scenario["places"] + game.scenario["woods"]:
+		if p["name"] == place_name:
+			return Vector2(float(p["at"][0]) * 10.0, game.terrain.size.y - float(p["at"][1]) * 10.0)
+	push_error("no place called " + place_name)
+	return Vector2.ZERO
+
+
+
 func _process(_delta: float) -> bool:
 	frame += 1
 	if frame < 3:
@@ -68,11 +78,11 @@ func _process(_delta: float) -> bool:
 	var spots := [Vector2(265.0, 228.0), Vector2(235.0, 228.0), Vector2(205.0, 228.0), Vector2(265.0, 203.0), Vector2(235.0, 203.0)]
 
 	print("Line of sight")
-	var w := Vector2(160.0, game.terrain.size.y - 115.0)
-	var e := Vector2(180.0, game.terrain.size.y - 115.0)
+	var w := _place("Chlum") + Vector2(-10.0, 0.0)
+	var e := _place("Chlum") + Vector2(10.0, 0.0)
 	_check(not cb.line_of_sight(w, e), "Chlum hill hides troops 1 km east of it from troops 1 km west")
 	_check(cb.line_of_sight(spots[0], spots[0] - Vector2(6.0, 0.0)), "open ground at 600 m is in view")
-	var wood := Vector2(145.0, game.terrain.size.y - 120.0)      # the Holawald
+	var wood := _place("Holawald")
 	print("      across the Holawald, 800 m either side: in view = %s (depends on the slope)" % cb.line_of_sight(
 		wood + Vector2(-8.0, 0.0), wood + Vector2(8.0, 0.0)))
 	_check(cb.line_of_sight(wood, wood + Vector2(2.0, 0.0)), "inside a wood men see each other at 200 m")
@@ -106,7 +116,7 @@ func _process(_delta: float) -> bool:
 
 	print("Staff estimate: a brigade against Chlum")
 	var att = _unit("1st Guard Brigade", "prussia")
-	var chlum := Vector2(170.0, game.terrain.size.y - 115.0)
+	var chlum := _place("Chlum")
 	att.center = chlum + Vector2(-2.0, -14.0)
 	att.bearing = 180.0
 	for staff in [10, 3]:

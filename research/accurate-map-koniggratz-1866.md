@@ -193,6 +193,36 @@ Open points for Chris:
    scans (25-60 Kč a sheet) would be easier and is not free.
 3. Whether 28 x 24 km is still the right extent once the frame is real.
 
+## Stage 1 as built (18 December 2026)
+
+Chris asked for stage 1 the same day. What was done:
+
+- Frame: UTM zone 33N, south-west corner E 536,000, N 5,559,500, 28 x 24 km (moved from the
+  first guess above so that the armies' starting places fit). Recorded in the scenario's
+  `map` block and in `tools/map_frame.py`.
+- `tools/make_map.py` now fetches DMR 5G at 25 m for `data/height.bin` (1,121 x 961 samples)
+  and draws `assets/topo.png` from the same ground. The drawn surface uses every other sample;
+  the rules use them all.
+- The 37 villages stand at the survey's reference points. The Swiepwald, Holawald, the wood
+  east of Sadowa and the Briza wood are ellipses with the place, area and proportions of
+  today's forest outlines (the Swiepwald 105 ha, against 198 ha on the old map). The Prim
+  wood was not identified and only moved with its villages. The Bistritz, Trotina and Elbe
+  follow today's courses. Roads are still straight lines between villages.
+- Everything sited relative to villages (deployment anchors, placed brigades, works,
+  headquarters, the history test's objectives) was moved by `tools/migrate_to_real_map.py`:
+  each point is shifted by the shift of the villages near it, weighted by the inverse square
+  of distance, so it keeps its compass offset from them; facings are turned to keep pointing
+  at the same ground. One anchor was set by hand (the 7th Division, north of Benatek facing
+  the wood).
+- Not done, as planned for later stages: modern earthworks are still in the ground; nothing
+  was checked against 1866 maps; march start times in the history test were not re-timed.
+- All checks pass. New baseline of the history test, 32 battles:
+  `tests/history/koniggratz_1866_real_ground.md`. Prussia 8,471 (was 11,538; record 9,172),
+  Austria 41,966 (was 49,932; record 42,812), Saxony 496 (was 1,967; record 1,501). The
+  totals are near the record by the accident of two errors pulling opposite ways, not by
+  calibration: the southern wing now fights far too little and the centre and right carry
+  the day's losses.
+
 ## Sources
 
 - ČÚZK elevation services, incl. DMR 5G description and accuracy: https://ags.cuzk.cz/arcgis2/rest/services/dmr5g/ImageServer

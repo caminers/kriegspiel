@@ -54,6 +54,16 @@ func run(minutes: float) -> void:
 	game.paused = true
 
 
+## Where a named village or wood lies on the map, in world units.
+func _place(place_name: String) -> Vector2:
+	for p in game.scenario["places"] + game.scenario["woods"]:
+		if p["name"] == place_name:
+			return Vector2(float(p["at"][0]) * 10.0, game.terrain.size.y - float(p["at"][1]) * 10.0)
+	push_error("no place called " + place_name)
+	return Vector2.ZERO
+
+
+
 func _process(_delta: float) -> bool:
 	frame += 1
 	if frame < 3:
@@ -69,9 +79,13 @@ func _process(_delta: float) -> bool:
 	check(m != null and m["main"].size() == 2 and m["reserve"].size() == 4, "two battalions go forward, four are kept in reserve")
 	check(m != null and m["plan"]["steps"].size() == 3 and int(m["step"]) == 0, "three steps, starting with the first")
 	run(150.0)
-	var benatek := Vector2(145.0, H - 149.0)
-	var wood_n := Vector2(152.0, H - 138.0 - 7.0)
-	var wood_s := Vector2(152.0, H - 138.0 + 7.0)
+	var benatek := _place("Benatek")
+	var wood_ry := 0.0
+	for w in game.scenario["woods"]:
+		if w["name"] == "Swiepwald":
+			wood_ry = float(w["radius_km"][1]) * 10.0
+	var wood_n := _place("Swiepwald") + Vector2(0.0, -wood_ry)
+	var wood_s := _place("Swiepwald") + Vector2(0.0, wood_ry)
 	var near_wood := 0
 	var past := 0
 	for c in m["main"]:
@@ -93,7 +107,7 @@ func _process(_delta: float) -> bool:
 	o = write(b15, "Attack Chlum. Do not go beyond Sadowa.")
 	obey(o, "exceed")
 	m = game._mission_for(str(o["key"]))
-	var sadowa := Vector2(135.0, H - 125.0)
+	var sadowa := _place("Sadowa")
 	var d: Vector2 = (sadowa - m["origin"]).normalized()
 	var over := 0.0
 	for c in m["moving"]:
@@ -180,7 +194,7 @@ func _process(_delta: float) -> bool:
 	if res2 == null and game.queries.has(o2["key"]):
 		res2 = game.queries[o2["key"]]["result"]
 	check(res2 != null and res2.get("counter", false), "a change of orders within the hour is slower")
-	check(b6.has_order and b6.order_target.distance_to(Vector2(134.0, H - 113.0)) < 12.0, "until the new order takes effect he carries on with the old one")
+	check(b6.has_order and b6.order_target.distance_to(_place("Dohalitz")) < 12.0, "until the new order takes effect he carries on with the old one")
 	if res2 != null:
 		res2["response"] = "comply"
 		game.queries.erase(o2["key"])

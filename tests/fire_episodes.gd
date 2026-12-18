@@ -51,6 +51,16 @@ func _pct(u) -> float:
 	return 100.0 * float(u.men_start - u.men) / float(u.men_start)
 
 
+## Where a named village or wood lies on the map, in world units.
+func _place(place_name: String) -> Vector2:
+	for p in game.scenario["places"] + game.scenario["woods"]:
+		if p["name"] == place_name:
+			return Vector2(float(p["at"][0]) * 10.0, game.terrain.size.y - float(p["at"][1]) * 10.0)
+	push_error("no place called " + place_name)
+	return Vector2.ZERO
+
+
+
 func _process(_d: float) -> bool:
 	frame += 1
 	if frame < 3:
@@ -90,7 +100,7 @@ func _process(_d: float) -> bool:
 
 	# 3. A standing fire fight: a brigade in a wood, two brigades halted 150 m off in the open, six hours.
 	#    Record: 7th Division lost 15% in six hours in the Swiepwald, assaults and gun fire included.
-	var wood := Vector2(152.0, 102.0)
+	var wood := _place("Swiepwald")
 	var a2 = _unit("Brigade Roth", "austria")
 	var lw := 0.0; var la := 0.0; var held := 0; var dur := 0.0; var shots := 0.0
 	for i in RUNS:
@@ -119,7 +129,7 @@ func _process(_d: float) -> bool:
 
 	# 4. Problus: a brigade crosses 1,200 m of open ground under two batteries and storms a village
 	#    held by a weaker brigade. Record: taken in one attack, 388 of about 4,500 lost (9%), 300 prisoners.
-	var village := Vector2(146.0, 162.0)
+	var village := _place("Problus")
 	var sx = _unit("3rd Brigade", "saxony")
 	var sb = _unit("1st Division troops", "saxony")
 	var lost4 := 0.0; var won4 := 0; var lost4d := 0.0
