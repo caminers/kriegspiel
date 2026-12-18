@@ -62,16 +62,16 @@ VI 3,428.
 
 | # | Who | What happened | Source | Conf. |
 |---|---|---|---|---|
-| 1 | Austrian army, all day | 41,499 men of about 190,000 lost; no brigade is reported destroyed | ÖK 383-384 | A |
+| 1 | Austrian army, all day | 41,499 men lost; no brigade is reported destroyed | ÖK 383-384 | A |
 | 2 | Austrian I Corps | The worst case found: 10,000 of 20,000 in a 20 minute attack and the retreat | ÖK 361 | A |
 | 3 | Brandenstein's brigade, beaten in the Swiepwald 10:30 | "Rallied behind Maslowed, and then fell back to the heights eastward of Chlum"; later marched in order and attacked again | PS 216; ÖK 347 | A |
 | 4 | Poeckh's brigade, same fight | "Had suffered severely"; the débris of its battalions "rallied between the Batteries III and II", behind the gun line; retreated without fighting, together again on 6 July | PS 216; ÖK 376 | A |
-| 5 | II and IV Corps at noon | Of 59 battalions: 13 intact, 8 weakened but collected and usable, 30 fighting, 8 "not to be counted on for now" | ÖK (noon count) | A |
+| 5 | II and IV Corps at noon | Of 59 battalions: 13 intact, 8 weakened but collected and usable, 30 fighting, 8 "not to be counted on for now" | ÖK, page not noted (see `chlum-village-and-beaten-troops-1866.md`) | A |
 | 6 | Regiments Nobili and Gerstner, Problus | "Dispersed", leaving 600 and 230 prisoners. "The swarms of fugitives" ran into the Saxon second line, which "let the fugitives pass through its ranks, then closed them again" and fired | PS 248 | A |
 | 7 | Fleischhacker's battery and infantry, 14:30 | Fugitives driven back by hussars; "part of them fled towards" the next village "where they fell into the hands of other Prussian detachments" | PS 227 | A |
 | 8 | Guard out of Rosberitz | Driven out, rallied "in minutes" at a hollow way 400 to 500 m back, behind a formed line and two batteries | PS 262 | A |
 | 9 | Austrian rifle battalion at the hollow way | Routed by a charge as it turned; no further mention | PS 263 | A |
-| 10 | The army after 16:30 | Streams towards the Elbe bridges and Königgrätz; covered by the cavalry and the gun line | PS 291-292 | A |
+| 10 | The army after 16:30 | Streams towards the Elbe bridges and Königgrätz; covered by the cavalry and the gun line | PS about 291 (page not rechecked) | B |
 | 11 | 1870, general | Repulsed troops "rallied quickly and went forward again" | Bog. 79-81 | A |
 
 ### What follows (B)
