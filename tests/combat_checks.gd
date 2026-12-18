@@ -721,6 +721,47 @@ func _process(_delta: float) -> bool:
 		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0; x.disordered = false; x.in_melee = false
 		x.center = Vector2(40.0 + 200.0 * [po, af].find(x), 40.0)
 
+	print("Cavalry does not stand in rifle fire")
+	var sol = _unit("Brigade Solms", "austria")
+	for x in [po, sol]:
+		x.halt(); x.blocked = false; x.fatigue = 0.0; x.morale_state = cb.STEADY; x.men = x.men_start
+		x.disordered = false; x.withdrawing = false; x.in_melee = false; x.stance = "advance"
+	sol.blown = 0
+	po.center = flat; po.bearing = 90.0
+	sol.center = flat + Vector2(4.0, 0.0); sol.bearing = 270.0
+	cb._los_cache.clear()
+	cb.resolve([po, sol])
+	var words := ""
+	for ev in cb.events:
+		words += str(ev["text"]) + " "
+	cb.events.clear()
+	_check(sol.has_order and sol.order_target.x > sol.center.x + 3.0 and words.contains("drawn off out of the fire"),
+		"cavalry halted 200 m from formed infantry, with no order to attack, draws off out of the fire")
+	_check(sol.march_speed() > 2.5 * po.march_speed(), "and it goes at the trot, well over twice the pace of infantry")
+	sol.halt(); sol.center = flat + Vector2(4.0, 0.0); sol.bearing = 270.0; sol.blocked = true; sol.stance = "attack"
+	sol.blown = 0; sol.disordered = false; sol.morale_state = cb.STEADY; sol.fatigue = 0.0
+	po.halt(); po.men = po.men_start; po.morale_state = cb.STEADY; po.disordered = false
+	_check(not cb._draws_off(sol, po), "with an order to attack and able to charge it stays to charge")
+	sol.blown = 2
+	_check(cb._draws_off(sol, po), "with blown horses it draws off even so")
+	sol.halt(); sol.blown = 0; sol.stance = "advance"; sol.blocked = false; sol.men = sol.men_start
+	po.men = po.men_start; po.stance = "attack"; po.blocked = true
+	cb._fighters = [po, sol]
+	cb._assault(po, sol)
+	cb.events.clear()
+	_check(po.men == po.men_start and sol.men == sol.men_start and sol.has_order,
+		"infantry sent at it on foot finds it gone: nobody is lost hand to hand")
+	sol.halt(); sol.center = flat + Vector2(2.0, 0.0); sol.stance = "attack"; sol.blocked = true; sol.blown = 0; sol.disordered = false
+	po.halt(); po.stance = "attack"; po.blocked = true; po.in_melee = false
+	cb._assault(po, sol)
+	cb.events.clear()
+	_check(po.men == po.men_start and sol.men == sol.men_start and not sol.in_melee,
+		"against horsemen who mean to charge, the infantry stands and fires instead of going in on foot")
+	for x in [po, sol]:
+		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0; x.disordered = false
+		x.in_melee = false; x.blocked = false; x.stance = "advance"; x.blown = 0
+		x.center = Vector2(40.0 + 200.0 * [po, sol].find(x), 40.0)
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")

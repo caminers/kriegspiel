@@ -562,6 +562,14 @@ staged fights are in `tests/chlum_episodes.gd`. All three rules apply to every s
   pays on their numbers and not on its own. Equal bodies lose as before. *Reasoned from what the
   shares mean; guns were taken where their teams had been shot down (Hohenlohe, Letters on
   Artillery p. 77). `research/southern-wing-and-small-bodies-1866.md`.*
+- **Cavalry keeps out of rifle shot unless it means to charge.** Cavalry halted within 600 m of
+  formed enemy infantry that it can see draws off 500 m, in hand, unless it has an order to attack
+  and can still charge. Infantry sent at cavalry on foot finds it gone, or stands and fires if the
+  cavalry means to charge. In action (attacking, drawing off, ordered back, beaten) cavalry trots
+  at 13 km/h; on the march it walks. Infantry with breech-loaders that is not formed tests at -1,
+  not -3, to stand against a charge. *Österreichs Kämpfe III p. 348; Boguslawski pp. 94, 157;
+  Reisswitz 1824 (600 paces at the trot in two minutes). Guesses: the 500 m and the size of the
+  breech-loader change. `research/cavalry-and-rifles-1866.md`.*
 - **Troops going back face about at once.** A body that falls back, breaks or is ordered to withdraw
   turns where it stands and moves in the same pulse; only formed troops under an ordinary order
   wheel. Columns "halted and faced about" at 60 paces (Staff, Schweinschädel).

@@ -116,6 +116,7 @@ const ALWAYS_SEEN := 3.0        # inside 300 m nothing is hidden
 # --- breaking off (first guesses: the record gives the kinds of cover, not their weight) ---
 const BREAK_BARE := 2           # the test is this much harder with nothing covering the move
 const BREAK_STEP := 5.0         # it steps 500 m clear, out of effective rifle range
+const RIFLE_SHOT := 6.0         # map units searched for infantry whose rifles reach (long range, 600 m)
 const BREAK_GUNS_REACH := 12.0  # friendly guns within 1,200 m of the enemy and seeing him
 const BREAK_HORSE_REACH := 6.0  # formed friendly cavalry within 600 m
 
@@ -1338,6 +1339,15 @@ func _assault(a, d) -> void:
 			_say(a, "%s halts in front of %s: the men are spent, and it engages by fire." % [name_a, name_d])
 		return
 	a.charge_note = false
+	# Horsemen do not wait for infantry to come at them on foot: they charge it or they go.
+	# Against horsemen who mean to charge, the infantry stands and fires.
+	if d.kind == "cavalry" and _draws_off(d, a):
+		if not _moving(d):
+			_draw_off(d, a)
+		a.blocked = false
+		return
+	if d.kind == "cavalry" and d.stance == "attack" and _can_charge(d):
+		return
 	var partners := _attack_partners(a, d)
 	var group: Array = [a]
 	group.append_array(partners)
@@ -1521,7 +1531,9 @@ func _charge(a, d) -> void:
 			if _breech(d):
 				mod_d += 1
 		else:
-			mod_d -= 3
+			# Infantry with breech-loaders, "even if defeated and dispersed, still possesses
+			# great power of resistance against" cavalry (Boguslawski p. 157; p. 94).
+			mod_d -= 1 if _breech(d) else 3
 	elif aspect > 0:
 		mod_d -= 2
 	var fail_d := morale_test(d, "stand", mod_d)
@@ -1617,6 +1629,44 @@ func _guns_under_rifles(rifled: Dictionary) -> Dictionary:
 			"text": "%s has %s within rifle shot and has limbered up to take a position farther back." % [
 				u.info["name"], e.info["name"]]})
 	return going
+
+
+## Cavalry that is not about to charge does not stand within rifle shot of formed infantry
+## (the rifles' long range): it draws off, in hand, before the fire tells. ("Die Cavallerie-Division Holstein musste sich aus dem Feuer ziehen", Österreichs
+## Kämpfe III p. 348; "we are obliged to keep them further back", Boguslawski p. 157;
+## research/cavalry-and-rifles-1866.md.) It stays unless ordered to stand fast, cut off, or
+## unable to see who is firing. Horsemen with an order to attack who can still charge stay.
+func _draws_off(u, e) -> bool:
+	if u.kind != "cavalry" or u.morale_state >= RETREATING:
+		return false
+	if u.stance == "attack" and _can_charge(u):
+		return false
+	if reactions != null and reactions._hold_level(u) <= 1:
+		return false
+	return sees(u, e) and not cut_off(u, e)
+
+
+func _draw_off(u, e) -> void:
+	u.blocked = false
+	u.withdrawing = false
+	u.stance = "advance"
+	var to := _away(u, e.center, BREAK_STEP)
+	u.bearing = fposmod(rad_to_deg(atan2(to.x - u.center.x, -(to.y - u.center.y))), 360.0)
+	u.order_march(to)
+	u.trot = true
+	u.dirty = true
+	_late.append({
+		"unit": u, "order_dead": u, "drew_off": true,
+		"text": "%s has %s within rifle shot and has drawn off out of the fire." % [u.info["name"], e.info["name"]]})
+
+
+func _horse_under_rifles(fighters: Array) -> void:
+	for u in fighters:
+		if u.kind != "cavalry" or _moving(u):
+			continue                                    # riding past, or already going
+		var e = _formed_enemy_near(u, RIFLE_SHOT, true)
+		if e != null and gap(u, e) * 100.0 <= float(e.rating["long_m"]) and _draws_off(u, e):
+			_draw_off(u, e)
 
 
 ## Guns whose teams were shot down stay where they are when their battery drives off, and
@@ -1999,6 +2049,8 @@ func resolve(counters: Array) -> void:
 
 	for u in fighters:
 		_face_enemy(u, fighters)
+
+	_horse_under_rifles(fighters)                       # cavalry keeps out of rifle shot before the fire
 
 	# 1. Fire, all worked out from the same positions, at the nearest enemy in sight.
 	var damage := {}
