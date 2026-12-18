@@ -117,7 +117,7 @@ func _process(_delta: float) -> bool:
 	print("Staff estimate: a brigade against Chlum")
 	var att = _unit("1st Guard Brigade", "prussia")
 	var chlum := _place("Chlum")
-	att.center = chlum + Vector2(-2.0, -14.0)
+	att.center = chlum + Vector2(-2.0, -5.0)
 	att.bearing = 180.0
 	for staff in [10, 3]:
 		var est: Dictionary = cb.estimate([att], chlum, game.counters, staff, "The staff")

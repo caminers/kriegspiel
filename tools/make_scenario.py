@@ -21,8 +21,11 @@ PATH = os.path.join(ROOT, "data", "koniggratz.json")
 
 # (army, corps, division) prefix -> (east km, north km, facing bearing). First match wins.
 ANCHORS = [
-    (("First Army", "II Corps", "3rd Division"), (12.34, 9.19, 100)),
-    (("First Army", "II Corps", "4th Division"), (12.54, 10.84, 110)),
+    # The 3rd Division formed "near Zawadilka" between 08:00 and 09:00 and the 4th "near Mzan"
+    # (staff history pp. 199, 201-202). Zawadilka is not on today's map; 1.5 km short of the
+    # stream opposite Mokrowous is a guess.
+    (("First Army", "II Corps", "3rd Division"), (11.3, 9.8, 95)),
+    (("First Army", "II Corps", "4th Division"), (12.0, 11.8, 110)),
     (("First Army", "II Corps"), (10.83, 9.75, 85)),
     (("First Army", "III Corps", "5th Division"), (9.57, 15.47, 125)),
     (("First Army", "III Corps", "6th Division"), (10.06, 12.26, 100)),
@@ -65,7 +68,9 @@ ANCHORS = [
     (("North Army", "1st Reserve Cavalry Division"), (19.72, 8.71, 300)),
     (("North Army", "2nd Reserve Cavalry Division"), (16.75, 5.94, 305)),
     (("North Army", "3rd Reserve Cavalry Division"), (19.99, 7.84, 295)),
-    (("North Army", "Army Artillery Reserve"), (19.41, 7.19, 290)),
+    # "to the north of the high-road, on the heights between Wsestar and Sweti" (staff history
+    # pp. 185-186).
+    (("North Army", "Army Artillery Reserve"), (18.9, 7.6, 290)),
 ]
 
 # Units placed one by one, over the pattern above: (corps, start of the unit's name) -> (east km,
@@ -85,7 +90,6 @@ PLACED = {
     # Prohaska "was stationed at Sadowa" and fell back on the heights of Lipa about 09:00
     # (staff history p. 200); the test script takes him there.
     ("III Corps", "Brigade Prohaska"): (14.04, 12.34, 290),
-    ("III Corps", "Corps artillery"): (16.89, 10.32, 305),
     ("III Corps", "Corps cavalry"): (17.43, 9.47, 295),
     ("IV Corps", "Brigade Brandenstein"): (17.99, 12.19, 310),
     ("IV Corps", "Brigade Fleischhacker"): (16.98, 11.64, 300),
@@ -114,12 +118,32 @@ PLACED = {
     # lancers and reserve guns on Wöber's right rear (staff history p. 245). The workbook still
     # lists the brigades under the commanders who fell at Skalitz: its "Kreyssern" (IR 8, 74) is
     # Schulz's, its "Fragnern" (IR 15, 77) is Wöber's, its "Roth" (IR 21, 32) is Roth's.
-    # Rothkirch's brigade is in the workbook but not in the staff history's account of the day
-    # (it counts the corps at about 19 battalions); it is left beside Wöber until that is settled.
+    # Rothkirch's brigade was not on the field (ABSENT below).
     ("VIII Corps", "Brigade Kreyssern"): (16.35, 6.2, 260),
     ("VIII Corps", "Brigade Roth"): (16.4, 5.6, 260),
     ("VIII Corps", "Brigade Fragnern"): (17.2, 6.0, 260),
-    ("VIII Corps", "Brigade Rothkirch"): (17.3, 5.2, 260),
+    # VI Corps "on the heights between Rosberitz and Sweti, in close order, Colonel
+    # Waldstätten's brigade on the right, Colonel Jonak's on the left, of the first line"
+    # (staff history p. 185). Which of the other two stood behind which is not said.
+    ("VI Corps", "Brigade Waldstätten"): (18.55, 8.95, 305),
+    ("VI Corps", "Brigade Jonak"): (18.2, 8.3, 305),
+    ("VI Corps", "Brigade Hertwek"): (19.1, 8.6, 305),
+    ("VI Corps", "Brigade Rosenzweig"): (18.75, 7.95, 305),
+    # X Corps began the day forward on the Bistritz (staff history p. 183): Knebel at the sugar
+    # factory, Unter Dohalitz and the wood on the high road; the remains of Grivicic's brigade
+    # with the lancers at Dohalicka; Wimpffen at Mokrowous; Mondel at Chlum until III Corps came,
+    # then in the main position west of Langenhof and Stresetitz (p. 202), where the corps' guns
+    # stood from the start (pp. 200, 237). Dohalicka is not in the survey's village list; its
+    # place between Mokrowous and Unter Dohalitz is read off the map.
+    ("X Corps", "Brigade Knebel"): (13.9, 11.35, 290),
+    ("X Corps", "Brigade Grivicic"): (13.2, 10.6, 280),
+    ("X Corps", "Brigade Wimpffen"): (13.0, 9.95, 270),
+    ("X Corps", "Brigade Mondel"): (15.45, 8.8, 285),
+    ("X Corps", "Corps cavalry"): (13.6, 10.4, 280),
+    ("X Corps", "Corps artillery reserve"): (15.45, 9.3, 285),
+    # III Corps' batteries were in action "on the brow of the heights sloping from Lipa towards
+    # Stresetitz" from the start, with "the powerful battery in front of Lipa" (pp. 200, 236-237).
+    ("III Corps", "Corps artillery"): (15.8, 10.35, 290),
     ("VIII Corps", "Corps cavalry"): (17.7, 6.5, 260),
     ("VIII Corps", "Corps artillery reserve"): (17.6, 6.2, 260),
 }
@@ -131,6 +155,11 @@ PLACED_PRUSSIA = {
     ("Elbe Army", "31st Brigade"): (8.9, 5.7, 85),
     ("Elbe Army", "14th Cavalry Brigade"): (8.2, 5.6, 85),
 }
+
+# In the workbook's order of battle but not on the field: "With the exception of General
+# Rothkirch's brigade, all troops of the Austrian-Saxon Army of the North were assembled on the
+# battle-field", and the left wing's reserve was "three weak brigades" (staff history p. 186).
+ABSENT = {("VIII Corps", "Brigade Rothkirch")}
 
 # Gun lines broken into their batteries, where the record names them: (side, corps, unit) ->
 # [(name, guns)], from left to right. The pieces start side by side where the whole stood and
@@ -537,6 +566,8 @@ def main():
         path = [d["Army"] or "", d["Corps"] or "", d["Division"] or ""]
         if side == "austria" and path[1].startswith("II Corps"):
             path[1] = "II Corps"        # workbook v0.3 labels it "(Schmidt)", who led the Prussian II Corps
+        if any(path[1].startswith(c) and str(d["Unit"]).startswith(n) for c, n in ABSENT):
+            continue
         typ = d["Type"]
         bns, sqs, guns = int(d["Battalions"] or 0), int(d["Squadrons"] or 0), int(d["Guns"] or 0)
         if typ == "Infantry brigade":
