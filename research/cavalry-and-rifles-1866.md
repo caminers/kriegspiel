@@ -66,7 +66,7 @@ Rules, for every side:
    breech-loaders it now tests at -1. (Rows 6, 7.) *Guess: the size of the change. The sources
    give the direction only.*
 
-Five checks added.
+Six checks added.
 
 ## Result, 32 battles
 
