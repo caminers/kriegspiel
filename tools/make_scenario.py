@@ -638,6 +638,9 @@ def main():
     S["ratings"] = ratings_from(wb)
     S["seed"] = 1866
     S["works"] = WORKS
+    # 3 July: the corn stood uncut and "very high" over the open ground (Hohenlohe, Letters on
+    # Artillery, pp. 23-24, 67; Prussian staff history pp. 107, 245 for other fields of the war).
+    S["standing_corn"] = True
     W, H = S["map"]["width_km"], S["map"]["height_km"]
     for u in units:
         assert 0.2 < u["at"][0] < W - 0.2 and 0.2 < u["at"][1] < H - 0.2, (u["name"], u["path"], u["at"])

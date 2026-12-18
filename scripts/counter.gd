@@ -65,6 +65,7 @@ var withdrawing := false         # its order is to get away: in contact it tests
 var via = null                   # a point to pass on the way to order_target (breaking off round an enemy)
 var speed_mult := 1.0
 var quiet := 0                   # pulses since last under fire
+var smoke := false               # it fired in the last pulse: its own powder smoke hangs in front of it
 var lost_pulse := 0
 var routs := 0
 var intermixed := false          # its disorder comes from a fight it won or drew, not from being thrown back

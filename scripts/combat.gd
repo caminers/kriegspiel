@@ -157,6 +157,7 @@ const OUT := 2
 const AMMO_NAMES := ["ammunition full", "ammunition LOW", "OUT of ammunition"]
 const LOW_BELOW := 0.25
 const LONG_RANGE_RATE := 0.3    # slow, deliberate fire beyond effective range
+const CORN_SIGHT_M := 225.0     # 300 paces: where guns in their smoke first see skirmishers in the corn
 const REFILL_ROUNDS := 10.0     # rounds a man per quiet pulse from the battalion carts
 const REFILL_SHELLS := 5.0      # rounds a gun per quiet pulse from the wagons
 
@@ -191,6 +192,7 @@ func _init(scenario: Dictionary, p_terrain) -> void:
 	commanders = scenario["commanders"]
 	nations = scenario["nations"]
 	seed_value = int(scenario.get("seed", 1866))
+	standing_corn = bool(scenario.get("standing_corn", false))
 	visibility_m = float(scenario.get("visibility_m", 5000.0))
 	terrain = p_terrain
 	map_size = terrain.size
@@ -404,9 +406,31 @@ func _target_for(a, fighters: Array):
 			near.append([g, b])
 	near.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
 	for entry in near:
-		if sees(a, entry[1]):
+		if sees(a, entry[1]) and not hidden_in_corn(a, entry[1]):
 			return entry[1]
 	return null
+
+
+## Guns in their own powder smoke do not see infantry in open order coming on through standing
+## corn until it is within 300 paces: the Guard's skirmishers "advancing in very high corn, had
+## approached to within 200 or 300 paces of the enemy's artillery, who could not see them on
+## account of the thick smoke caused by his fire" (Hohenlohe, Letters on Artillery, p. 67;
+## research/corn-and-smoke-1866.md). The smoke is the battery's own, from firing in the last
+## pulse. Infantry that fires shows itself by its own smoke. Columns, cavalry and guns stand
+## above the corn.
+var standing_corn := false       # the scenario's season: crops uncut on the open ground
+
+
+func hidden_in_corn(a, b) -> bool:
+	if not standing_corn or a.kind == "infantry" or a.guns <= 0 or not a.smoke:
+		return false
+	if not _open_order(b) or b.smoke or b.morale_state >= RETREATING or b.in_melee:
+		return false
+	return gap(a, b) * 100.0 > CORN_SIGHT_M and _in_open(b)
+
+
+func _in_open(u) -> bool:
+	return float(cover_at(u.center)["c"]) >= 1.0
 
 
 # ------------------------------------------------------------------ fire ----
@@ -2048,6 +2072,7 @@ func resolve(counters: Array) -> void:
 			brigade_of(u).leader["exposed"] = false
 			if _moving(u):
 				_tire(u, FATIGUE_MARCH * PULSE_MIN * maxf(1.0, u.speed_mult * u.speed_mult))
+			u.smoke = u.firing
 			if u.firing:
 				u.firing = false
 				u.dirty = true

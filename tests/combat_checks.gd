@@ -363,6 +363,40 @@ func _process(_delta: float) -> bool:
 	leaver.via = null
 	leaver.halt()
 
+	print("Corn and smoke: guns in their own smoke and skirmishers coming on through standing corn")
+	var corn_was: bool = cb.standing_corn
+	cb.standing_corn = true
+	first.morale_state = cb.STEADY
+	first.in_melee = false
+	first.smoke = false
+	_stage(first, holder, 600.0, here)
+	battery.center = holder.center
+	battery.bearing = holder.bearing
+	battery.halt()
+	battery.morale_state = cb.STEADY
+	battery.smoke = true
+	cb._fighters = [first, battery]
+	cb._los_cache.clear()
+	var far_gap: float = cb.gap(battery, first) * 100.0
+	_check(cb.sees(battery, first) and cb.hidden_in_corn(battery, first) and cb._target_for(battery, [first, battery]) == null,
+		"a battery in its own smoke does not see open-order infantry in the corn at %d m" % roundi(far_gap))
+	battery.smoke = false
+	_check(not cb.hidden_in_corn(battery, first) and cb._target_for(battery, [first, battery]) == first, "with its smoke cleared it does")
+	battery.smoke = true
+	first.smoke = true
+	_check(not cb.hidden_in_corn(battery, first), "infantry that fires shows itself by its own smoke")
+	first.smoke = false
+	cb.standing_corn = false
+	_check(not cb.hidden_in_corn(battery, first), "with the corn cut it is seen")
+	cb.standing_corn = true
+	holder.smoke = false
+	_check(not cb.hidden_in_corn(battery, holder) and not cb.hidden_in_corn(first, holder), "columns stand above the corn, and infantry is not blinded by this rule")
+	first.center = battery.center + (first.center - battery.center).normalized() * (2.0 + (minf(first.frontage, first.depth) + minf(battery.frontage, battery.depth)) * 0.5)
+	_check(cb.gap(battery, first) * 100.0 <= cb.CORN_SIGHT_M and not cb.hidden_in_corn(battery, first), "inside 300 paces the skirmishers are seen")
+	cb.standing_corn = corn_was
+	battery.smoke = false
+	battery.center = here + Vector2(0.0, 70.0)
+
 	print("Fire inside effective range, slackening, supports in sight, and what a village holds")
 	first.morale_state = cb.STEADY
 	holder.morale_state = cb.STEADY
