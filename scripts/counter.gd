@@ -65,6 +65,7 @@ var lost_pulse := 0
 var routs := 0
 var intermixed := false          # its disorder comes from a fight it won or drew, not from being thrown back
 var missing := 0
+var gave_up := false             # a part of it has laid down its arms since it last broke
 var overrun := 0                 # pulses enemy infantry has spent taking prisoners from this unit
 var strays := 0                  # stragglers from the present rout, some of whom come back
 var prisoners := 0
@@ -266,6 +267,12 @@ func advance(dt: float) -> void:
 		return
 	var want := fposmod(rad_to_deg(atan2(to.x, -to.y)), 360.0)
 	var diff := fposmod(want - bearing + 180.0, 360.0) - 180.0
+	# Troops going back face about where they stand; they do not wheel the brigade round.
+	# ("Their columns halted and faced about", "halted and fronted": Prussian staff history,
+	# Schweinschädel and p. 263; research/losses-of-broken-troops-1866.md.)
+	if absf(diff) > 90.0 and (withdrawing or morale_state >= 2):
+		bearing = fposmod(bearing + 180.0, 360.0)
+		diff = fposmod(want - bearing + 180.0, 360.0) - 180.0
 	if absf(diff) > 1.0:
 		var max_turn := TURN_DEG_PER_MIN * dt / 60.0
 		bearing = fposmod(bearing + clampf(diff, -max_turn, max_turn), 360.0)

@@ -2,7 +2,8 @@
 
 Asked 17 December 2026, after PR 36: research the two things left open there, brigades that
 lose more than half while steady, and fire on broken troops as they run. Measured on top of
-PR 36. Nothing here is built.
+PR 36. Both rules were built on 17 December 2026, with two corrections found in testing (section 4;
+results in `tests/history/koniggratz_1866_going_back.md`).
 
 Confidence: A = stated outright in the source. B = my reading of it. Game figures are measured,
 from 8 battles (seeds 1 to 8) with temporary prints of every loss, pulse by pulse.
@@ -89,7 +90,7 @@ Two things in the game produce this.
 - Whole corps were out of the fight at a quarter to a third lost, and one at a half (1, 3, 4).
   The game has ten Austrian brigades a battle over half.
 
-## Proposed, not built
+## Proposed (built, see section 4)
 
 1. **Troops going back face about at once.** A body that falls back, breaks, or is ordered to
    withdraw turns about without the wheel and moves in the same pulse. Both sides.
@@ -103,6 +104,19 @@ Seen, not proposed:
   pulses that cost a brigade four tenths or more (laying down arms). Not looked into here.
 - A test under fire comes only at a tenth lost in one pulse and on passing a quarter and a half
   lost. With broken troops out of the way this may matter; it could not be measured here.
+
+## 4. Built, and what testing showed
+
+- Rule 1 as proposed (`counter.gd` `advance`).
+- Rule 2, first for every body falling back or broken: Prussian prisoners went from 841 to 5,628,
+  because brigades falling back in hand about Chlum were counted. The record has the Guard go out
+  of Rosberitz with the enemy on three sides and leave 70 prisoners (PS 261-263). So the rule is
+  for broken (routed) troops only.
+- With that, Prussian prisoners were still 2,079: the game called a body "cut off" with enemy
+  infantry on two sides a right angle apart, which a village attacked on three sides always is.
+  Rosberitz was held against three sides and left with 70 prisoners; an hour later it was "entered
+  on all sides" and gave 3,000 (PS 285). **"Cut off" now means an enemy straight behind** (within
+  45 degrees), as seen from the enemy in front. This also governs the older surrender rules.
 
 ## Not found
 

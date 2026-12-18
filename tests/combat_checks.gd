@@ -462,7 +462,9 @@ func _process(_delta: float) -> bool:
 	_check(not cb.cut_off(af), "one enemy in front does not cut a brigade off")
 	p2.center = af.center * 2.0 - po.center
 	cb._fighters = [af, po, p2]
-	_check(cb.cut_off(af), "enemies on two sides do")
+	_check(cb.cut_off(af), "an enemy in front and one behind do")
+	p2.center = af.center + (af.center - po.center).orthogonal()
+	_check(not cb.cut_off(af, po), "an enemy in front and one on the flank leave the way back open")
 	for x in [po, p2, af]:
 		x.blocked = false; x.halt()
 
@@ -632,6 +634,52 @@ func _process(_delta: float) -> bool:
 	for x in [po, af, mon]:
 		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0
 		x.center = Vector2(40.0 + 200.0 * [po, af, mon].find(x), 40.0)
+
+	print("Troops going back face about at once; broken troops with the enemy on two sides give up")
+	for x in [po, af, mon]:
+		x.halt(); x.blocked = false; x.fatigue = 0.0; x.speed_mult = 1.0; x.morale_state = cb.STEADY
+		x.men = x.men_start; x.disordered = false; x.withdrawing = false; x.routs = 0; x.gave_up = false; x.prisoners = 0
+		x.center = Vector2(40.0 + 200.0 * [po, af, mon].find(x), 40.0)
+	af.center = flat; af.bearing = 90.0
+	var behind: Vector2 = flat - af.forward() * 10.0
+	af.order_march(behind)
+	af.advance(20.0)
+	_check(af.center.distance_to(flat) < 0.01, "a formed brigade ordered to its rear still wheels before it moves")
+	af.halt(); af.center = flat; af.bearing = 90.0
+	af.morale_state = cb.RETREATING
+	af.order_march(behind)
+	af.advance(20.0)
+	_check(af.center.distance_to(flat) > 0.1 and af.center.distance_to(behind) < 10.0, "a brigade falling back faces about and is moving within 20 seconds")
+	af.halt(); af.center = flat; af.bearing = 90.0; af.morale_state = cb.ROUTED; af.routs = 1
+	var po2 = _unit("6th Brigade", "prussia")
+	po.center = flat + Vector2(5.0, 0.0); po.bearing = 270.0
+	po2.halt(); po2.blocked = false; po2.morale_state = cb.STEADY; po2.men = po2.men_start
+	po2.center = flat - Vector2(5.0, 0.0); po2.bearing = 90.0
+	cb._los_cache.clear()
+	var had: int = af.men
+	cb.resolve([po, po2, af])
+	cb.events.clear()
+	_check(af.prisoners >= int(had * 0.3) and af.gave_up, "a broken brigade fired on with enemy infantry on two sides lays down its arms (%d of %d taken)" % [af.prisoners, had])
+	var after_first: int = af.prisoners
+	af.center = flat; af.halt()
+	cb.resolve([po, po2, af])
+	cb.events.clear()
+	_check(af.prisoners - after_first < int(af.men * 0.4), "it does so once, not every pulse")
+	af.halt(); af.center = flat; af.morale_state = cb.RETREATING; af.men = af.men_start; af.prisoners = 0; af.gave_up = false
+	af.order_march(flat + Vector2(0.0, 10.0))
+	cb._los_cache.clear()
+	cb.resolve([po, po2, af])
+	cb.events.clear()
+	_check(not af.gave_up, "a brigade falling back in hand between two enemies is fired on but does not lay down its arms")
+	af.halt(); af.center = flat; af.morale_state = cb.ROUTED; af.men = af.men_start; af.prisoners = 0; af.gave_up = false
+	po2.center = Vector2(40.0, 80.0)
+	cb._los_cache.clear()
+	cb.resolve([po, af])
+	cb.events.clear()
+	_check(not af.gave_up, "with the enemy on one side only it runs and is shot at, as before")
+	for x in [po, po2, af, mon]:
+		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0; x.gave_up = false; x.prisoners = 0
+		x.center = Vector2(40.0 + 200.0 * [po, po2, af, mon].find(x), 40.0)
 
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")

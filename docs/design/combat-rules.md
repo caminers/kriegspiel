@@ -551,8 +551,15 @@ staged fights are in `tests/chlum_episodes.gd`. All three rules apply to every s
   coming at it halts and fires as troops standing do, for both sides. Troops ordered away keep
   going. The Guard's line south of Chlum "quietly and steadily awaited" the columns from Rosberitz
   (Staff p. 262).
-- **Men lay down their arms only when their way out is cut.** "Cut off" means formed enemy infantry
-  or cavalry within 400 m on two sides, a right angle or more apart. The "surrounded and
+- **Troops going back face about at once.** A body that falls back, breaks or is ordered to withdraw
+  turns where it stands and moves in the same pulse; only formed troops under an ordinary order
+  wheel. Columns "halted and faced about" at 60 paces (Staff, Schweinschädel).
+- **Broken troops fired on with their way out cut lay down their arms**: four in ten, once until
+  they rally. Troops falling back in hand do not (research/losses-of-broken-troops-1866.md).
+- **Men lay down their arms only when their way out is cut.** "Cut off" means a second body of formed
+  enemy infantry or cavalry within 400 m straight behind (within 45 degrees), as seen from the enemy
+  in front; enemies on the flanks leave the rear open (the Guard out of Rosberitz, three sides, 70
+  prisoners, against 3,000 when it was entered on all sides: Staff pp. 261-263, 285). The "surrounded and
   surrendered" result now needs that; without it the beaten side runs instead. Troops in a village,
   wood or work who are routed in a melee, or give way before one, while cut off lay down their
   arms: four in ten are taken (the figure the surrender result already used; the record says only

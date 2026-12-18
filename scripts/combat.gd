@@ -81,6 +81,7 @@ const GALLOP := 1.5             # a charge that covers 150 m or more has momentu
 # A brigadier ordered to attack closes with the bayonet at even weight or better. At worse
 # he decides for himself, on Aggression and his army's doctrine, and thinks again every
 # 15 minutes; one who decides against it engages by fire and says so.
+const CUT_OFF_ARC := 0.707      # cosine of 45 degrees: how square behind it the second enemy must be
 const SUPPORT_NEAR := 4.0
 const SUPPORT_WEIGHT := 0.5
 const CLOSE_ODDS := 1.0
@@ -1042,21 +1043,33 @@ func taken_in(a, d) -> int:
 	return aspect
 
 
-## Is the way out of `d` cut? Formed enemy infantry or cavalry within 400 m on two sides of it,
-## a right angle or more apart as seen from `d`.
-func cut_off(d) -> bool:
-	var dirs: Array = []
+## Is the way out of `d` cut? The way out is straight back from the enemy it is dealing with
+## (`from`, or the nearest formed enemy). It is cut when another body of formed enemy infantry
+## or cavalry stands within 400 m in that direction, within 45 degrees either side. An enemy on
+## each flank as well as in front leaves the rear open: the Guard went out of Rosberitz with
+## the enemy on three sides and left 70 prisoners; the Austrians in it an hour later, entered
+## "on all sides", left 3,000 (Prussian staff history pp. 261-263, 285).
+func cut_off(d, from = null) -> bool:
 	var mine := camp(d.info["side"])
+	var ring: Array = []
+	var front = from
+	var front_gap := INF
 	for e in _fighters:
 		if camp(e.info["side"]) == mine or e.morale_state >= RETREATING or e.kind == "artillery" or e.kind == "hq":
 			continue
-		if gap(e, d) > SUPPORT_NEAR:
+		var g := gap(e, d)
+		if g > SUPPORT_NEAR:
 			continue
-		var dir: Vector2 = (e.center - d.center).normalized()
-		for other in dirs:
-			if dir.dot(other) <= 0.0:
-				return true
-		dirs.append(dir)
+		ring.append(e)
+		if from == null and g < front_gap:
+			front = e
+			front_gap = g
+	if front == null:
+		return false
+	var back: Vector2 = (d.center - front.center).normalized()
+	for e in ring:
+		if e != front and (e.center - d.center).normalized().dot(back) >= CUT_OFF_ARC:
+			return true
 	return false
 
 
@@ -1088,9 +1101,9 @@ func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: 
 	# Men lay down their arms when their way out is cut, and not otherwise. A beaten body in a
 	# village or wood with the enemy on two sides is cut off; one in the open, or with only
 	# one enemy before it, runs.
-	if result == "DS" and not cut_off(d):
+	if result == "DS" and not cut_off(d, a):
 		result = "DR"
-	elif result == "DR" and where != "" and cut_off(d):
+	elif result == "DR" and where != "" and cut_off(d, a):
 		result = "DS"
 	var row: Array = MELEE[result]
 	var outcome: String = row[2]
@@ -1386,7 +1399,7 @@ func _assault(a, d) -> void:
 		# Troops in a village, wood or work who give way with the enemy on two sides have
 		# nowhere to go: Rosberitz was entered "on all sides, whereupon the greater part of
 		# its defenders laid down their arms".
-		var trapped: bool = where != "" and cut_off(d)
+		var trapped: bool = where != "" and cut_off(d, a)
 		if trapped:
 			_lay_down_arms(d, a)
 		else:
@@ -1570,7 +1583,7 @@ func _guns_under_rifles(rifled: Dictionary) -> Dictionary:
 			continue
 		if reactions != null and reactions._hold_level(u) <= 1:
 			continue                                    # ordered to stand fast
-		if not sees(u, e) or cut_off(u):
+		if not sees(u, e) or cut_off(u, e):
 			continue
 		going[u] = true
 		u.limbered = true
@@ -2028,6 +2041,16 @@ func resolve(counters: Array) -> void:
 					t.guns_left += 1                    # its team is down: the gun stays where it is
 			hits *= 0.5
 		var lost := _lose(t, int(round(hits)))
+		# Broken troops under fire with enemy infantry on two sides lay down their arms: four
+		# in ten, once, and the rest get out as they can. (Rosberitz, Wsestar, the 11th
+		# Division's 5,000: Prussian staff history pp. 227, 285-291.) Troops falling back in
+		# hand do not: the Guard went out of Rosberitz with the enemy on three sides, left 70
+		# prisoners and stood again 500 m back (pp. 261-263).
+		if lost > 0 and t.kind == "infantry" and t.morale_state == ROUTED and not t.gave_up and t.men >= 20 and cut_off(t, shooter[t]):
+			t.gave_up = true
+			var taken := _lose(t, int(round(t.men * 0.4)))
+			t.prisoners += taken
+			_say(shooter[t], "%s, broken and with the enemy on two sides, has laid down its arms under fire: %d prisoners." % [t.info["name"], taken])
 		t.lost_pulse = lost
 		t.quiet = 0
 		var strain := FATIGUE_FIGHT if lost >= HOT_LOSS * before else FATIGUE_LIGHT
@@ -2092,6 +2115,7 @@ func resolve(counters: Array) -> void:
 					u.speed_mult = 1.0
 					u.pursued = 0
 					u.overrun = 0
+					u.gave_up = false
 					var back := int(round(u.strays * STRAGGLE_RETURN))
 					u.men += back
 					u.missing -= back
