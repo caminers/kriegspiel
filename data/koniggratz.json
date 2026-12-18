@@ -43,8 +43,8 @@
    {
     "name": "Swiepwald",
     "at": [
-     16.01,
-     12.57
+     16.67,
+     12.66
     ],
     "spread_km": 0.8
    },
@@ -167,6 +167,14 @@
      0.39
     ],
     "spread_km": 2.0
+   },
+   {
+    "name": "Lubno hill",
+    "at": [
+     12.3,
+     6.3
+    ],
+    "spread_km": 0.6
    }
   ],
   "streams": [
@@ -1567,18 +1575,6 @@
    "source": "today's wood on the Skalka east of Sadová, 15 ha (© ČÚZK); not yet checked against 1866 maps"
   },
   {
-   "name": "Prim wood",
-   "at": [
-    14.1,
-    5.91
-   ],
-   "radius_km": [
-    0.6,
-    0.45
-   ],
-   "source": "placeholder, moved with the villages round it; not yet found on a map"
-  },
-  {
    "name": "Briza wood",
    "at": [
     16.41,
@@ -1588,7 +1584,55 @@
     0.5,
     0.56
    ],
-   "source": "today's forest between Probluz and Bříza, 88 ha (© ČÚZK); not yet checked against 1866 maps"
+   "source": "today's forest between Probluz and Bříza, 88 ha (© ČÚZK); the record's wood between Problus and Charbusitz; the record's wood between Problus and Charbusitz; the record's wood between Problus and Charbusitz; not yet checked against 1866 maps"
+  },
+  {
+   "name": "Stezirek wood",
+   "at": [
+    14.68,
+    3.72
+   ],
+   "radius_km": [
+    1.3,
+    1.0
+   ],
+   "source": "today's forest south of Horní Přím, 410 ha (© ČÚZK); not yet checked against 1866 maps"
+  },
+  {
+   "name": "Pheasantry",
+   "at": [
+    13.47,
+    5.62
+   ],
+   "radius_km": [
+    0.25,
+    0.18
+   ],
+   "source": "today's Bažantnice wood between Dolní Přím and Jehlice, 14 ha (© ČÚZK); not yet checked against 1866 maps"
+  },
+  {
+   "name": "Popowitz wood",
+   "at": [
+    13.62,
+    7.86
+   ],
+   "radius_km": [
+    0.38,
+    0.55
+   ],
+   "source": "today's wood on the ridge between Popovice and Probluz, 65 ha (© ČÚZK); not yet checked against 1866 maps"
+  },
+  {
+   "name": "Hradek wood",
+   "at": [
+    11.89,
+    4.73
+   ],
+   "radius_km": [
+    0.75,
+    0.39
+   ],
+   "source": "today's wood round Hrádek castle, 92 ha (© ČÚZK); not yet checked against 1866 maps"
   }
  ],
  "roads": [
@@ -1971,6 +2015,15 @@
    "today": "Dolní Přím"
   },
   {
+   "name": "Ober Prim",
+   "at": [
+    14.92,
+    5.03
+   ],
+   "kind": "village",
+   "today": "Horní Přím"
+  },
+  {
    "name": "Hradek",
    "at": [
     12.2,
@@ -2228,10 +2281,10 @@
     0
    ],
    "at": [
-    7.38,
-    5.02
+    8.4,
+    5.3
    ],
-   "bearing": 70,
+   "bearing": 85,
    "seat": "",
    "hq_of": "Elbe Army"
   },
@@ -2676,8 +2729,8 @@
     0
    ],
    "at": [
-    17.739,
-    4.531
+    17.978,
+    6.106
    ],
    "bearing": 260,
    "seat": "",
@@ -4918,10 +4971,10 @@
     }
    ],
    "at": [
-    8.067,
-    6.229
+    6.659,
+    6.073
    ],
-   "bearing": 75
+   "bearing": 85
   },
   {
    "side": "prussia",
@@ -5039,10 +5092,10 @@
     }
    ],
    "at": [
-    8.313,
-    5.311
+    6.741,
+    5.127
    ],
-   "bearing": 75
+   "bearing": 85
   },
   {
    "side": "prussia",
@@ -5074,10 +5127,10 @@
     "shrapnel": false
    },
    "at": [
-    7.466,
-    5.576
+    5.953,
+    5.535
    ],
-   "bearing": 75
+   "bearing": 85
   },
   {
    "side": "prussia",
@@ -5195,10 +5248,10 @@
     }
    ],
    "at": [
-    9.188,
-    5.928
+    7.859,
+    6.073
    ],
-   "bearing": 80
+   "bearing": 85
   },
   {
    "side": "prussia",
@@ -5316,10 +5369,10 @@
     }
    ],
    "at": [
-    9.352,
-    4.992
+    7.941,
+    5.127
    ],
-   "bearing": 80
+   "bearing": 85
   },
   {
    "side": "prussia",
@@ -5351,10 +5404,10 @@
     "shrapnel": false
    },
    "at": [
-    8.531,
-    5.33
+    7.153,
+    5.535
    ],
-   "bearing": 80
+   "bearing": 85
   },
   {
    "side": "prussia",
@@ -5472,10 +5525,10 @@
     }
    ],
    "at": [
-    6.498,
-    5.798
+    8.9,
+    5.7
    ],
-   "bearing": 80
+   "bearing": 85
   },
   {
    "side": "prussia",
@@ -5593,10 +5646,10 @@
     }
    ],
    "at": [
-    6.662,
-    4.862
+    4.341,
+    5.027
    ],
-   "bearing": 80
+   "bearing": 85
   },
   {
    "side": "prussia",
@@ -5628,10 +5681,10 @@
     "shrapnel": false
    },
    "at": [
-    5.841,
-    5.2
+    3.553,
+    5.435
    ],
-   "bearing": 80
+   "bearing": 85
   },
   {
    "side": "prussia",
@@ -5663,8 +5716,8 @@
    },
    "lance": 0.5,
    "at": [
-    4.987,
-    6.798
+    8.2,
+    5.6
    ],
    "bearing": 85
   },
@@ -5698,8 +5751,8 @@
    },
    "lance": 0.0,
    "at": [
-    5.072,
-    5.831
+    5.482,
+    5.811
    ],
    "bearing": 85
   },
@@ -5733,8 +5786,8 @@
     "shrapnel": false
    },
    "at": [
-    5.175,
-    4.654
+    5.585,
+    4.634
    ],
    "bearing": 85
   },
@@ -11755,8 +11808,8 @@
     "shrapnel": true
    },
    "at": [
-    16.192,
-    3.802
+    17.2,
+    6.0
    ],
    "bearing": 260
   },
@@ -11898,8 +11951,8 @@
     "shrapnel": true
    },
    "at": [
-    16.028,
-    4.738
+    16.35,
+    6.2
    ],
    "bearing": 260
   },
@@ -12028,8 +12081,8 @@
     "shrapnel": true
    },
    "at": [
-    16.931,
-    3.932
+    17.3,
+    5.2
    ],
    "bearing": 260
   },
@@ -12171,8 +12224,8 @@
     "shrapnel": true
    },
    "at": [
-    16.766,
-    4.868
+    16.4,
+    5.6
    ],
    "bearing": 260
   },
@@ -12206,8 +12259,8 @@
    },
    "lance": 1.0,
    "at": [
-    17.663,
-    4.102
+    17.7,
+    6.5
    ],
    "bearing": 260
   },
@@ -12241,8 +12294,8 @@
     "shrapnel": true
    },
    "at": [
-    17.539,
-    4.806
+    17.6,
+    6.2
    ],
    "bearing": 260
   },

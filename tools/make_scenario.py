@@ -30,10 +30,13 @@ ANCHORS = [
     (("First Army", "IV Corps", "8th Division"), (12.43, 12.47, 115)),
     (("First Army", "Army troops"), (11.24, 12.99, 110)),
     (("First Army", "Cavalry Corps"), (8.49, 10.94, 95)),
-    (("Elbe Army", "", "15th Division"), (9.27, 5.46, 80)),
-    (("Elbe Army", "", "14th Division"), (8.19, 5.77, 75)),
-    (("Elbe Army", "", "16th Division"), (6.58, 5.33, 80)),
-    (("Elbe Army", "Army troops"), (5.09, 5.62, 85)),
+    # The Elbe Army came through Nechanitz on one road: advance guard (PLACED), 15th Division,
+    # 14th Division, the reserve guns and horse, 16th Division last (staff history pp. 187-189,
+    # 245-246, 254). How far back each stood at 08:00 is not in the record; the gaps are guesses.
+    (("Elbe Army", "", "15th Division"), (7.9, 5.6, 85)),
+    (("Elbe Army", "", "14th Division"), (6.7, 5.6, 85)),
+    (("Elbe Army", "", "16th Division"), (4.3, 5.5, 85)),
+    (("Elbe Army", "Army troops"), (5.5, 5.6, 85)),
     (("Second Army", "Guard Corps", "1st Guard Division"), (19.42, 18.86, 185)),
     (("Second Army", "Guard Corps", "2nd Guard Division"), (20.07, 20.6, 185)),
     (("Second Army", "Guard Corps"), (21.21, 21.34, 185)),
@@ -105,6 +108,28 @@ PLACED = {
     ("Saxon Corps", "2nd Brigade"): (15.29, 7.01, 275),
     ("Saxon Corps", "Leib Brigade"): (15.3, 6.53, 270),
     ("Saxon Corps", "1st Brigade"): (15.24, 5.83, 270),
+    # VIII Corps, come up from Nedelist as the Saxons' reserve, stood "in the wood south-eastward
+    # of Problus, between Problus and Charbusitz; General Schulz's Brigade on the right, Colonel
+    # Roth's on the left wing; General Wöber's Brigade eastward of the wood in the second line",
+    # lancers and reserve guns on Wöber's right rear (staff history p. 245). The workbook still
+    # lists the brigades under the commanders who fell at Skalitz: its "Kreyssern" (IR 8, 74) is
+    # Schulz's, its "Fragnern" (IR 15, 77) is Wöber's, its "Roth" (IR 21, 32) is Roth's.
+    # Rothkirch's brigade is in the workbook but not in the staff history's account of the day
+    # (it counts the corps at about 19 battalions); it is left beside Wöber until that is settled.
+    ("VIII Corps", "Brigade Kreyssern"): (16.35, 6.2, 260),
+    ("VIII Corps", "Brigade Roth"): (16.4, 5.6, 260),
+    ("VIII Corps", "Brigade Fragnern"): (17.2, 6.0, 260),
+    ("VIII Corps", "Brigade Rothkirch"): (17.3, 5.2, 260),
+    ("VIII Corps", "Corps cavalry"): (17.7, 6.5, 260),
+    ("VIII Corps", "Corps artillery reserve"): (17.6, 6.2, 260),
+}
+
+# Prussian units placed by hand: (army, unit) -> (east km, north km, bearing). Schöler's advance
+# guard of the Elbe Army, seven battalions drawn from several brigades with Goltz's hussars, was
+# fighting for Nechanitz at 08:00 (staff history pp. 187-188). His own 31st Brigade stands for it.
+PLACED_PRUSSIA = {
+    ("Elbe Army", "31st Brigade"): (8.9, 5.7, 85),
+    ("Elbe Army", "14th Cavalry Brigade"): (8.2, 5.6, 85),
 }
 
 # Gun lines broken into their batteries, where the record names them: (side, corps, unit) ->
@@ -155,7 +180,7 @@ WORKS = [
 ARMY_HQS = [
     ("Royal Headquarters", "Moltke (for King Wilhelm I)", ["Royal Headquarters", "", ""], 11.06, 13.7, 115, "prussia"),
     ("HQ First Army", "Prince Friedrich Karl", ["First Army", "Army headquarters", ""], 11.6, 12.57, 115, ""),
-    ("HQ Elbe Army", "Herwarth von Bittenfeld", ["Elbe Army", "Army headquarters", ""], 7.38, 5.02, 70, ""),
+    ("HQ Elbe Army", "Herwarth von Bittenfeld", ["Elbe Army", "Army headquarters", ""], 8.4, 5.3, 85, ""),
     ("HQ Second Army", "Crown Prince Friedrich Wilhelm", ["Second Army", "Army headquarters", ""], 20.42, 21.58, 180, ""),
     ("HQ North Army", "Benedek", ["North Army", "Army headquarters", ""], 17.45, 9.95, 295, "austria"),
 ]
@@ -577,8 +602,13 @@ def main():
             if u["path"][1].startswith(corps) and u["name"].startswith(name):
                 u["at"], u["bearing"] = [x, y], bearing
                 placed.add((corps, name))
-    if len(placed) != len(PLACED):
-        raise SystemExit("PLACED entries that match no unit: %r" % sorted(set(PLACED) - placed))
+    for u in units:
+        for (army, name), (x, y, bearing) in PLACED_PRUSSIA.items():
+            if u["side"] == "prussia" and u["path"][0] == army and u["name"] == name:
+                u["at"], u["bearing"] = [x, y], bearing
+                placed.add((army, name))
+    if len(placed) != len(PLACED) + len(PLACED_PRUSSIA):
+        raise SystemExit("PLACED entries that match no unit: %r" % sorted((set(PLACED) | set(PLACED_PRUSSIA)) - placed))
 
     for (side, corps, name), pieces in SPLIT.items():
         whole = [u for u in units if u["side"] == side and u["path"][1].startswith(corps) and u["name"] == name]

@@ -12,6 +12,7 @@ extends SceneTree
 ##   --out=path                      append results here (default: print to stdout)
 ##   --detail                        also split expected fire into rifles and guns (slower)
 ##   --log=path                      write every combat report of every run, with its time, to this file
+##   --trace=path                    write where every unit is every ten minutes (tab separated)
 ##   --set=NAME=VALUE                try a calibration change without editing the game: see _apply_set()
 ##
 ## Scripted orders go straight to the troops: no couriers and no obedience checks, so the only
@@ -27,6 +28,8 @@ var out_path := ""
 var seeds: Array = []
 var detail := false
 var log_path := ""
+var trace_path := ""
+var trace_file: FileAccess = null
 var log_file: FileAccess = null
 var overrides: Array = []
 var plan := {}
@@ -52,6 +55,8 @@ func _initialize() -> void:
 				detail = true
 			"--log":
 				log_path = kv[1]
+			"--trace":
+				trace_path = kv[1]
 			"--set":
 				overrides.append(kv[1])
 	plan = JSON.parse_string(FileAccess.get_file_as_string(script_path))
@@ -61,6 +66,8 @@ func _initialize() -> void:
 		return
 	if log_path != "":
 		log_file = FileAccess.open(log_path, FileAccess.WRITE)
+	if trace_path != "":
+		trace_file = FileAccess.open(trace_path, FileAccess.WRITE)
 	plan["events"].sort_custom(func(a, b): return _seconds(a["at"]) < _seconds(b["at"]))
 
 
@@ -202,6 +209,8 @@ func _run(seed_value: int) -> Dictionary:
 			next_minute += 60.0
 			_resume_orders()
 			_watch()
+			if trace_file != null and int(game.game_seconds) % 600 == 0:
+				_trace(seed_value)
 		if game.game_seconds >= next_snapshot:
 			next_snapshot += 1800.0
 			_snapshot()
@@ -483,6 +492,16 @@ func _watch() -> void:
 				s["retaken"] = true                     # the other side got back in for a time
 			s["held_from"] = ""
 		s["now"] = now
+
+
+## Where every unit is, every ten minutes: seed, clock, side, formation, name, km east, km north,
+## men, marching or halted. For checking arrivals against the record.
+func _trace(seed_value: int) -> void:
+	for c in game.counters:
+		if c.active and c.kind != "hq":
+			trace_file.store_line("%d\t%s\t%s\t%s\t%s\t%.2f\t%.2f\t%d\t%s" % [seed_value, _clock(game.game_seconds), _side(c),
+				"/".join(c.path), c.info["name"], c.center.x / 10.0, (game.terrain.size.y - c.center.y) / 10.0, int(c.men),
+				"marching" if c.has_order else "halted"])
 
 
 func _snapshot() -> void:

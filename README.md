@@ -301,7 +301,7 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   is tied to real coordinates (`map.crs` and `map.origin_m` in the scenario). Still to do
   (`research/accurate-map-koniggratz-1866.md`, stages 2 to 4): modern earthworks such as
   motorway embankments are still in the ground; woods are ellipses sized from today's forests
-  (the Prim wood is not yet found); roads are straight lines between villages; streams follow
+  (eight of them, not yet checked against 1866 maps); roads are straight lines between villages; streams follow
   today's courses; roads, streams and field cover have no effect on movement.
 - Unit positions and the history test's objectives were sited on the earlier hand-built map
   and moved to the real ground with the villages round them (`tools/migrate_to_real_map.py`).
