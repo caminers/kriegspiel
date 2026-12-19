@@ -50,6 +50,7 @@ const STRAGGLE_RETURN := 0.5
 ## pulse for a few pulses; the remnant of a wrecked unit lays down its arms. (Taking them from
 ## troops merely falling back as well gave 49,000 Austrian and 28,000 Prussian prisoners.)
 const ROUT_RUN := 15.0          # a broken body runs 1.5 km at a time
+const COVER_STEEL := 0.33       # share of the hand-to-hand bill charged to infantry fighting infantry in a wood or village
 const GARRISON_BACK := 4.5      # a garrison driven out rallies 600 paces behind its village (Problus)
 const PARAPET_FIRE := 1.0       # share of the men a field work holds who fire: they line its parapet
 const GARRISON_FIRE := 0.85     # share of a village garrison that fires: 11 companies of 13 at Problus
@@ -1315,6 +1316,15 @@ func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: 
 	# Boguslawski p. 81; "the enemy seldom waits to receive the assault", Hohenlohe, Letters on
 	# Infantry p. 35; research/bayonets-in-the-open-1866-1870.md.)
 	var steel := 0.0 if where == "" and a.kind == "infantry" and d.kind == "infantry" else 1.0
+	# In villages and woods bayonets were crossed "but seldom" (the same witness): the fight
+	# there is fire at arm's length, which the game has already charged, and one side going.
+	# The Saxon 1st Brigade, driven from the edge of the wood east of Problus and back through
+	# it, lost about 150 of 4,600 all told and its attackers 200 of 5,600; the 7th Division
+	# lost 2,120 in six hours of the closest wood fighting of the war. A third of the bill is
+	# the most the first case leaves room for (research/hand-to-hand-in-woods-1866.md).
+	# Field works are stormed over the parapet and keep the whole bill.
+	if steel > 0.0 and a.kind == "infantry" and d.kind == "infantry" and (where == " in a wood" or where == " in a village"):
+		steel = COVER_STEEL
 	# Only the battalions in contact pay the butcher's bill: half of a brigade counter. And no
 	# body loses to cold steel a share of more men than the enemy brought against it: a brigade
 	# that overruns a battery or a squadron pays on the battery's numbers, not on its own.

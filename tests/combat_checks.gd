@@ -872,6 +872,24 @@ func _process(_delta: float) -> bool:
 		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0; x.disordered = false; x.in_melee = false
 		x.center = Vector2(40.0 + 200.0 * [po, af].find(x), 40.0)
 
+	print("Bayonets seldom crossed in a wood or village")
+	var bills := {}
+	for place in [" in a wood", " in field works"]:
+		for x in [po, af]:
+			x.halt(); x.blocked = false; x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.disordered = false; x.in_melee = false
+		po.center = flat; af.center = flat + Vector2(6.0, 0.0)
+		cb._fighters = [po, af]
+		cb.seed_value = 4242
+		cb._melee(af, po, 1000.0, 1.0, place, "", "against")
+		bills[place] = po.men_start - po.men
+	cb.seed_value = 1866
+	cb.events.clear()
+	_check(int(bills[" in a wood"]) > 0 and absf(float(bills[" in a wood"]) - cb.COVER_STEEL * float(bills[" in field works"])) <= 2.0,
+		"a brigade beaten in a wood pays a third of what it pays beaten in field works (%d against %d)" % [int(bills[" in a wood"]), int(bills[" in field works"])])
+	for x in [po, af]:
+		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0; x.disordered = false; x.in_melee = false
+		x.center = Vector2(40.0 + 200.0 * [po, af].find(x), 40.0)
+
 	print("Hand-to-hand losses are measured on the smaller body")
 	for x in [po, af]:
 		x.halt(); x.blocked = false; x.morale_state = cb.STEADY; x.men = x.men_start; x.disordered = false; x.in_melee = false
