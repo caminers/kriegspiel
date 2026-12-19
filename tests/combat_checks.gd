@@ -1083,6 +1083,38 @@ func _process(_delta: float) -> bool:
 	we.halt(); we.blocked = false
 	we.center = we_keep
 
+	print("What guns fire at")
+	var gt_a = _unit("3rd Battery Division", "austria")
+	var gt_i = _unit("5th Brigade", "prussia")
+	var gt_g = _unit("Army reserve artillery", "prussia")
+	var gt_keep := [gt_a.center, gt_i.center, gt_g.center]
+	var gt_corn: bool = cb.standing_corn
+	cb.standing_corn = false
+	var gt_at := Vector2(220.0, 215.0)
+	for x in [gt_a, gt_i, gt_g]:
+		x.halt(); x.blocked = false; x.morale_state = cb.STEADY
+	gt_a.center = gt_at; gt_a.bearing = 270.0
+	gt_i.center = gt_at + Vector2(-15.0, 0.0); gt_i.bearing = 90.0
+	gt_g.center = gt_at + Vector2(-19.0, 6.0); gt_g.bearing = 90.0
+	cb._los_cache.clear()
+	var gt_all := [gt_a, gt_i, gt_g]
+	_check(cb.gap(gt_a, gt_i) < cb.gap(gt_a, gt_g) and cb._target_for(gt_a, gt_all) == gt_g,
+		"a battery answers the enemy's guns (%d m) and leaves the infantry standing nearer (%d m)" % [roundi(cb.gap(gt_a, gt_g) * 100.0), roundi(cb.gap(gt_a, gt_i) * 100.0)])
+	gt_i.center = gt_at + Vector2(-8.0 - gt_i.depth * 0.5, 0.0)
+	cb._los_cache.clear()
+	_check(cb.gap(gt_a, gt_i) * 100.0 <= cb.GUNS_TURN_M and cb._target_for(gt_a, gt_all) == gt_i, "it turns on infantry that comes inside 1,000 m")
+	gt_i.center = gt_at + Vector2(-15.0, 0.0)
+	gt_g.center = gt_at + Vector2(-27.0, 6.0)
+	cb._los_cache.clear()
+	_check(cb.gap(gt_a, gt_g) * 100.0 > float(gt_a.gun_rating["effective_m"]) and cb._target_for(gt_a, gt_all) == gt_g,
+		"it answers guns beyond its effective range too (%d m)" % roundi(cb.gap(gt_a, gt_g) * 100.0))
+	gt_g.center = gt_at + Vector2(-60.0, 6.0)
+	cb._los_cache.clear()
+	_check(cb._target_for(gt_a, gt_all) == gt_i, "with no enemy guns in reach it fires at the nearest enemy")
+	gt_a.center = gt_keep[0]; gt_i.center = gt_keep[1]; gt_g.center = gt_keep[2]
+	cb.standing_corn = gt_corn
+	cb._los_cache.clear()
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")
