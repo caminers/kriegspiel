@@ -2029,12 +2029,19 @@ func _break_off(u, e) -> void:
 	# With something to cover the move and the enemy in front only, it goes: every covered
 	# withdrawal in the record got away (six of six, research/works-fatigue-breaking-off-1866.md
 	# and research/breaking-off-with-cover-1866.md). Bare, or taken in flank or rear, it tests.
-	var covered: bool = not cover.is_empty() and _aspect(e, u) == 0
+	# Nothing covers a body that has a second formed enemy across its way back: the troops in
+	# Rosberitz, entered "on all sides", in Wsestar, taken in flank from the village, and in
+	# Rosnitz, "cut off", did not get away (Prussian staff history pp. 285-290;
+	# research/the-retreat-by-rosberitz-1866.md). It tests like a body taken in flank.
+	var hemmed: bool = cut_off(u, e)
+	if hemmed:
+		mod -= 1
+	var covered: bool = not cover.is_empty() and _aspect(e, u) == 0 and not hemmed
 	if not covered and morale_test(u, "break off", mod) > 0:
 		if not u.charge_note:
 			u.charge_note = true
 			_say(u, "%s cannot break off from %s%s and fights on where it stands." % [
-				name_u, e.info["name"], "" if not cover.is_empty() else ": nothing covers it"])
+				name_u, e.info["name"], ": the enemy is on two sides of it" if hemmed else ("" if not cover.is_empty() else ": nothing covers it")])
 		return
 	u.charge_note = false
 	var away: Vector2 = (u.center - e.center).normalized()

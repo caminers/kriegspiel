@@ -387,11 +387,13 @@ func _process(_delta: float) -> bool:
 	var rear: Vector2 = leaver.center - leaver.forward() * 30.0
 	var rearguard = friend
 	var battery = _unit("Corps artillery reserve", "austria")
-	var got_away := {"bare": 0, "covered": 0, "covered, taken in flank": 0}
+	var got_away := {"bare": 0, "covered": 0, "covered, taken in flank": 0, "covered, an enemy behind": 0}
+	var hem = _unit("21st Brigade", "prussia")
+	var hem_keep: Vector2 = hem.center
 	var cover_names := PackedStringArray()
 	var stepped_clear := true
 	var front: float = leaver.bearing
-	for label in ["bare", "covered", "covered, taken in flank"]:
+	for label in ["bare", "covered", "covered, taken in flank", "covered, an enemy behind"]:
 		leaver.bearing = front + (90.0 if label.ends_with("flank") else 0.0)
 		if label != "bare":
 			rearguard.center = leaver.center - Vector2(sin(deg_to_rad(front)), -cos(deg_to_rad(front))) * 4.5
@@ -405,6 +407,13 @@ func _process(_delta: float) -> bool:
 			rearguard.center = here + Vector2(0.0, 60.0)
 			battery.center = here + Vector2(0.0, 70.0)
 		cb._fighters = [leaver, pin, rearguard, battery]
+		if label.ends_with("behind"):
+			# A second formed enemy square across the way back, between it and its rearguard.
+			hem.center = leaver.center - Vector2(sin(deg_to_rad(front)), -cos(deg_to_rad(front))) * 2.5
+			hem.bearing = front
+			hem.morale_state = cb.STEADY
+			hem.halt()
+			cb._fighters.append(hem)
 		cb._los_cache.clear()
 		for i in 200:
 			cb.seed_value = 8000 + i
@@ -430,6 +439,10 @@ func _process(_delta: float) -> bool:
 	_check(cover_names.has("a formed line") and cover_names.has("guns"), "a formed brigade and a battery behind count as cover")
 	print("      taken in flank with the same cover it got away %d times in 200" % got_away["covered, taken in flank"])
 	_check(got_away["covered"] == 200, "covered, with the enemy in front only, it always gets away")
+	print("      with a second enemy across its way back it got away %d times in 200" % got_away["covered, an enemy behind"])
+	_check(got_away["covered, an enemy behind"] < 200 and got_away["covered, an enemy behind"] < got_away["covered, taken in flank"] + 40,
+		"with the enemy on two sides nothing covers it: breaking off is a test again")
+	hem.center = hem_keep
 	_check(got_away["bare"] > 0 and got_away["bare"] < 160, "with nothing behind it breaking off is a test that can fail, and can pass")
 	_check(got_away["covered, taken in flank"] < 200 and got_away["covered, taken in flank"] > got_away["bare"], "taken in flank it tests even with cover, and cover still helps")
 	leaver.bearing = front
