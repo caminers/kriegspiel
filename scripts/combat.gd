@@ -546,6 +546,63 @@ func _state_factor(u) -> float:
 	return s
 
 
+## Rifle fire falls off by degrees with the men's nerves and their fatigue
+## (research/fire-morale-fatigue-1700-1945.md). Two things fall: how many of the shots tell
+## (`aim_factor`) and how many shots are fired (`rate_factor`). Guns keep `_state_factor`:
+## the layer's eye and a laid piece do not shake as a rifle in the hands does (Ardant du
+## Picq, Battle Studies, part 2 ch. 1 sec. 6).
+##
+## Nerves, share of shots that tell: 100% for steady men not themselves under effective fire,
+## 50% for shaken men (Balck, Tactics I p. 174: a 30 to 40% core of hits instead of 75% once a
+## line has long been under fire = 40 to 53%), 75% for steady men under effective fire (the
+## step between the two: my interpolation). Nerves do not lower the rate: frightened men fire
+## faster, not slower (du Picq; Balck p. 137 "wild blazing away"); no figure, so 100%.
+const AIM_UNDER_FIRE := 0.75
+const AIM_SHAKEN := 0.5
+## Fatigue, share of shots that tell: falls in a straight line from 100% fresh to 55% at the
+## top of the scale. One measured point: after 20 km under 46 kg in 5 h 24 min, 323 infantry
+## hit 5.5 times in 10 where they had hit 7.3 (75%; O'Connor, Bahrke, Knapik and Vogel,
+## Infantry, May-June 1990); the game's march fatigue for that march is 55. Rate falls from
+## 100% to 75%: direction from Liao Yang 1904 (Balck p. 165 note), the size is a guess.
+const AIM_LOST_WHEN_SPENT := 0.45
+const RATE_LOST_WHEN_SPENT := 0.25
+## Training and experience: troops of morale 7 take the falls above in full; each point above
+## takes 15% off them and each point below adds 15% (Guard 70%, Austrian line 115%). That
+## better troops lose less is in every source (Balck p. 175 "postponed ... by better
+## discipline and training"); the 15% is a guess.
+const STEADY_RATING := 7.0
+const STEADY_STEP := 0.15
+
+
+func steadiness(u) -> float:
+	return clampf(1.0 - STEADY_STEP * (float(u.rating["morale"]) - STEADY_RATING), 0.4, 1.6)
+
+
+func aim_factor(u) -> float:
+	var k := steadiness(u)
+	var nerves := 1.0
+	if u.morale_state >= SHAKEN:
+		nerves = AIM_SHAKEN
+	elif u.under_fire:
+		nerves = AIM_UNDER_FIRE
+	var tired: float = AIM_LOST_WHEN_SPENT * u.fatigue / 100.0
+	return maxf(0.1, 1.0 - k * (1.0 - nerves)) * maxf(0.1, 1.0 - k * tired)
+
+
+func rate_factor(u) -> float:
+	return maxf(0.1, 1.0 - steadiness(u) * RATE_LOST_WHEN_SPENT * u.fatigue / 100.0)
+
+
+## Moving and disorder, for rifles; nerves and fatigue come from the two functions above.
+func _rifle_state(u) -> float:
+	var s := aim_factor(u) * rate_factor(u)
+	if _moving(u):
+		s *= 0.5
+	if u.disordered:
+		s *= 0.5
+	return s
+
+
 func ammo_state(have: float, full: float) -> int:
 	if have <= 0.0:
 		return OUT
@@ -598,8 +655,10 @@ func fire_per_minute(a, t, range_override: float = -1.0, volley: bool = false) -
 	var form_t := formation(t)
 	var cover := cover_for(t, a.center)
 	var state := _state_factor(a)
+	var rifle_state := _rifle_state(a)
 	if _aspect(t, a) > 0:
 		state *= OFF_FRONT                          # the target is off to a flank or behind
+		rifle_state *= OFF_FRONT
 	var total := 0.0
 	# Rifles open inside effective range only (Prussian volleys at 350 paces, file fire at 250).
 	if a.kind == "infantry" and range_m <= float(a.rating["effective_m"]):
@@ -607,7 +666,7 @@ func fire_per_minute(a, t, range_override: float = -1.0, volley: bool = false) -
 		var firers: float = a.men * fire_fraction(a) * _front_share(a)
 		var supply := _ammo_factor(ammo_state(a.rounds, a.rounds_full))
 		var tempo := 1.0 if volley else RIFLE_TEMPO * _slack(a, t)
-		total += firers / 100.0 * float(a.rating["fire"]) * tempo * r * float(form_t["d_small"]) * float(cover["c"]) * state * supply
+		total += firers / 100.0 * float(a.rating["fire"]) * tempo * r * float(form_t["d_small"]) * float(cover["c"]) * rifle_state * supply
 	_rifle_part = total
 	if a.guns > 0:
 		var g: Dictionary = a.gun_rating
@@ -676,7 +735,7 @@ func _spend(a, range_m: float, t = null) -> void:
 	if a.kind == "infantry" and range_m <= float(a.rating["effective_m"]) and a.rounds > 0.0:
 		var rate := _slack(a, t) if t != null else 1.0
 		var per_man: float = fire_fraction(a) * _front_share(a) * float(side_supply.get("rpm", 1.5))
-		a.rounds = maxf(0.0, a.rounds - per_man * rate * RIFLE_TEMPO * PULSE_MIN)
+		a.rounds = maxf(0.0, a.rounds - per_man * rate * rate_factor(a) * RIFLE_TEMPO * PULSE_MIN)
 	if a.guns > 0 and range_m <= float(a.gun_rating["long_m"]) and a.shells > 0.0:
 		var rate := 1.0 if range_m <= float(a.gun_rating["effective_m"]) else LONG_RANGE_RATE
 		a.shells = maxf(0.0, a.shells - float(side_supply.get("gun_rpm", 1.0)) * rate * PULSE_MIN)
@@ -2276,6 +2335,8 @@ func resolve(counters: Array) -> void:
 	_pursue(fighters)
 	_overrun(fighters)
 	for u in fighters:
+		# Under effective fire: it lost 1% or more to fire in this pulse (read by aim_factor next pulse).
+		u.under_fire = u.quiet == 0 and u.lost_pulse >= HOT_LOSS * (u.men + u.lost_pulse) and u.lost_pulse > 0
 		u.quiet += 1
 		if u.blown > 0:
 			u.blown -= 1

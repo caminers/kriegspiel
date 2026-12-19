@@ -918,6 +918,45 @@ func _process(_delta: float) -> bool:
 		x.in_melee = false; x.blocked = false; x.stance = "advance"; x.blown = 0
 		x.center = Vector2(40.0 + 200.0 * [po, sol].find(x), 40.0)
 
+	print("Rifle fire by nerves, fatigue and training")
+	var gd = _unit("1st Guard Brigade", "prussia")
+	var ln = _unit("7th Brigade", "prussia")
+	var au = _unit("Brigade Grivicic", "austria")
+	var kept := [ln.fatigue, ln.morale_state, ln.under_fire, gd.fatigue, gd.morale_state, au.fatigue, au.morale_state, ln.rounds]
+	for x in [gd, ln, au]:
+		x.fatigue = 0.0; x.morale_state = cb.STEADY; x.under_fire = false
+	_check(is_equal_approx(cb.aim_factor(ln), 1.0) and is_equal_approx(cb.rate_factor(ln), 1.0), "fresh, steady and not under fire: every shot counts in full")
+	ln.under_fire = true
+	var in_fire: float = cb.aim_factor(ln)
+	ln.under_fire = false; ln.morale_state = cb.SHAKEN
+	var shaken_aim: float = cb.aim_factor(ln)
+	_check(is_equal_approx(in_fire, 0.75) and is_equal_approx(shaken_aim, 0.5) and is_equal_approx(cb.rate_factor(ln), 1.0),
+		"nerves: line infantry under effective fire tells at %d%%, shaken at %d%%, and fires no slower" % [roundi(in_fire * 100.0), roundi(shaken_aim * 100.0)])
+	ln.morale_state = cb.STEADY
+	var steps := []
+	for f in [0.0, 25.0, 55.0, 75.0, 100.0]:
+		ln.fatigue = f
+		steps.append("%d: aim %d%% rate %d%%" % [int(f), roundi(cb.aim_factor(ln) * 100.0), roundi(cb.rate_factor(ln) * 100.0)])
+	print("      fatigue ", ", ".join(steps))
+	ln.fatigue = 55.0
+	_check(absf(cb.aim_factor(ln) - 0.75) < 0.01, "fatigue: after a 20 km march under full load three shots in four tell (%.2f)" % cb.aim_factor(ln))
+	ln.fatigue = 100.0
+	_check(is_equal_approx(cb.aim_factor(ln), 0.55) and is_equal_approx(cb.rate_factor(ln), 0.75), "spent men: 55% of the shots tell and they fire at three quarters of the rate")
+	var before_rounds: float = ln.rounds
+	ln.rounds = ln.rounds_full
+	cb._spend(ln, 100.0)
+	var spent_tired: float = ln.rounds_full - ln.rounds
+	ln.fatigue = 0.0; ln.rounds = ln.rounds_full
+	cb._spend(ln, 100.0)
+	_check(is_equal_approx(spent_tired, 0.75 * (ln.rounds_full - ln.rounds)), "and spend three quarters of the cartridges")
+	for x in [gd, ln, au]:
+		x.fatigue = 100.0; x.morale_state = cb.SHAKEN
+	_check(cb.aim_factor(gd) > cb.aim_factor(ln) and cb.aim_factor(ln) > cb.aim_factor(au),
+		"training: spent and shaken, the Guard tells at %d%%, the line at %d%%, an Austrian line brigade at %d%%" % [
+			roundi(cb.aim_factor(gd) * 100.0), roundi(cb.aim_factor(ln) * 100.0), roundi(cb.aim_factor(au) * 100.0)])
+	ln.fatigue = kept[0]; ln.morale_state = kept[1]; ln.under_fire = kept[2]; gd.fatigue = kept[3]; gd.morale_state = kept[4]
+	au.fatigue = kept[5]; au.morale_state = kept[6]; ln.rounds = kept[7]
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")
