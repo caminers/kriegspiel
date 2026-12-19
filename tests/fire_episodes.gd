@@ -101,11 +101,17 @@ func _process(_d: float) -> bool:
 	# 3. A standing fire fight: a brigade in a wood, two brigades halted 150 m off in the open, six hours.
 	#    Record: 7th Division lost 15% in six hours in the Swiepwald, assaults and gun fire included.
 	var wood := _place("Swiepwald")
+	var swiep: Dictionary = {}
+	for w in cb.woods:
+		if (w["at"] as Vector2).distance_to(wood) < 0.5:
+			swiep = w
 	var a2 = _unit("Brigade Roth", "austria")
 	var lw := 0.0; var la := 0.0; var held := 0; var dur := 0.0; var shots := 0.0
 	for i in RUNS:
-		_fresh(pa, wood, 90.0)
-		var off: float = 1.5 + (pa.depth + au.depth) * 0.5
+		# The defenders stand just inside the wood's east edge, the attackers 150 m outside it.
+		var edge: float = float(swiep["rx"])
+		_fresh(pa, wood + Vector2(edge - 0.2 - pa.depth * 0.5, 0.0), 90.0)
+		var off: float = edge - 0.2 + 1.5 + au.depth * 0.5
 		_fresh(au, wood + Vector2(off, -3.0), 270.0); _fresh(a2, wood + Vector2(off, 3.0), 270.0)
 		pa.reserve_rounds = 40.0
 		cb.seed_value = 300 + i

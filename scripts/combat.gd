@@ -53,6 +53,8 @@ const ROUT_RUN := 15.0          # a broken body runs 1.5 km at a time
 const COVER_STEEL := 0.33       # share of the hand-to-hand bill charged to infantry fighting infantry in a wood or village
 const GARRISON_BACK := 4.5      # a garrison driven out rallies 600 paces behind its village (Problus)
 const PARAPET_FIRE := 1.0       # share of the men a field work holds who fire: they line its parapet
+const GUNS_TURN_M := 1000.0      # guns leave the enemy's guns for any enemy inside this (cases from 500 to about 1,500 paces; an estimate)
+const WOOD_EDGE_FIRE := 0.55    # share of infantry halted in a wood that fires: just over half, the lowest of six cases
 const GARRISON_FIRE := 0.85     # share of a village garrison that fires: 11 companies of 13 at Problus
 const BREAK_BACK := 10.0        # a broken brigade's battalions go back 1 km at a time
 const SCREEN_SIDE := 2.0        # a formed body covers fugitives passing within 200 m of its flank
@@ -413,10 +415,41 @@ func _target_for(a, fighters: Array):
 		if g <= reach:
 			near.append([g, b])
 	near.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
+	var first = null
 	for entry in near:
 		if sees(a, entry[1]) and not hidden_in_corn(a, entry[1]):
-			return entry[1]
-	return null
+			first = entry[1]
+			break
+	if first == null or not _guns_choose(a, first):
+		return first
+	# Guns answer guns. In 1866 a battery came into action "against the enemy's artillery"
+	# and stayed on it, at any range it could reach: 4,000 paces at Lubno and at Horenowes
+	# (Prussian Staff History p. 245; Hohenlohe, Letters on Artillery, p. 61). The fire of
+	# Hohenlohe's batteries at 1,350 paces "had only one effect ... that of drawing upon
+	# ourselves the attention and the fire of the formidable line of the enemy's artillery,
+	# and of thus averting it altogether from the infantry" (p. 68). Guns turned on troops
+	# that came close: a battery in column and a battalion on the slope nearer than the gun
+	# line, masses at 900 paces (Hohenlohe pp. 62, 69), the edge of a wood at 500 paces
+	# (Saxon General Staff p. 226). So: an enemy inside GUNS_TURN_M is fired at first;
+	# failing that the nearest enemy battery in reach; failing that the nearest enemy.
+	# (research/what-guns-fired-at-1866.md)
+	if gap(a, first) * 100.0 <= GUNS_TURN_M:
+		return first
+	for entry in near:
+		var b = entry[1]
+		if b.kind == "artillery" and sees(a, b):
+			return b
+	return first
+
+
+## Does the unit pick its target as a battery does? Artillery and horse batteries always;
+## a brigade's battery when the brigade's rifles have nobody in reach.
+func _guns_choose(a, first) -> bool:
+	if a.guns <= 0:
+		return false
+	if a.kind != "infantry":
+		return true
+	return gap(a, first) * 100.0 > float(a.rating["long_m"])
 
 
 ## Guns in their own powder smoke do not see infantry in open order coming on through standing
@@ -515,7 +548,8 @@ func formation(u) -> Dictionary:
 
 
 ## The share of a unit's men who fire. In the field that is its formation's. Infantry halted
-## in a field work lines its parapet, as many as the work holds. Infantry halted
+## in a field work lines its parapet, as many as the work holds. Infantry halted in a wood
+## lines its edge with just over half its men. Infantry halted
 ## in a village lines the edge and the houses instead: at Problus 8 of the garrison's 13
 ## companies stood on the edge and 3 more were sent out on the flanks to fire, 11 of 13
 ## (Saxon General Staff, Der Antheil ... 1866, pp. 230-231;
@@ -533,8 +567,16 @@ func fire_fraction(a) -> float:
 		var found: Variant = work_of(a)
 		if found != null:
 			return lerpf(base, maxf(base, PARAPET_FIRE), work_share(a, found))
-		if trial_wood_edge > 0.0 and _in_wood(a.center):
-			return maxf(base, trial_wood_edge)
+		# Infantry halted in a wood holds its edge with half its companies or more, and in
+		# the interior it breaks up into company columns and swarms that all fight: the
+		# Saxon 1st Brigade east of Problus had over half its men on the edge (Saxon General
+		# Staff p. 235); in the Swiepwald II./27 held the south edge "with the greatest
+		# part" (Oesterreichs Kaempfe III p. 290), II./26 and three companies of II./66
+		# stood whole on the edge before Maslowed, I./26 fought with two companies and kept
+		# two back (Prussian Staff History pp. 195-196). The lowest of these cases is the
+		# figure (research/wood-edges-1866.md).
+		if _in_wood(a.center):
+			return maxf(base, WOOD_EDGE_FIRE)
 		return base
 	var inside: float = float(_village_men.get("%d %s" % [vi, camp(a.info["side"])], a.men))
 	var share := clampf(village_holds(vi) / maxf(1.0, maxf(inside, float(a.men))), 0.0, 1.0)
@@ -736,7 +778,6 @@ func masked(a, t) -> bool:
 
 
 var _rifles_silent := false
-var trial_wood_edge := 0.0       # trial switch: share of infantry halted in a wood that fires (0 = its formation's)
 var trial_mid_range := 1.0       # trial switch: rifle effect between 100 m and effective range
 var tally_pairs := false
 var tally_hour := 0
