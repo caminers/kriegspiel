@@ -6,6 +6,12 @@ nothing". Sources: the Prussian staff history (Staff), *Österreichs Kämpfe im 
 
 ## The finding: the shortfall is not men shot
 
+> **Corrected the same day.** The Austrian staff counts its missing with the dead, and they are
+> a steady third of the killed and wounded in every defeat of the campaign
+> (`the-austrian-missing-1866.md`). Counted so, Austria is about 5,000 short in men hit as well
+> as 4,200 short in unwounded prisoners. The table and the two paragraphs below are left as
+> first written; their conclusion that the killed and wounded are already right is wrong.
+
 Austria's loss by kind, the record (ÖK III pp. 383-384, as the history test holds it) against
 32 battles on main d4b4f03:
 
