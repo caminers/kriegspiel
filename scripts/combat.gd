@@ -603,7 +603,7 @@ func fire_per_minute(a, t, range_override: float = -1.0, volley: bool = false) -
 	var total := 0.0
 	# Rifles open inside effective range only (Prussian volleys at 350 paces, file fire at 250).
 	if a.kind == "infantry" and range_m <= float(a.rating["effective_m"]):
-		var r := 1.5 if range_m <= 100.0 else 1.0
+		var r := 1.5 if range_m <= 100.0 else trial_mid_range
 		var firers: float = a.men * fire_fraction(a) * _front_share(a)
 		var supply := _ammo_factor(ammo_state(a.rounds, a.rounds_full))
 		var tempo := 1.0 if volley else RIFLE_TEMPO * _slack(a, t)
@@ -629,6 +629,8 @@ func fire_per_minute(a, t, range_override: float = -1.0, volley: bool = false) -
 var fire_tally := {}
 var _rifle_part := 0.0
 ## With tally_pairs set (tests only): hits by "victim|firer|weapon|band|state|hour".
+var trial_no_through := 0.0      # trial switch (tests/montecarlo.gd --set=combat.trial_no_through=1): rifles do not fire through formed friends
+var trial_mid_range := 1.0       # trial switch: rifle effect between 100 m and effective range
 var tally_pairs := false
 var tally_hour := 0
 var pair_tally := {}
@@ -646,7 +648,7 @@ func _tally_fire(a, t, hits: float, per_minute: float) -> void:
 		var near := "to 100 m" if range_m <= 100.0 else ("to 300 m" if range_m <= 300.0 else ("to 1000 m" if range_m <= 1000.0 else "beyond"))
 		for part in [["rifles", rifle], ["guns", hits - rifle]]:
 			if float(part[1]) > 0.0:
-				var pk := "%s|%s|%s|%s|%s|%02d" % [_tally_name(t), _tally_name(a), part[0], near, state, tally_hour]
+				var pk := "%s|%s|%s|%s|%s|%02d" % [_tally_name(t), _tally_name(a), part[0], near, state + ("/through" if _screened(a, t) else ""), tally_hour]
 				pair_tally[pk] = float(pair_tally.get(pk, 0.0)) + float(part[1])
 	if hits - rifle > 0.0:
 		var band := "to 1000 m" if range_m <= 1000.0 else ("to effective range" if range_m <= float(a.gun_rating["effective_m"]) else "long range")
@@ -2181,6 +2183,8 @@ func resolve(counters: Array) -> void:
 	var going := _guns_under_rifles(rifled)             # batteries that limber up now, before the fire tells
 	for a in targets:
 		var t = targets[a]
+		if trial_no_through > 0.0 and a.kind == "infantry" and _screened(a, t):
+			continue
 		var per_minute := fire_per_minute(a, t)
 		if per_minute <= 0.0:
 			continue
