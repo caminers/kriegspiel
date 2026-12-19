@@ -140,7 +140,9 @@ PLACED = {
     ("X Corps", "Brigade Wimpffen"): (13.0, 9.95, 270),
     ("X Corps", "Brigade Mondel"): (15.45, 8.8, 285),
     ("X Corps", "Corps cavalry"): (13.6, 10.4, 280),
-    ("X Corps", "Corps artillery reserve"): (15.45, 9.3, 285),
+    # On the brow west of Langenhof, where the ground falls to the Bistritz: 350 m further back
+    # (15.45) the battery sees nothing of the valley (research/the-gun-line-at-langenhof-1866.md).
+    ("X Corps", "Corps artillery reserve"): (15.12, 9.25, 285),
     # III Corps' batteries were in action "on the brow of the heights sloping from Lipa towards
     # Stresetitz" from the start, with "the powerful battery in front of Lipa" (pp. 200, 236-237).
     ("III Corps", "Corps artillery"): (15.8, 10.35, 290),

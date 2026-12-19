@@ -509,7 +509,8 @@ func _process(_delta: float) -> bool:
 		cb.resolve([battery, pguns])
 	print("      after an hour at %d m: the Austrian guns %d men down and %d guns, the Prussian %d men and %d guns" % [
 		roundi(cb.gap(battery, pguns) * 100.0), men_a - battery.men, guns_a - battery.guns, men_p - pguns.men, guns_p - pguns.guns])
-	_check(cb.sees(battery, pguns) and battery.men < men_a and pguns.men < men_p, "an hour's duel costs both batteries men")
+	_check(cb.sees(battery, pguns) and battery.men + pguns.men < men_a + men_p and men_a - battery.men < men_a / 20 and men_p - pguns.men < men_p / 20,
+		"an hour's duel costs men, but under one in twenty on either side")
 	_check(battery.guns == guns_a and pguns.guns == guns_p, "and neither loses a gun to shell fire")
 	battery.center = here + Vector2(0.0, 70.0)
 	pguns.center = here + Vector2(0.0, 90.0)
@@ -1111,6 +1112,11 @@ func _process(_delta: float) -> bool:
 	gt_g.center = gt_at + Vector2(-60.0, 6.0)
 	cb._los_cache.clear()
 	_check(cb._target_for(gt_a, gt_all) == gt_i, "with no enemy guns in reach it fires at the nearest enemy")
+	gt_i.center = gt_at + Vector2(-15.0 - gt_i.depth * 0.5, 0.0)
+	gt_g.center = gt_at + Vector2(-15.0 - gt_g.depth * 0.5, 12.0)
+	var on_guns: float = cb.fire_per_minute(gt_a, gt_g, 1500.0)
+	var on_foot: float = cb.fire_per_minute(gt_a, gt_i, 1500.0)
+	_check(on_guns > 0.0 and on_guns < on_foot * 0.25, "at 1,500 m its shell does a battery in action under a quarter of the harm it does a brigade (%.2f against %.2f a minute)" % [on_guns, on_foot])
 	gt_a.center = gt_keep[0]; gt_i.center = gt_keep[1]; gt_g.center = gt_keep[2]
 	cb.standing_corn = gt_corn
 	cb._los_cache.clear()
