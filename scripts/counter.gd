@@ -99,6 +99,7 @@ var broken := false              # a brigade that failed its break test
 var break_tested := false
 var pursued := 0                 # pulses cavalry has spent riding this unit down since it broke
 var charge_note := false
+var unseen := false              # an enemy the player's side cannot see now (main.gd hides it in the reported view)
 const STATE_INK := [Color(0.08, 0.08, 0.1), Color(0.95, 0.55, 0.1), Color(0.85, 0.1, 0.1), Color(0.85, 0.1, 0.1)]
 var deploy_ratio := 0.0          # if set, re-form to this frontage:depth ratio on arrival
 var order_target := Vector2.ZERO

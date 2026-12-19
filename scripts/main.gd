@@ -8,8 +8,14 @@ const Counter := preload("res://scripts/counter.gd")
 const Command := preload("res://scripts/command.gd")
 const Combat := preload("res://scripts/combat.gd")
 const OrderParser := preload("res://scripts/order_parser.gd")
+const HistoryScript := preload("res://scripts/history_script.gd")
+const BattleUI := preload("res://scripts/battle_ui.gd")
 
 const SCENARIO := "res://data/koniggratz.json"
+const HISTORY := "res://tests/history/koniggratz_1866.json"   # what everyone did on the day
+const KEY_PLACE := "Chlum"         # the place the day turned on, for the verdict
+const REPORT_LINES := 200
+const GHOST_SECONDS := 3600.0      # how long the mark of an enemy last seen stays on the map
 const HEIGHTS := "res://data/height.bin"
 const TOPO := "res://assets/topo.png"
 const PITCH_DEG := 35.264       # true isometric
@@ -23,7 +29,6 @@ const TIME_RATES := [1.0, 10.0, 60.0, 300.0]
 const BRIGADE_LABELS_BELOW := 80.0
 const BATTALION_LABELS_BELOW := 30.0
 const COURIER_SPEED := 12.0 * 10.0 / 3600.0   # mounted orderly, 12 km/h, in map units per second
-const LOG_LINES := 9
 const RECALL_SPEED := 20.0 * 10.0 / 3600.0    # a picked rider on a good horse, 20 km/h
 const COUNTER_ORDER_WINDOW := 3600.0   # a change of orders within the hour costs time and order
 const BREAK_OFF_MIN := 6.0             # extra minutes to break off troops who are in contact
@@ -92,6 +97,19 @@ var order_parse := {}           # the staff's reading of the text as it stands
 var marked_point = null         # a point marked on the map for "the point I have marked"
 var marker_node: MeshInstance3D
 
+# The battle as a game: a seat, an opponent, a clock that ends, and a result (begin_battle).
+var battle_on := false          # false until the player has chosen a seat and begun
+var battle_over := false
+var history: HistoryScript = null   # plays everyone the player does not command
+var seat_all := true            # the seat commands its whole side (Moltke, Benedek)
+var seat_prefix: Array = []     # otherwise the chain of command down to the seat
+var fog := false                # reported view: the enemy is drawn only where the player's side sees him
+var pause_rule := "free"        # "free", "limited" (the clock runs while an order is written) or "none"
+var end_seconds := INF
+var end_reason := ""
+var ghosts := {}                # enemy counter -> the mark left where it was last seen
+var ui: BattleUI
+
 
 func _ready() -> void:
 	scenario = JSON.parse_string(FileAccess.get_file_as_string(SCENARIO))
@@ -101,11 +119,13 @@ func _ready() -> void:
 	_build_camera()
 	_build_hud()
 	_build_order_panel()
+	ui = BattleUI.new(self)
 	_say("You command from %s. Click a formation, then press O (or right-click the map) to write it an order." % (
 		seat_hq[player_side].info["name"]))
 	_place_corps_labels()
 	_scale_labels()
 	_update_hud()
+	ui.show_start()
 
 
 func _build_world() -> void:
@@ -179,6 +199,9 @@ func _add_counter(unit: Dictionary) -> Counter:
 	_next_uid += 1
 	combat.equip(c)
 	counters.append(c)
+	if _hiding() and _command_side(unit["side"]) != player_side:
+		c.unseen = true                             # not shown until the player's side sees it
+		c.visible = false
 	return c
 
 
@@ -202,11 +225,12 @@ func _place_corps_labels() -> void:
 	var sums := {}
 	var counts := {}
 	for c in counters:
-		if not c.active:
-			continue
+		if not c.active or (c.unseen and _hiding()):
+			continue                                # a corps the player's side cannot see is not named on the map
 		sums[c.formation_key] = sums.get(c.formation_key, Vector2.ZERO) + c.center
 		counts[c.formation_key] = counts.get(c.formation_key, 0) + 1
 	for key in corps_labels:
+		corps_labels[key].visible = counts.has(key) and cam != null and cam.size >= BRIGADE_LABELS_BELOW
 		if counts.has(key):
 			var mid: Vector2 = sums[key] / float(counts[key])
 			corps_labels[key].position = terrain.point(mid.x, mid.y, 4.0)
@@ -265,9 +289,13 @@ func _process(delta: float) -> void:
 		rig.position += rig.basis * move.normalized() * cam.size * 0.9 * delta
 		_clamp_rig()
 	rig.rotation_degrees.y = lerpf(rig.rotation_degrees.y, yaw_target, minf(1.0, delta * 8.0))
-	if paused:
+	if battle_over:
 		return
-	var dt: float = delta * TIME_RATES[rate_index]
+	# Under the limited and no-pause rules the clock runs, at its true rate, while an order is written.
+	var writing: bool = battle_on and pause_rule != "free" and order_panel.visible
+	if paused and not writing:
+		return
+	var dt: float = delta * (1.0 if writing else TIME_RATES[rate_index])
 	game_seconds += dt
 	for c in counters:
 		if c.active:
@@ -276,6 +304,8 @@ func _process(delta: float) -> void:
 	_contact_clock += dt
 	if _contact_clock >= 20.0:
 		_contact_clock = 0.0
+		if history != null:
+			history.tick()
 		_check_contacts()
 		_tick_missions()
 	_pulse_clock += dt
@@ -283,6 +313,10 @@ func _process(delta: float) -> void:
 		_pulse_clock -= Combat.PULSE_MIN * 60.0
 		combat.resolve(counters)
 		_collect_combat_reports()
+		_refresh_sight()
+	if battle_on and game_seconds >= end_seconds:
+		end_battle("Evening: the fighting dies down at %s." % _clock(end_seconds))
+		return
 	_label_timer += delta
 	if _label_timer > 0.5:
 		_label_timer = 0.0
@@ -299,6 +333,8 @@ func _clamp_rig() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if ui != null and ui.blocking():
+		return
 	if event is InputEventMouseButton:
 		_on_mouse_button(event)
 	elif event is InputEventMouseMotion:
@@ -363,7 +399,7 @@ func _press(p: Vector2) -> void:
 	var best := INF
 	for c in counters:
 		# smallest footprint wins when counters overlap
-		if c.active and c.contains(p) and c.area < best:
+		if c.active and c.visible and c.contains(p) and c.area < best:
 			hit = c
 			best = c.area
 	_select(hit)
@@ -442,16 +478,27 @@ func _on_key(key: Key) -> void:
 				_close_order_panel()
 				_refresh_group()
 		KEY_U:
-			umpire_mode = not umpire_mode
-			_close_order_panel()
+			if not battle_on:                       # moving counters by hand is for the test table, not a battle
+				umpire_mode = not umpire_mode
+				_close_order_panel()
 		KEY_T:
 			true_view = not true_view
+			_refresh_sight()
 		KEY_P:
-			player_side = "austria" if player_side == "prussia" else "prussia"
-			_close_order_panel()
-			_say("You now command from %s." % seat_hq[player_side].info["name"])
+			if not battle_on:
+				player_side = "austria" if player_side == "prussia" else "prussia"
+				_close_order_panel()
+				_say("You now command from %s." % seat_hq[player_side].info["name"])
 		KEY_B:
-			_toggle_breakdown()
+			if not battle_on or (selected != null and commands(selected)):
+				_toggle_breakdown()
+		KEY_F1:
+			ui.toggle_help()
+		KEY_F10:
+			if battle_over:
+				ui.show_result()
+			elif battle_on:
+				ui.ask_end()
 		KEY_R:
 			if not umpire_mode:
 				_recall_courier()
@@ -459,7 +506,12 @@ func _on_key(key: Key) -> void:
 			if not umpire_mode:
 				_open_order_panel("")
 		KEY_SPACE:
-			paused = not paused
+			if battle_over:
+				pass
+			elif battle_on and pause_rule == "none":
+				_say("There is no stopping the clock in this battle.")
+			else:
+				paused = not paused
 		KEY_BRACKETRIGHT, KEY_EQUAL:
 			rate_index = mini(rate_index + 1, TIME_RATES.size() - 1)
 		KEY_BRACKETLEFT, KEY_MINUS:
@@ -675,8 +727,7 @@ func _scale_labels() -> void:
 	for c in counters:
 		var limit := BATTALION_LABELS_BELOW if c.parent_counter != null else BRIGADE_LABELS_BELOW
 		c.label.visible = cam.size < limit
-	for key in corps_labels:
-		corps_labels[key].visible = cam.size >= BRIGADE_LABELS_BELOW
+	_place_corps_labels()
 	for l in get_tree().get_nodes_in_group("place_labels"):
 		l.visible = cam.size < 200.0
 	for cr in couriers:
@@ -705,90 +756,178 @@ func _clock(seconds: float) -> String:
 func _update_hud() -> void:
 	var lines := PackedStringArray()
 	lines.append(scenario["title"])
-	lines.append("%s   %s   You are %s%s" % [
-		_clock(game_seconds),
-		"PAUSED (Space to run)" if paused else "running x%d" % int(TIME_RATES[rate_index]),
-		seat_hq[player_side].info["commander"],
+	var state := "PAUSED (Space to run)" if paused else "running x%d" % int(TIME_RATES[rate_index])
+	if battle_over:
+		state = "THE BATTLE IS OVER (F10: the result)"
+	elif battle_on and pause_rule != "free" and order_panel != null and order_panel.visible:
+		state = "the clock runs while you write"
+	lines.append("%s   %s   You are %s%s%s" % [
+		_clock(game_seconds), state, seat_hq[player_side].info["commander"],
+		"   TRUE VIEW" if true_view else "",
 		"   UMPIRE MODE: moving counters directly" if umpire_mode else ""])
 	lines.append("")
 	if selected == null:
 		lines.append("Click a counter to select it.")
+	elif true_view or umpire_mode:
+		_hud_detail(lines)
 	else:
-		var u: Dictionary = selected.info
-		lines.append(("%s  %s" % [u["echelon"], u["name"]]).strip_edges())
-		var chain := PackedStringArray()
-		for part in selected.path:
-			if str(part) != "":
-				chain.append(str(part))
-		lines.append(" / ".join(chain))
-		if str(u["commander"]) != "":
-			lines.append("Commander: %s%s" % [u["commander"], _leader_note(selected)])
-		if str(u["composition"]) != "":
-			lines.append(str(u["composition"]))
-		lines.append("%d of %d men   %d battalions   %d squadrons   %d guns   %s%s" % [
-			selected.men, selected.men_start, int(u["battalion_count"]), int(u["squadrons"]), selected.guns,
-			Combat.STATE_NAMES[selected.morale_state], ", disordered" if selected.disordered else ""])
-		if selected.kind != "hq":
-			var rt: Dictionary = selected.rating
-			lines.append("%s: Fire %.1f to %d m (long %d m)   Mêlée %.1f   Morale %.1f" % [
-				rt["label"], float(rt["fire"]), int(rt["effective_m"]), int(rt["long_m"]), float(rt["melee"]),
-				float(rt["morale"])])
-			if selected.guns > 0:
-				var gr: Dictionary = selected.gun_rating
-				lines.append("Guns: %s, Fire %.1f to %d m (long %d m), %d rounds a gun" % [
-					gr["label"], float(gr["fire"]), int(gr["effective_m"]), int(gr["long_m"]), int(selected.shells)])
-			var state := PackedStringArray([Combat.FATIGUE_NAMES[combat.fatigue_state(selected)]])
-			if selected.blown > 0:
-				state.append("horses blown")
-			if selected.kind == "infantry":
-				state.append("%d rounds a man" % int(selected.rounds))
-				var telling := combat.aim_factor(selected) * combat.rate_factor(selected)
-				if telling < 0.995:
-					state.append("rifle fire at %d%% (nerves and fatigue)" % roundi(telling * 100.0))
-			state.append(Combat.AMMO_NAMES[combat.ammo_of(selected)])
-			if selected.guns_taken > 0:
-				state.append("%d guns taken" % selected.guns_taken)
-			var brigade: Counter = combat.brigade_of(selected)
-			if brigade.broken:
-				state.append("BRIGADE BROKEN")
-			lines.append("%s   %s, %s" % [
-				", ".join(state), combat.formation(selected)["name"],
-				"ordered to attack" if selected.stance == "attack" else "will halt and fire on contact"])
-		lines.append("Frontage %d m   Depth %d m   Facing %03d°   Ground %d m   %s" % [
-			int(round(selected.frontage * 100.0)), int(round(selected.depth * 100.0)),
-			int(round(selected.bearing)) % 360,
-			int(round(terrain.metres_at(selected.center.x, selected.center.y))),
-			"Marching, %.1f km to go" % (selected.distance_to_go() / 10.0) if selected.has_order else "Halted"])
-		var r := _recipient()
-		var cmd: Dictionary = r["to"]
-		var nation: Dictionary = scenario["nations"][cmd["side"]]
-		var band: Array = command.comfort_band(cmd)
-		lines.append("Orders go to: %s  ->  %s" % [_scope_name(), cmd["name"]])
-		lines.append("  Comfortable with freedom levels %d to %d.  %s" % [
-			band[0], band[1], ", ".join(PackedStringArray(cmd["traits"]))])
-		lines.append("  %s doctrine: %s" % [nation["name"], nation["doctrine"]])
-		lines.append("  Structure: %s" % nation["structure"])
+		_hud_brief(lines)
 	lines.append("")
-	lines.append("Reports%s:" % (" and umpire's notes" if true_view else ""))
+	lines.append("O: write an order   Space: run / pause   [ ]: slower / faster   F1: all keys")
+	hud.text = "\n".join(lines)
+	if ui != null:
+		ui.show_reports()
+
+
+## What a commander knows of the selected formation without the umpire's book: the less the
+## further it is from him. Every number the rules use is in the true view (T).
+func _hud_brief(lines: PackedStringArray) -> void:
+	var u: Dictionary = selected.info
+	var own := _command_side(u["side"]) == player_side
+	if not own:
+		var what := str(selected.kind)
+		if selected.kind == "hq":
+			what = "headquarters"
+		var seen := "Enemy %s (%s)" % [what, scenario["sides"][u["side"]]["name"]]
+		if selected.kind != "hq":
+			seen += ", about %s men" % num(int(_rough(selected.men)))
+			if selected.guns > 0 and selected.kind != "artillery":
+				seen += ", with guns"
+			elif selected.kind == "artillery":
+				seen = "Enemy guns (%s), about %d" % [scenario["sides"][u["side"]]["name"], maxi(1, int(round(selected.guns / 4.0))) * 4]
+		lines.append(seen + ".")
+		lines.append("As your troops see him now. %s" % (
+			"On the move." if selected.has_order else ("In action." if selected.firing or selected.in_melee else "Halted.")))
+		return
+	lines.append(("%s  %s" % [u["echelon"], u["name"]]).strip_edges())
+	var chain := PackedStringArray()
+	for part in selected.path:
+		if str(part) != "":
+			chain.append(str(part))
+	lines.append(" / ".join(chain))
+	if str(u["commander"]) != "":
+		lines.append("Commander: %s" % u["commander"])
+	if selected.kind != "hq":
+		var words := PackedStringArray([Combat.STATE_NAMES[selected.morale_state]])
+		if selected.disordered:
+			words.append("disordered")
+		words.append(Combat.FATIGUE_NAMES[combat.fatigue_state(selected)])
+		words.append(Combat.AMMO_NAMES[combat.ammo_of(selected)])
+		if combat.brigade_of(selected).broken:
+			words.append("BRIGADE BROKEN")
+		var strength := "%s of %s men" % [num(selected.men), num(selected.men_start)]
+		if selected.guns > 0:
+			strength += ", %d guns" % selected.guns
+		var how := ", ".join(words).to_lower().replace("brigade broken", "BRIGADE BROKEN")
+		lines.append("%s.  %s%s." % [strength, how.substr(0, 1).to_upper(), how.substr(1)])
+		var doing := "Halted"
+		if selected.in_melee:
+			doing = "Fighting hand to hand"
+		elif selected.firing:
+			doing = "In action, firing"
+		elif selected.has_order:
+			doing = "Marching, %.1f km to go" % (selected.distance_to_go() / 10.0)
+		lines.append("%s near %s." % [doing, parser.near_name(selected.center)])
+	if not commands(selected):
+		lines.append("Not under your command.")
+		return
+	var r := _recipient()
+	var cmd: Dictionary = r["to"]
+	if r["key"] == seat_hq[player_side].info["hq_of"]:
+		lines.append("This is your own command. Select or Tab to one of its formations to write it an order.")
+		return
+	var band: Array = command.comfort_band(cmd)
+	lines.append("Orders go to: %s  ->  %s" % [_scope_name(), cmd["name"]])
+	var traits := ", ".join(PackedStringArray(cmd["traits"]))
+	lines.append("  Comfortable with freedom levels %d to %d.%s" % [band[0], band[1], "  " + traits if traits != "" else ""])
+	if queries.has(r["key"]):
+		lines.append("  HE IS WAITING FOR YOUR ANSWER: %s" % queries[r["key"]]["question"])
+
+
+## A whole number with its thousands marked: 12,450.
+static func num(n: int) -> String:
+	var digits := str(absi(n))
+	var out := ""
+	while digits.length() > 3:
+		out = "," + digits.substr(digits.length() - 3) + out
+		digits = digits.substr(0, digits.length() - 3)
+	return ("-" if n < 0 else "") + digits + out
+
+
+## A strength as it is judged through a glass: to the nearest thousand, or five hundred for a small body.
+func _rough(men: int) -> float:
+	if men < 1500:
+		return maxf(500.0, round(men / 500.0) * 500.0)
+	return round(men / 1000.0) * 1000.0
+
+
+## Everything the umpire knows of the selected counter (true view and umpire mode).
+func _hud_detail(lines: PackedStringArray) -> void:
+	var u: Dictionary = selected.info
+	lines.append(("%s  %s" % [u["echelon"], u["name"]]).strip_edges())
+	var chain := PackedStringArray()
+	for part in selected.path:
+		if str(part) != "":
+			chain.append(str(part))
+	lines.append(" / ".join(chain))
+	if str(u["commander"]) != "":
+		lines.append("Commander: %s%s" % [u["commander"], _leader_note(selected)])
+	if str(u["composition"]) != "":
+		lines.append(str(u["composition"]))
+	lines.append("%d of %d men   %d battalions   %d squadrons   %d guns   %s%s" % [
+		selected.men, selected.men_start, int(u["battalion_count"]), int(u["squadrons"]), selected.guns,
+		Combat.STATE_NAMES[selected.morale_state], ", disordered" if selected.disordered else ""])
+	if selected.kind != "hq":
+		var rt: Dictionary = selected.rating
+		lines.append("%s: Fire %.1f to %d m (long %d m)   Mêlée %.1f   Morale %.1f" % [
+			rt["label"], float(rt["fire"]), int(rt["effective_m"]), int(rt["long_m"]), float(rt["melee"]),
+			float(rt["morale"])])
+		if selected.guns > 0:
+			var gr: Dictionary = selected.gun_rating
+			lines.append("Guns: %s, Fire %.1f to %d m (long %d m), %d rounds a gun" % [
+				gr["label"], float(gr["fire"]), int(gr["effective_m"]), int(gr["long_m"]), int(selected.shells)])
+		var state := PackedStringArray([Combat.FATIGUE_NAMES[combat.fatigue_state(selected)]])
+		if selected.blown > 0:
+			state.append("horses blown")
+		if selected.kind == "infantry":
+			state.append("%d rounds a man" % int(selected.rounds))
+			var telling := combat.aim_factor(selected) * combat.rate_factor(selected)
+			if telling < 0.995:
+				state.append("rifle fire at %d%% (nerves and fatigue)" % roundi(telling * 100.0))
+		state.append(Combat.AMMO_NAMES[combat.ammo_of(selected)])
+		if selected.guns_taken > 0:
+			state.append("%d guns taken" % selected.guns_taken)
+		var brigade: Counter = combat.brigade_of(selected)
+		if brigade.broken:
+			state.append("BRIGADE BROKEN")
+		lines.append("%s   %s, %s" % [
+			", ".join(state), combat.formation(selected)["name"],
+			"ordered to attack" if selected.stance == "attack" else "will halt and fire on contact"])
+	lines.append("Frontage %d m   Depth %d m   Facing %03d°   Ground %d m   %s" % [
+		int(round(selected.frontage * 100.0)), int(round(selected.depth * 100.0)),
+		int(round(selected.bearing)) % 360,
+		int(round(terrain.metres_at(selected.center.x, selected.center.y))),
+		"Marching, %.1f km to go" % (selected.distance_to_go() / 10.0) if selected.has_order else "Halted"])
+	var r := _recipient()
+	var cmd: Dictionary = r["to"]
+	var nation: Dictionary = scenario["nations"][cmd["side"]]
+	var band: Array = command.comfort_band(cmd)
+	lines.append("Orders go to: %s  ->  %s" % [_scope_name(), cmd["name"]])
+	lines.append("  Comfortable with freedom levels %d to %d.  %s" % [
+		band[0], band[1], ", ".join(PackedStringArray(cmd["traits"]))])
+	lines.append("  %s doctrine: %s" % [nation["name"], nation["doctrine"]])
+	lines.append("  Structure: %s" % nation["structure"])
+
+
+## The lines of the report book: what has reached the player, and in the true view the umpire's notes.
+func report_lines() -> PackedStringArray:
 	var shown := PackedStringArray()
 	for m in messages:
 		if float(m["visible_at"]) <= game_seconds:
 			shown.append("%s  %s" % [_clock(m["visible_at"]), m["text"]])
 		elif true_view:
 			shown.append("[umpire]  %s" % m["text"])
-	for line in shown.slice(maxi(0, shown.size() - LOG_LINES)):
-		lines.append("  " + line)
-	lines.append("")
-	lines.append("Left-click: select   Tab: address the brigade, division, corps or army")
-	lines.append("O or Enter: write an order in your own words (it travels by courier)")
-	lines.append("   While writing: click a place or a unit to put its name in; right-click marks a point")
-	lines.append("R: send a fast rider to recall the last courier   B: show battalions")
-	lines.append("Space: run / pause   [ ]: slower / faster   T: umpire's notes   P: change sides")
-	lines.append("U: umpire mode (drag, stretch, turn, 1 2 3 formations, H halt, instant orders,")
-	lines.append("   right-click = advance, Shift + right-click = attack)")
-	lines.append("WASD or right-drag: pan   Wheel: zoom   Q/E: rotate   V: relief x%d" % int(
-		EXAGGERATIONS[exaggeration_index]))
-	hud.text = "\n".join(lines)
+	return shown.slice(maxi(0, shown.size() - REPORT_LINES))
 
 
 ## Leadership of the commander shown for the selected counter, and how far it steadies the men.
@@ -806,8 +945,9 @@ func _leader_note(c: Counter) -> String:
 
 # ---------------------------------------------------------------- command ----
 
-func _say(text: String, visible_at: float = -1.0) -> void:
-	messages.append({"text": text, "visible_at": game_seconds if visible_at < 0.0 else visible_at})
+func _say(text: String, visible_at: float = -1.0, tag: String = "") -> void:
+	messages.append({"text": text, "visible_at": game_seconds if visible_at < 0.0 else visible_at,
+		"at": game_seconds, "tag": tag})
 
 
 func _command_side(side: String) -> String:
@@ -952,7 +1092,8 @@ func _build_order_ctx() -> Dictionary:
 	alias_order.sort_custom(func(a, b): return str(a).length() > str(b).length())
 	var enemy: Array = []
 	for c in counters:
-		if c.active and c.kind != "hq" and _command_side(c.info["side"]) != player_side:
+		# Under the reported view the staff reads "the enemy's right" from the enemy it knows of.
+		if c.active and c.kind != "hq" and _command_side(c.info["side"]) != player_side and not (c.unseen and _hiding()):
 			enemy.append({"pos": c.center, "facing": c.forward(), "side": c.info["side"]})
 	return {"entities": entities, "by_id": by_id, "alias_order": alias_order, "alias_words": alias_words,
 		"enemy": enemy, "marked": marked_point, "recipient": null}
@@ -995,8 +1136,10 @@ func _open_order_panel(prefill: String) -> void:
 		_update_hud()
 		return
 	var seat: Counter = seat_hq[player_side]
-	if _command_side(selected.info["side"]) != player_side:
-		_say("That formation is not under your command. P changes sides.")
+	if battle_over:
+		return
+	if not commands(selected):
+		_say("That formation is not under your command." + ("" if battle_on else " P changes sides."))
 		_update_hud()
 		return
 	var r := _recipient()
@@ -1033,6 +1176,8 @@ func _reparse() -> void:
 	var extra := PackedStringArray()
 	if r["key"] == seat.info["hq_of"]:
 		extra.append("CANNOT SEND: That is your own command. Address one of its armies or corps.")
+	elif not _commands_prefix(r["prefix"], str(r["to"]["side"])):
+		extra.append("CANNOT SEND: %s is not under your command." % r["label"])
 	elif queries.has(r["key"]) and CONFIRM_WORDS.has(OrderParser.norm(order_text.text)):
 		# A bare "Confirmed" in answer to his question sends the same order again.
 		p = queries[r["key"]]["order"]["parsed"].duplicate()
@@ -1041,7 +1186,7 @@ func _reparse() -> void:
 	elif not p["blocked"] and p["steps"].is_empty() and p["limits"].is_empty() and p["reserve"].is_empty() and not p["report"]:
 		extra.append("CANNOT SEND: There is no task, limit or reserve in this to act on.")
 	# An order that skips commanders: say so, and offer them copies.
-	var skipped: Array = command.skipped_names(r["prefix"], r["to"]["key"], seat.info["hq_of"])
+	var skipped: Array = _bypassed(r["prefix"], str(r["to"]["key"]))
 	order_copies.visible = not skipped.is_empty()
 	if not skipped.is_empty():
 		var names := PackedStringArray()
@@ -1252,8 +1397,8 @@ func _compose_order() -> Dictionary:
 	o["confirmed"] = queries.has(o["key"])
 	o["marked"] = marked_point
 	o["clauses"] = p["steps"].size() + p["limits"].size() + (0 if p["reserve"].is_empty() else 1)
-	o["skipped"] = command.levels_skipped(o["prefix"], cmd["key"], seat.info["hq_of"])
-	o["bypassed"] = command.skipped_names(o["prefix"], cmd["key"], seat.info["hq_of"])
+	o["bypassed"] = _bypassed(o["prefix"], str(cmd["key"]))
+	o["skipped"] = o["bypassed"].size()
 	o["copied"] = not o["bypassed"].is_empty() and order_copies.button_pressed
 	if o["copied"]:
 		o["skipped"] = 0                            # his superiors know, so he need not wonder
@@ -2260,10 +2405,12 @@ func _collect_combat_reports() -> void:
 		# the rest reaches him in his subordinates' reports, and all of it is in the umpire's notes.
 		var weighty: bool = e.has("leader_lost") or e.has("order_dead") or e.has("alarm") or e.has("reaction") \
 			or str(e["text"]).contains("is broken")
-		if Combat.camp(unit.info["side"]) == player_side and weighty:
-			_say(e["text"], game_seconds + unit.center.distance_to(seat.center) / COURIER_SPEED)
+		if history != null:
+			history.note_event(e)
+		if weighty and commands(unit):
+			_say(e["text"], game_seconds + unit.center.distance_to(seat.center) / COURIER_SPEED, "combat")
 		else:
-			_say(e["text"], INF)
+			_say(e["text"], INF, "combat")
 		if e.has("leader_lost"):
 			# Orders he was weighing pass to his successor, who needs time to pick them up.
 			# A general is known by his formation's key; a brigadier (empty key) by his brigade.
@@ -2280,3 +2427,280 @@ func _collect_combat_reports() -> void:
 					pending.erase(ex)
 	combat.events.clear()
 	_update_hud()
+
+
+# ----------------------------------------------------------- the battle ----
+
+## True when the player's seat commands the unit: his whole side for Moltke or Benedek, the
+## troops under his own headquarters for an army or corps commander.
+func commands(c) -> bool:
+	return _commands_prefix(c.path, str(c.info["side"]))
+
+
+func _commands_prefix(prefix: Array, side: String) -> bool:
+	if _command_side(side) != player_side:
+		return false
+	if seat_all:
+		return true
+	return prefix.size() >= seat_prefix.size() and prefix.slice(0, seat_prefix.size()) == seat_prefix
+
+
+## The commanders between the player and the recipient whom an order passes over. Those
+## above the player's own seat (a corps commander's army commander) are not among them.
+func _bypassed(prefix: Array, own_key: String) -> Array:
+	var seat_key := str(seat_hq[player_side].info["hq_of"])
+	var out: Array = []
+	for sk in command.skipped_names(prefix, own_key, seat_key):
+		if seat_all or str(sk["key"]).begins_with(seat_key + "|"):
+			out.append(sk)
+	return out
+
+
+func _hiding() -> bool:
+	return battle_on and fog and not true_view
+
+
+## Every headquarters is a seat the player can take: [{"hq", "label", "top"}], Prussia first.
+func seats() -> Array:
+	var out: Array = []
+	for camp in ["prussia", "austria"]:
+		for c in counters:
+			if c.kind != "hq" or _command_side(c.info["side"]) != camp:
+				continue
+			var top: bool = str(c.info["seat"]) != ""
+			var what := str(c.info["hq_of"]).get_slice("|", str(c.info["hq_of"]).get_slice_count("|") - 1)
+			if what.contains(" ("):
+				what = what.substr(0, what.find(" ("))
+			out.append({"hq": c, "top": top, "label": "%s: %s, %s%s" % [
+				scenario["sides"][c.info["side"]]["name"], c.info["commander"],
+				"the whole army" if top else what, "" if top else " (under orders from above)"]})
+	return out
+
+
+## The commander the seat answers to, or {} for Moltke and Benedek.
+func superior() -> Dictionary:
+	if seat_all:
+		return {}
+	var seat: Counter = seat_hq[player_side]
+	if seat_prefix.size() > 1:
+		return command.commander_for(seat_prefix.slice(0, seat_prefix.size() - 1), seat.info["side"])
+	for c in counters:
+		if c.kind == "hq" and str(c.info["seat"]) == player_side:
+			return command.commander_for(Array(str(c.info["hq_of"]).split("|")), c.info["side"])
+	return {}
+
+
+## Begin the battle from the seat chosen on the opening screen. Everything the player does not
+## command, on both sides, does what it did on the day (scripts/history_script.gd).
+func begin_battle(setup: Dictionary) -> void:
+	var seat: Counter = setup["hq"]
+	player_side = _command_side(seat.info["side"])
+	seat_hq[player_side] = seat
+	seat_all = str(seat.info["seat"]) != ""
+	seat_prefix = Array(str(seat.info["hq_of"]).split("|"))
+	fog = bool(setup.get("fog", true))
+	pause_rule = str(setup.get("pause", "limited"))
+	true_view = false
+	umpire_mode = false
+	history = HistoryScript.new(self, HISTORY)
+	game_seconds = history.start_seconds()
+	end_seconds = history.end_seconds()
+	battle_on = true
+	battle_over = false
+	paused = pause_rule != "none"
+	messages.clear()
+	_select(null)
+	var boss := superior()
+	_say("%s, 3 July 1866. You are %s. %s" % [_clock(game_seconds), seat.info["commander"],
+		"Your formations wait for your orders." if boss.is_empty() else
+		"You answer to %s; his orders will reach you here. The rest of the army acts on its own orders." % boss["name"]])
+	_say("Click one of your formations, press Tab for the level you mean, then O to write its order. F1 lists the keys.")
+	# Start over the player's own troops.
+	var mid := Vector2.ZERO
+	var n := 0
+	for c in counters:
+		if c.active and c.kind != "hq" and commands(c):
+			mid += c.center
+			n += 1
+	if n > 0:
+		rig.position = Vector3(mid.x / n, 0.0, mid.y / n)
+		_clamp_rig()
+	for c in ghosts.keys():
+		_drop_ghost(c)
+	_refresh_sight(false)
+	_place_corps_labels()
+	_update_hud()
+
+
+## An order the record gives to troops the player commands: it comes to him in his
+## superior's name and nothing moves until he acts on it.
+func order_from_above(e: Dictionary, units: Array) -> void:
+	var boss := superior()
+	var task := str(e["task"])
+	if boss.is_empty() or task == "deploy":
+		return
+	var parts: Array = []
+	for part in str(e["who"]).split("/"):
+		if part != "":
+			parts.append(part)
+	var who := "Your command"
+	if parts.size() > seat_prefix.size():
+		who = str(parts.back())
+		if e.has("units"):
+			who = "%s of %s" % [" and ".join(PackedStringArray(e["units"])), who]
+	elif e.has("units"):
+		who = " and ".join(PackedStringArray(e["units"]))
+	var verb := "is to hold its ground and not leave it without orders"
+	if e.has("to"):
+		var to := Vector2(float(e["to"][0]) * 10.0, terrain.size.y - float(e["to"][1]) * 10.0)
+		var place := parser.near_name(to)
+		match task:
+			"attack":
+				verb = "is to attack towards %s" % place
+			"retreat":
+				verb = "is to fall back towards %s" % place
+			_:
+				verb = "is to advance towards %s" % place
+	_say("ORDER from %s: %s %s." % [boss["name"], who, verb])
+	_update_hud()
+
+
+## Show the enemy only where the player's side can see him (the reported view). A body that
+## passes out of sight leaves a mark where it was last seen, with the time.
+func _refresh_sight(leave_marks: bool = true) -> void:
+	var hide := _hiding()
+	for c in counters:
+		if _command_side(c.info["side"]) == player_side:
+			continue
+		if not c.active:
+			_drop_ghost(c)
+			continue
+		var seen: bool = not hide or combat.seen_by_camp(c, player_side, counters)
+		if seen:
+			_drop_ghost(c)
+		elif not c.unseen and leave_marks and hide:
+			_leave_ghost(c)
+		c.unseen = not seen
+		c.visible = seen
+	for c in ghosts.keys():
+		# A sighting an hour old says nothing about where he is now.
+		if not is_instance_valid(c) or not hide or game_seconds - float(ghosts[c].get_meta("at")) > GHOST_SECONDS:
+			_drop_ghost(c)
+	if selected != null and not selected.visible:
+		_select(null)
+
+
+func _leave_ghost(c: Counter) -> void:
+	_drop_ghost(c)
+	var tint: Color = c.fill
+	tint.a = 0.3
+	var hf := c.frontage * 0.5
+	var hd := c.draw_depth() * 0.5
+	var corners: Array = []
+	for uv in [Vector2(-hf, -hd), Vector2(hf, -hd), Vector2(hf, hd), Vector2(-hf, hd)]:
+		var p: Vector2 = c.from_uv(uv.x, uv.y)
+		corners.append(terrain.point(p.x, p.y, Counter.LIFT))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in [0, 1, 2, 0, 2, 3]:
+		st.add_vertex(corners[i])
+	var node := MeshInstance3D.new()
+	node.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = tint
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.no_depth_test = true
+	node.material_override = mat
+	add_child(node)
+	var l := _make_label("? %s" % _clock(game_seconds), 24, Color(1, 1, 1, 0.75), Color(0, 0, 0, 0.7))
+	remove_child(l)
+	node.add_child(l)
+	l.position = terrain.point(c.center.x, c.center.y, 0.8)
+	l.pixel_size = cam.size * LABEL_SCALE
+	node.set_meta("at", game_seconds)
+	ghosts[c] = node
+
+
+func _drop_ghost(c) -> void:
+	if ghosts.has(c):
+		ghosts[c].queue_free()
+		ghosts.erase(c)
+
+
+func end_battle(reason: String) -> void:
+	if battle_over or not battle_on:
+		return
+	battle_over = true
+	paused = true
+	end_reason = reason
+	_close_order_panel()
+	true_view = true                                # the umpire opens his book
+	_refresh_sight()
+	_update_hud()
+	ui.show_result()
+
+
+## The day's account: losses by side beside the historical figures, who holds the ground the
+## record watches, a verdict, and what became of the player's orders.
+func result() -> Dictionary:
+	var sides := {}
+	for s in scenario["sides"]:
+		sides[s] = {"start": 0, "lost": 0, "prisoners": 0, "guns_lost": 0, "guns_taken": 0}
+	var mine := {"start": 0, "lost": 0}
+	for c in counters:
+		if not c.active or c.kind == "hq":
+			continue
+		var row: Dictionary = sides[c.info["side"]]
+		var lost: int = c.men_start - c.men
+		row["start"] += c.men_start
+		row["lost"] += lost
+		row["prisoners"] += c.prisoners
+		row["guns_lost"] += maxi(0, int(c.info["guns"]) - c.guns)
+		row["guns_taken"] += c.guns_taken
+		if commands(c):
+			mine["start"] += c.men_start
+			mine["lost"] += lost
+	var places: Array = []
+	var key_holder := ""
+	for w in history.plan.get("watch", []):
+		var h := history.holder(w)
+		places.append({"name": w["name"], "holder": h})
+		if str(w["name"]) == KEY_PLACE:
+			key_holder = h
+	var past: Dictionary = history.plan.get("history", {}).get("losses", {})
+	var foe_lost := 0
+	var foe_past := 0
+	var own_lost := 0
+	var own_past := 0
+	for s in sides:
+		if _command_side(s) == player_side:
+			own_lost += int(sides[s]["lost"])
+			own_past += int(past.get(s, {}).get("total", 0))
+		else:
+			foe_lost += int(sides[s]["lost"])
+			foe_past += int(past.get(s, {}).get("total", 0))
+	var verdict := ""
+	if player_side == "prussia":
+		if key_holder == "prussia" and foe_lost >= foe_past:
+			verdict = "A victory at least as complete as the real one: %s is yours and the enemy has lost as heavily as on the day." % KEY_PLACE
+		elif key_holder == "prussia":
+			verdict = "A victory: %s, the key of the Austrian position, is yours, though the enemy has come off more lightly than on the day." % KEY_PLACE
+		else:
+			verdict = "No decision: %s is not in Prussian hands. On the day the Guard took it at 14:45 and the Austrian army was beaten." % KEY_PLACE
+	else:
+		if key_holder == "austria":
+			verdict = "You have held %s, which Benedek lost at 14:45. The army stands on its position." % KEY_PLACE
+		elif own_lost < own_past:
+			verdict = "The position is lost, but the army has come off more lightly than Benedek's did."
+		else:
+			verdict = "The position is lost, and the army has suffered as heavily as on the day or worse."
+	var orders: Array = []
+	for m in messages:
+		if str(m["tag"]) == "combat":
+			continue
+		if is_inf(float(m["visible_at"])) or str(m["text"]).begins_with("Order sent") or str(m["text"]).begins_with("ORDER from"):
+			orders.append("%s  %s" % [_clock(m["at"]), m["text"]])
+	return {"sides": sides, "past": past, "mine": mine, "places": places, "verdict": verdict, "orders": orders,
+		"reason": end_reason, "seat": str(seat_hq[player_side].info["commander"])}
