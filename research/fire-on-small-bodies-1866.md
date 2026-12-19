@@ -96,7 +96,7 @@ taken as plain fact.
 | Prussian cartridges a man | about 1 | 6.6 | 3.2 | 6.4 |
 | Problus, Chlum, Lipa taken | 15:00, 14:45, 16:00 | 15:29, 14:42, 15:50 | 15:29, 14:42, 15:50 | 15:29, 14:42, 15:50 |
 
-`--set=combat.trial_no_through=1` and `--set=combat.trial_mid_range=0.5`.
+`--set=combat.trial_no_through=1` (since replaced by the built rule, see the end of this note) and `--set=combat.trial_mid_range=0.5`.
 
 - Stopping fire through own troops halves the Prussian cartridges, takes a fifth off the
   Saxon loss and 1,600 off the Prussian, most of it in the Second Army, and moves no place's
@@ -123,3 +123,35 @@ taken as plain fact.
   are not. That is the next thing to trace once the fire is settled.
 - The Saxons are still 2.5 times the record after the first trial. No single cause is left
   there that I can name.
+
+## Built: no rifle fire through own formed troops
+
+Chris chose "Build it, then trace Austria" (18 December, evening). The rule as built
+(`combat.masked`): infantry whose straight line to its target passes through a formed body
+of its own side keeps its rifles silent, spends no cartridges and does not tire as in a
+fire fight; its own guns still fire. "Through" means through the body itself. The trial
+switch above also counted a line passing within 200 m of a friend's flank, which is wider
+than the fact warrants, so the built rule takes off less than the trial did. Broken troops
+running back mask nobody. Four checks in tests/combat_checks.gd; all ten check scripts pass.
+
+32 battles on top of the nerves and fatigue scale (PR 55); full tables in
+tests/history/koniggratz_1866_no_fire_through.md.
+
+| | History | PR 55 | With the rule |
+|---|---|---|---|
+| Prussia, all losses | 9,172 | 12,792 | 12,108 |
+| Second Army | 2,265 | 4,635 | 4,322 |
+| Elbe Army | 1,647 | 3,130 | 2,772 |
+| First Army | 5,260 | 5,027 | 5,014 |
+| Austria, all losses | 42,812 | 33,797 | 28,504 |
+| of which to fire | | 24,392 | 19,649 |
+| of which prisoners | 12,879 | 6,120 | 5,668 |
+| Austria, guns lost | 187 | 102 | 102 |
+| Saxony, all losses | 1,501 | 4,508 | 4,021 |
+| Austro-Saxon losses per Prussian loss | 4.8 | 3.1 | 2.8 |
+| Prussian cartridges a man | about 1 | 6.4 | 4.0 |
+
+Prussian cartridges fall by more than a third and every Prussian and Saxon figure moves
+toward the record. Austria moves away: 14,300 under the record now, of which 7,200 are
+prisoners never taken. The fire fight is no longer what is wrong with Austria's total; the
+retreat is.

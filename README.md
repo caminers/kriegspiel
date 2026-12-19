@@ -221,6 +221,7 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   killed. A successor takes over with ordinary ratings and the troops on the spot test morale.
 - **Village garrisons.** Infantry halted in a village fires with 0.85 of the men the village can hold instead of its formation's share. Formed infantry in the same village defend it as one body, and when one is beaten they all leave. With the way back open a garrison is driven out formed and rallies 450 m behind; cut off, it lays down its arms (`research/village-fighting-problus-nieder-prim-1866.md`).
 - **Rifle fire by nerves, fatigue and training.** The share of rifle shots that tell falls to 75% for steady infantry under effective fire and 50% for shaken infantry, and in a straight line with fatigue from 100% fresh to 55% spent; the rate of fire falls with fatigue to 75%. Troops of higher morale rating lose less (Guard 70% of each fall, Austrian line 115%). Guns are not affected (`research/fire-morale-fatigue-1700-1945.md`).
+- **No rifle fire through own troops.** Infantry whose line to its target passes through a formed body of its own side keeps its rifles silent and spends no cartridges; its guns still fire (`research/fire-on-small-bodies-1866.md`).
 - **Brigade break.** When half the battalions of a brigade shown as battalions (B) are
   retreating or routed, its commander tests on the lower of his Leadership and the brigade's
   average Morale. If he fails the whole brigade goes back 1 km and its order is dead. A

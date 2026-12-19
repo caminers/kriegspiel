@@ -957,6 +957,31 @@ func _process(_delta: float) -> bool:
 	ln.fatigue = kept[0]; ln.morale_state = kept[1]; ln.under_fire = kept[2]; gd.fatigue = kept[3]; gd.morale_state = kept[4]
 	au.fatigue = kept[5]; au.morale_state = kept[6]; ln.rounds = kept[7]
 
+	print("No rifle fire through own formed troops")
+	var mask_a = _unit("5th Brigade", "prussia")
+	var mask_b = _unit("6th Brigade", "prussia")
+	var mask_e = _unit("Brigade Grivicic", "austria")
+	var mask_at := Vector2(60.0, 30.0)
+	var mask_keep := [mask_a.center, mask_b.center, mask_e.center, cb._fighters]
+	for x in [mask_a, mask_b, mask_e]:
+		x.halt(); x.morale_state = cb.STEADY; x.disordered = false; x.fatigue = 0.0; x.under_fire = false
+	mask_e.center = mask_at; mask_a.center = mask_at + Vector2(0.0, 6.0); mask_b.center = mask_at + Vector2(0.0, 8.0)
+	cb._fighters = [mask_a, mask_b, mask_e]
+	_check(cb.masked(mask_b, mask_e) and not cb.masked(mask_a, mask_e), "a brigade straight behind another is masked by it; the one in front is not")
+	cb._rifles_silent = cb.masked(mask_b, mask_e)
+	var m_fire: float = cb.fire_per_minute(mask_b, mask_e, 200.0)
+	var m_rifles: float = cb._rifle_part
+	cb._rifles_silent = false
+	var m_clear: float = cb.fire_per_minute(mask_b, mask_e, 200.0)
+	_check(m_rifles == 0.0 and m_clear > m_fire, "masked, its rifles are silent (%.1f a minute with its guns only, %.1f in the clear)" % [m_fire, m_clear])
+	mask_b.center = mask_at + Vector2(12.0, 6.0)
+	_check(not cb.masked(mask_b, mask_e), "beside the front brigade it fires past it")
+	mask_a.morale_state = cb.ROUTED
+	mask_b.center = mask_at + Vector2(0.0, 8.0)
+	_check(not cb.masked(mask_b, mask_e), "broken troops running back mask nobody")
+	mask_a.morale_state = cb.STEADY
+	mask_a.center = mask_keep[0]; mask_b.center = mask_keep[1]; mask_e.center = mask_keep[2]; cb._fighters = mask_keep[3]
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")

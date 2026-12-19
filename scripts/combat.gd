@@ -661,7 +661,7 @@ func fire_per_minute(a, t, range_override: float = -1.0, volley: bool = false) -
 		rifle_state *= OFF_FRONT
 	var total := 0.0
 	# Rifles open inside effective range only (Prussian volleys at 350 paces, file fire at 250).
-	if a.kind == "infantry" and range_m <= float(a.rating["effective_m"]):
+	if a.kind == "infantry" and range_m <= float(a.rating["effective_m"]) and not _rifles_silent:
 		var r := 1.5 if range_m <= 100.0 else trial_mid_range
 		var firers: float = a.men * fire_fraction(a) * _front_share(a)
 		var supply := _ammo_factor(ammo_state(a.rounds, a.rounds_full))
@@ -688,7 +688,15 @@ func fire_per_minute(a, t, range_override: float = -1.0, volley: bool = false) -
 var fire_tally := {}
 var _rifle_part := 0.0
 ## With tally_pairs set (tests only): hits by "victim|firer|weapon|band|state|hour".
-var trial_no_through := 0.0      # trial switch (tests/montecarlo.gd --set=combat.trial_no_through=1): rifles do not fire through formed friends
+## Rifles do not fire through a formed body of their own side: infantry whose line to its
+## target passes through formed friends keeps its rifles silent and spends no cartridges. Its
+## own guns still fire. (research/fire-on-small-bodies-1866.md: in 8 battles half of all rifle
+## hits had been fired through the firers' own troops.)
+func masked(a, t) -> bool:
+	return a.kind == "infantry" and _screened(a, t, 0.0)
+
+
+var _rifles_silent := false
 var trial_mid_range := 1.0       # trial switch: rifle effect between 100 m and effective range
 var tally_pairs := false
 var tally_hour := 0
@@ -732,7 +740,7 @@ func _slack(a, t) -> float:
 func _spend(a, range_m: float, t = null) -> void:
 	var before := ammo_of(a)
 	var side_supply: Dictionary = ratings[a.info["side"]].get("supply", {})
-	if a.kind == "infantry" and range_m <= float(a.rating["effective_m"]) and a.rounds > 0.0:
+	if a.kind == "infantry" and range_m <= float(a.rating["effective_m"]) and a.rounds > 0.0 and not _rifles_silent:
 		var rate := _slack(a, t) if t != null else 1.0
 		var per_man: float = fire_fraction(a) * _front_share(a) * float(side_supply.get("rpm", 1.5))
 		a.rounds = maxf(0.0, a.rounds - per_man * rate * rate_factor(a) * RIFLE_TEMPO * PULSE_MIN)
@@ -1047,7 +1055,7 @@ func _in_reach_of(u):
 
 
 ## True when a formed body of the unit's own side stands on the line between it and the enemy.
-func _screened(u, e) -> bool:
+func _screened(u, e, side: float = SCREEN_SIDE) -> bool:
 	var mine := camp(u.info["side"])
 	var line: Vector2 = e.center - u.center
 	var length := line.length()
@@ -1060,7 +1068,7 @@ func _screened(u, e) -> bool:
 		if along <= 0.0 or along >= length:
 			continue
 		var off: float = absf((f.center - u.center).cross(line) / length)
-		if off <= maxf(f.frontage, f.depth) * 0.5 + SCREEN_SIDE:
+		if off <= maxf(f.frontage, f.depth) * 0.5 + side:
 			return true
 	return false
 
@@ -2236,18 +2244,19 @@ func resolve(counters: Array) -> void:
 		if t == null:
 			continue
 		targets[a] = t
-		if a.kind == "infantry" and t.kind == "artillery" and gap(a, t) * 100.0 <= float(a.rating["effective_m"]):
+		if a.kind == "infantry" and t.kind == "artillery" and gap(a, t) * 100.0 <= float(a.rating["effective_m"]) and not masked(a, t):
 			if not rifled.has(t) or gap(a, t) < gap(rifled[t], t):
 				rifled[t] = a                           # the nearest infantry with its rifles on the battery
 	var going := _guns_under_rifles(rifled)             # batteries that limber up now, before the fire tells
 	for a in targets:
 		var t = targets[a]
-		if trial_no_through > 0.0 and a.kind == "infantry" and _screened(a, t):
-			continue
+		_rifles_silent = masked(a, t)
 		var per_minute := fire_per_minute(a, t)
+		var silent := _rifles_silent
+		_rifles_silent = false
 		if per_minute <= 0.0:
 			continue
-		if a.kind == "infantry" and not _moving(a) and gap(a, t) * 100.0 <= float(a.rating["effective_m"]):
+		if a.kind == "infantry" and not silent and not _moving(a) and gap(a, t) * 100.0 <= float(a.rating["effective_m"]):
 			rifles[a] = true
 		# A battery that goes at once is under the rifles only while it limbers up.
 		var minutes: float = LIMBER_MIN if going.has(t) and a.kind == "infantry" else PULSE_MIN
@@ -2260,8 +2269,10 @@ func resolve(counters: Array) -> void:
 		a.fire_at = t.center
 		a.dirty = true
 		var range_m := gap(a, t) * 100.0
+		_rifles_silent = silent
 		_spend(a, range_m, t)
-		var close: bool = a.kind == "infantry" and range_m <= float(a.rating["effective_m"])
+		_rifles_silent = false
+		var close: bool = a.kind == "infantry" and not silent and range_m <= float(a.rating["effective_m"])
 		tiring[a] = FATIGUE_FIGHT if close else FATIGUE_LIGHT
 		_tire(a, float(tiring[a]) * PULSE_MIN)
 
