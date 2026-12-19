@@ -1,0 +1,68 @@
+# Where Austria's prisoners and guns go missing: a trace of the retreat
+
+19 December 2026. With rifle fire corrected (PRs 53 to 56) Austria loses 28,504 a battle
+against 42,812 in the record, and the gap is not the fire fight: it is prisoners (5,668
+against 12,879 unwounded) and guns (102 against 187). Chris asked for this to be traced
+once the fire-through rule was built. Nothing is changed here; this is what 8 logged and
+traced battles (seeds 1 to 8, PR 56's code) show.
+
+Confidence: A = stated in the source. B = my reading or arithmetic.
+
+## What the record says about where the prisoners were taken
+
+| Place and time | Prisoners | Taken by | Source | |
+|---|---|---|---|---|
+| Rosberitz, retaken about 16:15: "the Prussian troops entered the village on all sides, whereupon the greater part of its defenders laid down their arms" | about 3,000 | Guard, head of I Corps, 51st Regiment | Prussian Staff History p. 285 | A |
+| High road by Wsestar: a shaken line fired on in flank at 250 paces, then charged | 700 | II./51st Regiment | Staff History p. 286 | A |
+| Rosberitz to Briza, 16:00 to 18:00 | nearly 5,000 and 52 guns, 36 by assault | 11th Division (Zastrow) | Staff History p. 291 | A |
+
+That is 8,700 of the 12,879, all taken between four and six in the afternoon on three
+kilometres of ground, from the Austrian I and VI Corps as their attack on Chlum failed and
+they went back with the Prussian VI Corps on their flank.
+
+## What the game does in the same two hours
+
+| | Record | Game, mean of 8 battles |
+|---|---|---|
+| Austrian prisoners, whole day | 12,879 | 5,549 |
+| First reports of prisoners after 16:00 | 8,700 or more | about 1,300 |
+| Prisoners at Rosberitz and Wsestar (first reports) | 3,700 | 480 |
+| Guns taken after 16:00 | 52 by the 11th Division alone | 30 by everyone |
+| Austrian I Corps, all losses | the heaviest of any corps | 1,019 |
+| Austrian VI Corps, all losses | heavy | 2,464 |
+
+Three things produce that, in order of size.
+
+1. **I Corps' attack on Chlum and Rosberitz barely happens.** Its three attacking brigades
+   (Poschacher, Ringelsheim, Leiningen) are ordered in at 16:00 and 16:06. In 8 battles
+   they delivered 11 assaults out of 24 possible; 8 times a brigadier reported the order
+   dead, and 8 times the brigade broke off under cover before it was hurt. In the battle
+   traced step by step Poschacher's brigade walked to Rosberitz and back with all 6,039
+   men. A corps that is never committed cannot be cut off.
+2. **The Prussian left does not close.** The 11th Division's two brigades reach the ground
+   between Sweti and Rosberitz at 16:00 and are still there at 18:00, 300 to 800 m from
+   where they stood two hours earlier. Bonin's I Corps is on Chlum at 16:30 and at
+   Rosberitz about 17:00, three quarters of an hour behind the record. The script's last
+   orders to them are the attacks of 15:45 and 16:15; nothing sends them on to Wsestar,
+   Sweti, Rosnitz and Briza, where the record has them by six.
+3. **After 17:00 nobody is in touch.** At 16:30 some 9,000 Austrians are within 500 m of
+   formed Prussians; at 17:00 the retreating army is on average 2 km from the nearest, at
+   17:30 3 km, and the script ends the pursuit at 16:45. The game takes prisoners only from
+   routed bodies with formed enemy infantry within 300 m, or from troops cut off on two
+   sides, so from then on none can be taken.
+
+## What follows
+
+The shortfall is in the script and in how reserve attacks are pressed, not in the fire
+rules. Two pieces of work, in this order:
+
+- Re-site and re-time the Second Army's left for 15:45 to 18:00 by Staff History pp. 280 to
+  291 (the same work already done for the southern wing and the centre), so that the 11th
+  Division and Bonin's corps go where the record has them.
+- Find why I Corps' brigades give up their attack. The record has them pressing to the
+  edge of Chlum in masses and being shot down from front and both flanks; the game lets
+  them break off whole. Earlier work on this (research/attacks-met-at-chlum-1866.md) made
+  the attacks cost the Guard less but never made them cost I Corps what they did.
+
+Not traced here: the guns lost before 16:00 (65 in the game), and the Saxons, who are a
+separate question.
