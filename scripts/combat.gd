@@ -50,6 +50,7 @@ const STRAGGLE_RETURN := 0.5
 ## pulse for a few pulses; the remnant of a wrecked unit lays down its arms. (Taking them from
 ## troops merely falling back as well gave 49,000 Austrian and 28,000 Prussian prisoners.)
 const ROUT_RUN := 15.0          # a broken body runs 1.5 km at a time
+const COVER_STEEL := 0.33       # share of the hand-to-hand bill charged to infantry fighting infantry in a wood or village
 const GARRISON_BACK := 4.5      # a garrison driven out rallies 600 paces behind its village (Problus)
 const PARAPET_FIRE := 1.0       # share of the men a field work holds who fire: they line its parapet
 const GARRISON_FIRE := 0.85     # share of a village garrison that fires: 11 companies of 13 at Problus
@@ -1315,6 +1316,15 @@ func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: 
 	# Boguslawski p. 81; "the enemy seldom waits to receive the assault", Hohenlohe, Letters on
 	# Infantry p. 35; research/bayonets-in-the-open-1866-1870.md.)
 	var steel := 0.0 if where == "" and a.kind == "infantry" and d.kind == "infantry" else 1.0
+	# In villages and woods bayonets were crossed "but seldom" (the same witness): the fight
+	# there is fire at arm's length, which the game has already charged, and one side going.
+	# The Saxon 1st Brigade, driven from the edge of the wood east of Problus and back through
+	# it, lost about 150 of 4,600 all told and its attackers 200 of 5,600; the 7th Division
+	# lost 2,120 in six hours of the closest wood fighting of the war. A third of the bill is
+	# the most the first case leaves room for (research/hand-to-hand-in-woods-1866.md).
+	# Field works are stormed over the parapet and keep the whole bill.
+	if steel > 0.0 and a.kind == "infantry" and d.kind == "infantry" and (where == " in a wood" or where == " in a village"):
+		steel = COVER_STEEL
 	# Only the battalions in contact pay the butcher's bill: half of a brigade counter. And no
 	# body loses to cold steel a share of more men than the enemy brought against it: a brigade
 	# that overruns a battery or a squadron pays on the battery's numbers, not on its own.
@@ -2029,12 +2039,19 @@ func _break_off(u, e) -> void:
 	# With something to cover the move and the enemy in front only, it goes: every covered
 	# withdrawal in the record got away (six of six, research/works-fatigue-breaking-off-1866.md
 	# and research/breaking-off-with-cover-1866.md). Bare, or taken in flank or rear, it tests.
-	var covered: bool = not cover.is_empty() and _aspect(e, u) == 0
+	# Nothing covers a body that has a second formed enemy across its way back: the troops in
+	# Rosberitz, entered "on all sides", in Wsestar, taken in flank from the village, and in
+	# Rosnitz, "cut off", did not get away (Prussian staff history pp. 285-290;
+	# research/the-retreat-by-rosberitz-1866.md). It tests like a body taken in flank.
+	var hemmed: bool = cut_off(u, e)
+	if hemmed:
+		mod -= 1
+	var covered: bool = not cover.is_empty() and _aspect(e, u) == 0 and not hemmed
 	if not covered and morale_test(u, "break off", mod) > 0:
 		if not u.charge_note:
 			u.charge_note = true
 			_say(u, "%s cannot break off from %s%s and fights on where it stands." % [
-				name_u, e.info["name"], "" if not cover.is_empty() else ": nothing covers it"])
+				name_u, e.info["name"], ": the enemy is on two sides of it" if hemmed else ("" if not cover.is_empty() else ": nothing covers it")])
 		return
 	u.charge_note = false
 	var away: Vector2 = (u.center - e.center).normalized()
