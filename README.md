@@ -321,6 +321,8 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
 - C changes between the 3D view (perspective, free tilt, down to a few hundred metres from the
   ground) and the map table of the earlier builds (flat-on isometric).
 - M changes the ground: landscape, landscape with contour lines, or the topographic map.
+- In the 3D view, closer than about 2.5 km of ground on the screen, troops stand as figures
+  in formation with their smoke; further off they are counters. G turns the figures off and on.
 
 ### Layout
 
@@ -333,6 +335,10 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
                             (needs numpy, scipy and Pillow; no network).
 - `scripts/terrain.gd`      the ground: height queries for the rules, and the drawn surface
                             (`assets/terrain.gdshader` lifts, lights and colours it).
+- `scripts/troops.gd`       a unit as figures in formation, its colour, powder smoke and gun
+                            flashes (`assets/figure.gdshader`). Display only.
+- `scripts/look.gd`         colours and typeface of panels and text (EB Garamond, SIL Open
+                            Font Licence, in `assets/fonts/`).
 - `scripts/scenery.gd`      trees, houses, churches, ramparts, emplacements, roads and water of
                             the 3D view. Display only: no rule reads it.
 - `scripts/counter.gd`      counter geometry draped on the ground, marching.
@@ -351,7 +357,12 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   the trees along the brooks and the pattern of strip fields are generic stand-ins from a
   seeded generator. The fortress is a plain ring of ramparts, not its true trace. The sun
   stands where it stood at each hour of 3 July, but the day's rain and mist are not shown.
-  Counters are still flat signs laid on the ground and show through hills and trees.
+  Counters seen from far off are still flat signs that show through hills and trees.
+- Figures are tokens, not a count or a uniform plate: one foot figure stands for 15 men, one
+  horseman for 8, one gun model for a gun; they stand four times life size so that they can be
+  seen; coats are the side's counter colour (Saxons green), not researched dress; a brigade
+  stands as its battalions in the places the scenario gives. Smoke shows who is firing, not
+  how much, and hides nothing in the rules.
 - The map is 28 by 24 km of real ground: heights are the Czech laser-scanned ground model
   (DMR 5G, sampled every 25 m) and the 37 villages stand at their surveyed places. The frame
   is tied to real coordinates (`map.crs` and `map.origin_m` in the scenario). Still to do

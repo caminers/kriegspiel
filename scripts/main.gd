@@ -11,6 +11,7 @@ const OrderParser := preload("res://scripts/order_parser.gd")
 const HistoryScript := preload("res://scripts/history_script.gd")
 const BattleUI := preload("res://scripts/battle_ui.gd")
 const Scenery := preload("res://scripts/scenery.gd")
+const Look := preload("res://scripts/look.gd")
 
 const SCENARIO := "res://data/koniggratz.json"
 const HISTORY := "res://tests/history/koniggratz_1866.json"   # what everyone did on the day
@@ -29,6 +30,7 @@ const CAM_DISTANCE := 600.0
 const ZOOM_MIN_3D := 1.5        # the 3D view may come down to a few hundred metres from the ground
 const ZOOM_MIN := 6.0
 const ZOOM_MAX := 340.0
+const FIGURES_BELOW := 26.0     # closer than this the 3D view shows troops as figures; further off, as counters
 const LATITUDE := 50.3          # of the field, for the height of the sun
 const DECLINATION := 23.0       # of the sun on 3 July
 const EXAGGERATIONS := [1.0, 3.0, 5.0, 8.0]
@@ -62,6 +64,7 @@ var cam: Camera3D
 var yaw_target := 45.0
 var pitch := PITCH_3D
 var perspective := true         # the 3D view; false = the isometric map table of the earlier builds
+var figures_wanted := true      # in the 3D view, troops stand as figures (G turns them back into counters)
 var scenery: Scenery
 var sun: DirectionalLight3D
 var env: Environment
@@ -136,6 +139,7 @@ func _ready() -> void:
 	_build_hud()
 	_build_order_panel()
 	ui = BattleUI.new(self)
+	Look.apply(ui_layer)
 	_say("You command from %s. Click a formation, then press O (or right-click the map) to write it an order." % (
 		seat_hq[player_side].info["name"]))
 	_place_corps_labels()
@@ -171,6 +175,12 @@ func _build_world() -> void:
 	sun.shadow_bias = 0.06
 	sun.shadow_normal_bias = 1.5
 	sun.directional_shadow_blend_splits = true
+	sun.light_angular_distance = 0.5                # the sun's disc: shadows soften with distance
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		# the finer light of the Forward+ and Mobile renderers: soft shade where trees and houses meet the ground
+		env.ssao_enabled = true
+		env.ssao_radius = 0.5
+		env.ssao_intensity = 1.5
 	add_child(sun)
 
 	terrain = Terrain.new()
@@ -211,6 +221,7 @@ func _km_to_world(at: Array) -> Vector2:
 func _make_label(text: String, font_size: int, colour: Color, outline: Color) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
+	l.font = Look.font(600)
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
 	l.font_size = font_size
@@ -290,6 +301,11 @@ func _apply_view() -> void:
 	cam.rotation.x = -a
 	var map_style := terrain.style == 2
 	scenery.visible = not map_style
+	var figures := perspective and figures_wanted and not map_style and cam.size <= FIGURES_BELOW
+	if figures != Counter.as_figures:
+		Counter.as_figures = figures
+		for c in counters:
+			c.rebuild()
 	sun.shadow_enabled = not map_style
 	if perspective:
 		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
@@ -356,7 +372,7 @@ func _build_hud() -> void:
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(margin)
 	hud = Label.new()
-	hud.add_theme_font_size_override("font_size", 15)
+	hud.add_theme_font_size_override("font_size", 17)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(hud)
 
@@ -561,11 +577,17 @@ func _on_key(key: Key) -> void:
 		KEY_M:
 			terrain.set_style(terrain.style + 1)
 			_apply_view()
+		KEY_G:
+			figures_wanted = not figures_wanted
+			_apply_view()
 		KEY_V:
 			exaggeration_index = (exaggeration_index + 1) % EXAGGERATIONS.size()
 			terrain.exaggeration = EXAGGERATIONS[exaggeration_index]
 			terrain.rebuild()
 			scenery.rebuild()
+			for c in counters:
+				if c.troops != null:
+					c.troops.set_exaggeration()
 			_clamp_rig()
 			_place_labels()
 			_place_corps_labels()
@@ -1414,7 +1436,7 @@ func _build_order_panel() -> void:
 	order_title.custom_minimum_size = Vector2(460.0, 0.0)
 	box.add_child(order_title)
 	order_text = TextEdit.new()
-	order_text.custom_minimum_size = Vector2(460.0, 120.0)
+	order_text.custom_minimum_size = Vector2(460.0, 96.0)
 	order_text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	order_text.placeholder_text = "Write the order in your own words, for example:\nAttack Chlum by way of Maslowed so that the enemy's right is turned."
 	order_text.text_changed.connect(_reparse)
