@@ -100,3 +100,41 @@ Austria recovers 4,300 of the 14,300 it was short, 3,000 of them prisoners. Stil
 Austria is 10,000 under, with prisoners 4,200 and guns 57 short; I Corps loses under 5,000
 where the Austrian account has 10,000; the game still takes prisoners only from routed or
 cut-off troops within 300 m, and after 17:30 the armies are out of touch.
+
+## Follow-up: the Prussian advance guard on the brow of Chlum
+
+After the merge (main dbbedbf) Austrian I Corps still lost about 5,000 a battle where the
+Austrian account has 10,000. Traced in 8 battles:
+
+- The Prussian I Corps' advanced guard (the 1st Brigade stands in for it) reached the brow
+  south of Chlum about 16:30. The record has its "ten fresh companies" and the Guard
+  sweeping "the whole face of the hill towards Rosberitz with so effective a fire that the
+  Austrian columns ... were obliged to desist from all further attempts to advance; they
+  commenced a standing fire in which they suffered severely" (Staff p. 265). In the script
+  it waited at the corps' halting place from about 14:10 until an order at 15:00. It is now
+  sent on at 14:10 and is on the brow about 15:40.
+- An Austrian brigade whose attack breaks up under closing fire loses about 170 men, which
+  is about 5 hits in 100 rounds for the rifles that fire and agrees with the musketry
+  figures in research/fire-morale-fatigue-1700-1945.md. The record's heavy loss came from
+  twenty minutes of standing fire and from the retreat, not from the last hundred metres.
+- I Corps' columns reach the hill between 16:06 and 16:24 and the script orders the retreat
+  at 16:30, when they break off under cover without loss. So the standing fire fight lasts
+  minutes where the record implies twenty or more, and the retreat costs nothing where the
+  record has it cost thousands by Rosberitz and Wsestar.
+
+32 battles with the advance guard sent on (tests/history/koniggratz_1866_advance_guard.md):
+
+| | History | main dbbedbf | Advance guard on time |
+|---|---|---|---|
+| Prussia, all losses | 9,172 | 11,558 | 11,352 |
+| Guard Corps | | 2,585 | 2,379 |
+| Second Army | 2,265 | 4,272 | 4,074 |
+| Austria, all losses | 42,812 | 32,956 | 33,981 |
+| of which unwounded prisoners | 12,879 | 9,190 | 9,012 |
+| Austrian I Corps | | 4,697 | 4,958 |
+| Austro-Saxon losses per Prussian loss | 4.8 | 3.3 | 3.4 |
+
+Open, not touched: how long I Corps stood and fired before it went (no clock time in
+either account), and what a retreat across the front of a formed enemy costs. The second
+is a rule question with evidence already collected in
+research/march-rates-and-retreat-losses-1866.md.
