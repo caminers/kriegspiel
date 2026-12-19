@@ -200,6 +200,38 @@ func _process(_delta: float) -> bool:
 	wreck.men = wreck.men_start
 	wreck.morale_state = cb.STEADY
 
+	print("Village garrisons: fire from the edge, one defender")
+	var village_at: Vector2 = cb.villages[0]["at"]
+	var keep_centers: Array = b.sub_counters.map(func(x): return x.center)
+	var keep_fighters: Array = cb._fighters
+	var g1 = b.sub_counters[0]
+	var g2 = b.sub_counters[1]
+	for sub in b.sub_counters:
+		sub.halt()
+		sub.morale_state = cb.STEADY
+		sub.disordered = false
+	cb._village_men.clear()
+	var open_share: float = cb.fire_fraction(g1)
+	g1.center = village_at
+	g2.center = village_at + Vector2(0.5, 0.0)
+	var edge_share: float = cb.fire_fraction(g1)
+	_check(is_equal_approx(edge_share, cb.GARRISON_FIRE) and edge_share > open_share * 2.0,
+		"a battalion halted in a village fires with %.2f of its men, %.2f in the open" % [edge_share, open_share])
+	cb._fighters = [g1, g2]
+	var together: float = cb._defence_weight(g1, [])
+	g2.center = village_at + Vector2(float(cb.villages[0]["r"]) + 1.0, 0.0)
+	var apart: float = cb._defence_weight(g1, [])
+	_check(together > apart * 1.2, "two battalions in one village defend it as one body (weight %.0f, %.0f with one outside)" % [together, apart])
+	g2.center = village_at + Vector2(0.5, 0.0)
+	cb._garrison_leaves(g1, village_at + Vector2(-5.0, 0.0))
+	_check(g2.morale_state == cb.RETREATING and cb._moving(g2), "when one is driven out the rest of the garrison goes back with it, formed")
+	cb._fighters = keep_fighters
+	for i in b.sub_counters.size():
+		b.sub_counters[i].halt()
+		b.sub_counters[i].morale_state = cb.STEADY
+		b.sub_counters[i].disordered = false
+		b.sub_counters[i].center = keep_centers[i]
+
 	print("Commanders under fire: 400 pulses of a brigade being shot at")
 	var hits := 0
 	for i in 400:
@@ -885,6 +917,88 @@ func _process(_delta: float) -> bool:
 		x.halt(); x.morale_state = cb.STEADY; x.routs = 0; x.men = x.men_start; x.speed_mult = 1.0; x.disordered = false
 		x.in_melee = false; x.blocked = false; x.stance = "advance"; x.blown = 0
 		x.center = Vector2(40.0 + 200.0 * [po, sol].find(x), 40.0)
+
+	print("Rifle fire by nerves, fatigue and training")
+	var gd = _unit("1st Guard Brigade", "prussia")
+	var ln = _unit("7th Brigade", "prussia")
+	var au = _unit("Brigade Grivicic", "austria")
+	var kept := [ln.fatigue, ln.morale_state, ln.under_fire, gd.fatigue, gd.morale_state, au.fatigue, au.morale_state, ln.rounds]
+	for x in [gd, ln, au]:
+		x.fatigue = 0.0; x.morale_state = cb.STEADY; x.under_fire = false
+	_check(is_equal_approx(cb.aim_factor(ln), 1.0) and is_equal_approx(cb.rate_factor(ln), 1.0), "fresh, steady and not under fire: every shot counts in full")
+	ln.under_fire = true
+	var in_fire: float = cb.aim_factor(ln)
+	ln.under_fire = false; ln.morale_state = cb.SHAKEN
+	var shaken_aim: float = cb.aim_factor(ln)
+	_check(is_equal_approx(in_fire, 0.75) and is_equal_approx(shaken_aim, 0.5) and is_equal_approx(cb.rate_factor(ln), 1.0),
+		"nerves: line infantry under effective fire tells at %d%%, shaken at %d%%, and fires no slower" % [roundi(in_fire * 100.0), roundi(shaken_aim * 100.0)])
+	ln.morale_state = cb.STEADY
+	var steps := []
+	for f in [0.0, 25.0, 55.0, 75.0, 100.0]:
+		ln.fatigue = f
+		steps.append("%d: aim %d%% rate %d%%" % [int(f), roundi(cb.aim_factor(ln) * 100.0), roundi(cb.rate_factor(ln) * 100.0)])
+	print("      fatigue ", ", ".join(steps))
+	ln.fatigue = 55.0
+	_check(absf(cb.aim_factor(ln) - 0.75) < 0.01, "fatigue: after a 20 km march under full load three shots in four tell (%.2f)" % cb.aim_factor(ln))
+	ln.fatigue = 100.0
+	_check(is_equal_approx(cb.aim_factor(ln), 0.55) and is_equal_approx(cb.rate_factor(ln), 0.75), "spent men: 55% of the shots tell and they fire at three quarters of the rate")
+	var before_rounds: float = ln.rounds
+	ln.rounds = ln.rounds_full
+	cb._spend(ln, 100.0)
+	var spent_tired: float = ln.rounds_full - ln.rounds
+	ln.fatigue = 0.0; ln.rounds = ln.rounds_full
+	cb._spend(ln, 100.0)
+	_check(is_equal_approx(spent_tired, 0.75 * (ln.rounds_full - ln.rounds)), "and spend three quarters of the cartridges")
+	for x in [gd, ln, au]:
+		x.fatigue = 100.0; x.morale_state = cb.SHAKEN
+	_check(cb.aim_factor(gd) > cb.aim_factor(ln) and cb.aim_factor(ln) > cb.aim_factor(au),
+		"training: spent and shaken, the Guard tells at %d%%, the line at %d%%, an Austrian line brigade at %d%%" % [
+			roundi(cb.aim_factor(gd) * 100.0), roundi(cb.aim_factor(ln) * 100.0), roundi(cb.aim_factor(au) * 100.0)])
+	ln.fatigue = kept[0]; ln.morale_state = kept[1]; ln.under_fire = kept[2]; gd.fatigue = kept[3]; gd.morale_state = kept[4]
+	au.fatigue = kept[5]; au.morale_state = kept[6]; ln.rounds = kept[7]
+
+	print("No rifle fire through own formed troops")
+	var mask_a = _unit("5th Brigade", "prussia")
+	var mask_b = _unit("6th Brigade", "prussia")
+	var mask_e = _unit("Brigade Grivicic", "austria")
+	var mask_at := Vector2(60.0, 30.0)
+	var mask_keep := [mask_a.center, mask_b.center, mask_e.center, cb._fighters]
+	for x in [mask_a, mask_b, mask_e]:
+		x.halt(); x.morale_state = cb.STEADY; x.disordered = false; x.fatigue = 0.0; x.under_fire = false
+	mask_e.center = mask_at; mask_a.center = mask_at + Vector2(0.0, 6.0); mask_b.center = mask_at + Vector2(0.0, 8.0)
+	cb._fighters = [mask_a, mask_b, mask_e]
+	_check(cb.masked(mask_b, mask_e) and not cb.masked(mask_a, mask_e), "a brigade straight behind another is masked by it; the one in front is not")
+	cb._rifles_silent = cb.masked(mask_b, mask_e)
+	var m_fire: float = cb.fire_per_minute(mask_b, mask_e, 200.0)
+	var m_rifles: float = cb._rifle_part
+	cb._rifles_silent = false
+	var m_clear: float = cb.fire_per_minute(mask_b, mask_e, 200.0)
+	_check(m_rifles == 0.0 and m_clear > m_fire, "masked, its rifles are silent (%.1f a minute with its guns only, %.1f in the clear)" % [m_fire, m_clear])
+	mask_b.center = mask_at + Vector2(12.0, 6.0)
+	_check(not cb.masked(mask_b, mask_e), "beside the front brigade it fires past it")
+	mask_a.morale_state = cb.ROUTED
+	mask_b.center = mask_at + Vector2(0.0, 8.0)
+	_check(not cb.masked(mask_b, mask_e), "broken troops running back mask nobody")
+	mask_a.morale_state = cb.STEADY
+	mask_a.center = mask_keep[0]; mask_b.center = mask_keep[1]; mask_e.center = mask_keep[2]; cb._fighters = mask_keep[3]
+
+	print("Rifled guns and smooth-bores")
+	var pg = _unit("Corps reserve artillery", "prussia")
+	var parts: Array = cb.gun_parts(pg)
+	_check(parts.size() == 2 and is_equal_approx(float(parts[1][0]) / float(pg.guns), 0.375),
+		"six Prussian batteries in sixteen are smooth-bore 12-pounders (%.1f of %d guns)" % [float(parts[1][0]), pg.guns])
+	_check(cb.gun_range_factor(2000.0, float(parts[0][2]), float(parts[0][3])) > 0.0 and cb.gun_range_factor(2000.0, float(parts[1][2]), float(parts[1][3])) == 0.0,
+		"at 2,000 m the rifled guns fire and the smooth-bores cannot reach")
+	_check(cb.gun_range_factor(1200.0, float(parts[1][2]), float(parts[1][3])) == 0.3, "at 1,200 m the smooth-bores are at long range")
+	var case_smooth: float = cb.gun_ammo(pg, 300.0, false, false, parts[1][4], float(parts[1][5]))[1]
+	var case_rifled: float = cb.gun_ammo(pg, 300.0, false, false, parts[0][4], float(parts[0][5]))[1]
+	_check(case_smooth > case_rifled, "their case shot tells more than a rifled gun's (%.2f against %.2f)" % [case_smooth, case_rifled])
+	_check(str(cb.gun_ammo(pg, 1000.0, false, false, parts[1][4], float(parts[1][5]))[0]) == "shrapnel"
+		and str(cb.gun_ammo(pg, 1000.0, false, false, parts[0][4], float(parts[0][5]))[0]) == "shell",
+		"Prussian smooth-bores fire shrapnel at 1,000 m, Prussian rifled guns only shell")
+	var ar: Dictionary = game.scenario["ratings"]["austria"]["guns"]
+	var pr: Dictionary = game.scenario["ratings"]["prussia"]["guns"]
+	_check(is_equal_approx(float(ar["fire"]), float(pr["fire"])), "a Prussian rifled battery and an Austrian 4-pounder battery are rated alike, gun for gun (%.0f)" % float(pr["fire"]))
 
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")

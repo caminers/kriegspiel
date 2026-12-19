@@ -149,6 +149,8 @@ func _apply_set(scenario: Dictionary) -> void:
 					game.combat.reactions = null
 				elif rx != null:
 					rx.set(name[1], value)
+			"combat":
+				game.combat.set(name[1], value)
 			"formation":
 				scenario["ratings"][name[1]]["formation"][name[2]] = value
 			"supply":

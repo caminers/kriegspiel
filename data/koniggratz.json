@@ -3223,13 +3223,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     10.553,
@@ -3500,13 +3506,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     11.295,
@@ -3544,13 +3556,19 @@
    },
    "lance": 0.5,
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     10.808,
@@ -3579,13 +3597,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     10.865,
@@ -3856,13 +3880,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     8.956,
@@ -4133,13 +4163,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     9.321,
@@ -4410,13 +4446,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     16.27,
@@ -4648,13 +4690,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     11.75,
@@ -4683,13 +4731,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     11.24,
@@ -4762,13 +4816,19 @@
    },
    "lance": 0.67,
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     8.504,
@@ -4841,13 +4901,19 @@
    },
    "lance": 0.0,
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     8.092,
@@ -5118,13 +5184,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     5.953,
@@ -5395,13 +5467,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     7.153,
@@ -5672,13 +5750,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     3.553,
@@ -5777,13 +5861,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     5.585,
@@ -6054,13 +6144,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     19.485,
@@ -6331,13 +6427,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     20.135,
@@ -6375,13 +6477,19 @@
    },
    "lance": 0.0,
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     21.509,
@@ -6410,13 +6518,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     20.809,
@@ -6687,13 +6801,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     15.153,
@@ -6964,13 +7084,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     16.826,
@@ -7008,13 +7134,19 @@
    },
    "lance": 0.67,
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     16.093,
@@ -7043,13 +7175,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     15.212,
@@ -7281,13 +7419,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     25.124,
@@ -7558,13 +7702,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     26.557,
@@ -7593,13 +7743,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     26.08,
@@ -7870,13 +8026,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     22.0,
@@ -8026,13 +8188,19 @@
    "depth_m": 25,
    "battalions": [],
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     23.424,
@@ -8070,13 +8238,19 @@
    },
    "lance": 0.0,
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     23.42,
@@ -8184,13 +8358,19 @@
    },
    "lance": 0.5,
    "gun_rating": {
-    "label": "Rifled battery",
+    "label": "Rifled battery, Smoothbore 12-pdr battery",
     "effective_m": 2200,
     "long_m": 3500,
-    "fire": 6.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 6.0,
-    "shrapnel": false
+    "shrapnel": false,
+    "canister": 1.0,
+    "smooth": 0.375,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     17.607,
@@ -8330,10 +8510,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     17.688,
@@ -8473,10 +8654,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     18.232,
@@ -8616,10 +8798,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     18.302,
@@ -8759,10 +8942,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     18.847,
@@ -8902,10 +9086,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     19.189,
@@ -8972,10 +9157,11 @@
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 7.2,
+    "fire": 6.4,
     "melee": 1.8,
     "morale": 7.4,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     19.94,
@@ -9115,10 +9301,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     18.64,
@@ -9258,10 +9445,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     21.36,
@@ -9401,10 +9589,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     18.54,
@@ -9544,10 +9733,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     18.21,
@@ -9614,10 +9804,11 @@
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 7.2,
+    "fire": 6.4,
     "melee": 1.8,
     "morale": 7.4,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     19.17,
@@ -9757,10 +9948,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     17.29,
@@ -9900,10 +10092,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     16.11,
@@ -10043,10 +10236,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     16.05,
@@ -10160,10 +10354,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     14.04,
@@ -10230,10 +10425,11 @@
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 7.2,
+    "fire": 6.4,
     "melee": 1.8,
     "morale": 7.4,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     15.8,
@@ -10373,10 +10569,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     17.99,
@@ -10516,10 +10713,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     16.98,
@@ -10659,10 +10857,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     18.23,
@@ -10802,10 +11001,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     18.51,
@@ -10872,10 +11072,11 @@
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 7.2,
+    "fire": 6.4,
     "melee": 1.8,
     "morale": 7.4,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     17.806,
@@ -10908,10 +11109,11 @@
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 7.2,
+    "fire": 6.4,
     "melee": 1.8,
     "morale": 7.4,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     17.898,
@@ -10944,10 +11146,11 @@
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 7.2,
+    "fire": 6.4,
     "melee": 1.8,
     "morale": 7.4,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     17.99,
@@ -10980,10 +11183,11 @@
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 7.2,
+    "fire": 6.4,
     "melee": 1.8,
     "morale": 7.4,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     18.082,
@@ -11016,10 +11220,11 @@
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 7.2,
+    "fire": 6.4,
     "melee": 1.8,
     "morale": 7.4,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     18.174,
@@ -11160,10 +11365,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     18.55,
@@ -11303,10 +11509,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     19.1,
@@ -11446,10 +11653,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     18.75,
@@ -11589,10 +11797,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     18.2,
@@ -11659,10 +11868,11 @@
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 7.3,
+    "fire": 6.5,
     "melee": 1.8,
     "morale": 7.5,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     20.076,
@@ -11802,10 +12012,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     17.2,
@@ -11945,10 +12156,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     16.35,
@@ -12088,10 +12300,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     16.4,
@@ -12158,10 +12371,11 @@
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 7.3,
+    "fire": 6.5,
     "melee": 1.8,
     "morale": 7.5,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     17.6,
@@ -12301,10 +12515,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     15.45,
@@ -12444,10 +12659,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     13.2,
@@ -12587,10 +12803,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     13.9,
@@ -12717,10 +12934,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     13.0,
@@ -12787,10 +13005,11 @@
     "label": "4-pdr battery, 8-pdr battery, Rocket battery",
     "effective_m": 2500,
     "long_m": 3750,
-    "fire": 7.0,
+    "fire": 6.2,
     "melee": 1.8,
     "morale": 7.2,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     15.45,
@@ -12831,10 +13050,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     15.541,
@@ -12875,10 +13095,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     15.29,
@@ -12919,10 +13140,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     15.039,
@@ -12963,10 +13185,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     20.952,
@@ -13007,10 +13230,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     21.908,
@@ -13051,10 +13275,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     19.416,
@@ -13095,10 +13320,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     20.024,
@@ -13139,10 +13365,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     16.401,
@@ -13183,10 +13410,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     17.099,
@@ -13227,10 +13455,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     19.733,
@@ -13271,10 +13500,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     20.247,
@@ -13306,10 +13536,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     18.654,
@@ -13342,10 +13573,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     18.818,
@@ -13378,10 +13610,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     18.982,
@@ -13414,10 +13647,11 @@
     "label": "4-pdr battery",
     "effective_m": 2200,
     "long_m": 3375,
-    "fire": 8.0,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 8.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0
    },
    "at": [
     19.146,
@@ -13666,10 +13900,16 @@
     "label": "12-pdr shell gun battery, Rifled 6-pdr battery",
     "effective_m": 2200,
     "long_m": 3800,
-    "fire": 5.5,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 7.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0,
+    "smooth": 0.5,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     15.757,
@@ -13917,10 +14157,16 @@
     "label": "12-pdr shell gun battery, Rifled 6-pdr battery",
     "effective_m": 2200,
     "long_m": 3800,
-    "fire": 5.5,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 7.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0,
+    "smooth": 0.5,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     15.35,
@@ -13994,12 +14240,13 @@
    "lance": 0.0,
    "gun_rating": {
     "label": "12-pdr shell gun battery",
-    "effective_m": 1000,
-    "long_m": 1800,
+    "effective_m": 750,
+    "long_m": 1400,
     "fire": 4.0,
     "melee": 2.0,
     "morale": 7.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.25
    },
    "at": [
     15.69,
@@ -14031,10 +14278,16 @@
     "label": "12-pdr shell gun battery, Rifled 6-pdr battery",
     "effective_m": 2200,
     "long_m": 3800,
-    "fire": 5.2,
+    "fire": 7.0,
     "melee": 2.0,
     "morale": 7.0,
-    "shrapnel": true
+    "shrapnel": true,
+    "canister": 1.0,
+    "smooth": 0.6,
+    "smooth_fire": 4.0,
+    "smooth_effective_m": 750,
+    "smooth_long_m": 1400,
+    "smooth_canister": 1.25
    },
    "at": [
     15.69,
@@ -14594,7 +14847,7 @@
    },
    "guns": {
     "label": "Rifled battery (4-pdr or 6-pdr)",
-    "fire": 6,
+    "fire": 7,
     "effective_m": 2200,
     "long_m": 3500,
     "melee": 2,
@@ -14636,7 +14889,7 @@
    },
    "guns": {
     "label": "4-pdr battery (foot or horse)",
-    "fire": 8,
+    "fire": 7,
     "effective_m": 2200,
     "long_m": 3375,
     "melee": 2,

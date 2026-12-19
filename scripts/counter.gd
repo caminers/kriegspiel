@@ -81,6 +81,7 @@ var dirty := false
 var gun_rating := {}             # fire and ranges of the unit's own guns
 var leader := {}                 # the brigade commander: name, traits and any ratings of his own
 var lance := 0.0                 # share of the regiments that carry lances
+var under_fire := false          # it lost 1% or more to fire in the last pulse
 var fatigue := 0.0               # 0 fresh to 100; Tired at 40, Exhausted at 75
 var blown := 0                   # pulses until the horses have their wind back after a charge
 var rounds := 0.0                # cartridges a man in the pouches

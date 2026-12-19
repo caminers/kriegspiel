@@ -742,6 +742,9 @@ func _update_hud() -> void:
 				state.append("horses blown")
 			if selected.kind == "infantry":
 				state.append("%d rounds a man" % int(selected.rounds))
+				var telling := combat.aim_factor(selected) * combat.rate_factor(selected)
+				if telling < 0.995:
+					state.append("rifle fire at %d%% (nerves and fatigue)" % roundi(telling * 100.0))
 			state.append(Combat.AMMO_NAMES[combat.ammo_of(selected)])
 			if selected.guns_taken > 0:
 				state.append("%d guns taken" % selected.guns_taken)
