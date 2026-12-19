@@ -50,6 +50,7 @@ const STRAGGLE_RETURN := 0.5
 ## pulse for a few pulses; the remnant of a wrecked unit lays down its arms. (Taking them from
 ## troops merely falling back as well gave 49,000 Austrian and 28,000 Prussian prisoners.)
 const ROUT_RUN := 15.0          # a broken body runs 1.5 km at a time
+const BREAK_BACK := 10.0        # a broken brigade's battalions go back 1 km at a time
 const SCREEN_SIDE := 2.0        # a formed body covers fugitives passing within 200 m of its flank
 const OVERRUN_REACH := 3.0      # formed enemy infantry within 300 m
 const OVERRUN_SHARE := 0.10
@@ -607,6 +608,10 @@ func fire_per_minute(a, t, range_override: float = -1.0, volley: bool = false) -
 ## Hits by who was hit, by what, at what range and whether the target was moving: for the tests.
 var fire_tally := {}
 var _rifle_part := 0.0
+## With tally_pairs set (tests only): hits by "victim|firer|weapon|band|state|hour".
+var tally_pairs := false
+var tally_hour := 0
+var pair_tally := {}
 
 
 func _tally_fire(a, t, hits: float, per_minute: float) -> void:
@@ -617,10 +622,22 @@ func _tally_fire(a, t, hits: float, per_minute: float) -> void:
 		var band := "to 100 m" if range_m <= 100.0 else "to effective range"
 		var key := "%s|rifles|%s|%s" % [t.info["side"], band, state]
 		fire_tally[key] = float(fire_tally.get(key, 0.0)) + rifle
+	if tally_pairs:
+		var near := "to 100 m" if range_m <= 100.0 else ("to 300 m" if range_m <= 300.0 else ("to 1000 m" if range_m <= 1000.0 else "beyond"))
+		for part in [["rifles", rifle], ["guns", hits - rifle]]:
+			if float(part[1]) > 0.0:
+				var pk := "%s|%s|%s|%s|%s|%02d" % [_tally_name(t), _tally_name(a), part[0], near, state, tally_hour]
+				pair_tally[pk] = float(pair_tally.get(pk, 0.0)) + float(part[1])
 	if hits - rifle > 0.0:
 		var band := "to 1000 m" if range_m <= 1000.0 else ("to effective range" if range_m <= float(a.gun_rating["effective_m"]) else "long range")
 		var key := "%s|guns|%s|%s" % [t.info["side"], band, state]
 		fire_tally[key] = float(fire_tally.get(key, 0.0)) + hits - rifle
+
+
+## A name no two units share: side, then the parent brigade of a battalion, then the name.
+func _tally_name(u) -> String:
+	var parent: String = str(u.path[-1]) + "/" if u.path.size() > 3 else ""
+	return "%s:%s%s" % [u.info["side"], parent, u.info["name"]]
 
 
 ## 1.0 in a hot fight, SLACK in a standing one: both halted, and `a` firing for some time.
@@ -833,7 +850,9 @@ func _commanders_under_fire(fighters: Array) -> void:
 func _brigade_break(fighters: Array) -> void:
 	var subs := {}
 	for u in fighters:
-		if u.parent_counter != null:
+		# A battalion that has laid down its arms or been shot to a remnant is no longer one of
+		# the brigade's battalions: the rest re-form without it.
+		if u.parent_counter != null and u.men >= 20:
 			if not subs.has(u.parent_counter):
 				subs[u.parent_counter] = []
 			subs[u.parent_counter].append(u)
@@ -865,7 +884,7 @@ func _brigade_break(fighters: Array) -> void:
 		var from: Vector2 = foe.center if foe != null else units[0].center + units[0].forward()
 		for u in units:
 			if u.morale_state < RETREATING:
-				_fall_back(u, from, false, 10.0)
+				_fall_back(u, from, false, BREAK_BACK)
 		events.append({
 			"unit": units[0], "order_dead": b,
 			"text": "%s is broken (2d6 = %d against %d). %s is taking it out of the fight and reports that his order cannot be carried out." % [
@@ -2234,6 +2253,14 @@ func resolve(counters: Array) -> void:
 			# Troops that have routed today rally, hold and fire, but stay shaken for the day.
 			u.morale_state = STEADY
 			u.dirty = true
+		# A broken brigade is being taken out of the fight by its brigadier: its battalions do
+		# not halt in the enemy's sight and reach any more than a broken brigade counter does
+		# (the same rule and the same evidence as for routed troops above).
+		if u.parent_counter != null and u.parent_counter.broken and u.morale_state != ROUTED \
+				and u.men >= 20 and not _moving(u) and not u.in_melee:
+			var foe = _in_reach_of(u)
+			if foe != null and _away(u, foe.center, BREAK_BACK).distance_to(u.center) > 1.0:
+				_fall_back(u, foe.center, false, BREAK_BACK)
 		# A skilled brigadier gets his men back into their ranks sooner.
 		var reform := 1 if _attr(brigade_of(u).leader, u.info["side"], "skill") >= 7 else 2
 		if u.disordered and u.quiet >= reform and not u.has_order:

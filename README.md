@@ -222,7 +222,7 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
 - **Brigade break.** When half the battalions of a brigade shown as battalions (B) are
   retreating or routed, its commander tests on the lower of his Leadership and the brigade's
   average Morale. If he fails the whole brigade goes back 1 km and its order is dead. A
-  brigade fought as one counter reports its order dead when it falls back or routs.
+  brigade fought as one counter reports its order dead when it falls back or routs. From then on its battalions do not halt within sight and reach of formed enemy troops: they go back a kilometre at a time until something covers them, and they still obey an order to withdraw (nothing else). A battalion that has laid down its arms no longer counts, so the rest can re-form without it (`research/broken-brigades-and-reserves-1866.md`).
 - **Staff estimate.** The order panel has a "Staff estimate of an attack" button: the likely
   result in words and an expected loss, worked out from the real odds and then blurred by your
   own Staff rating (Moltke 10, Benedek 4). It counts only the enemy your side can see. The
