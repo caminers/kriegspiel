@@ -10,6 +10,7 @@ const Combat := preload("res://scripts/combat.gd")
 const OrderParser := preload("res://scripts/order_parser.gd")
 const HistoryScript := preload("res://scripts/history_script.gd")
 const BattleUI := preload("res://scripts/battle_ui.gd")
+const Scenery := preload("res://scripts/scenery.gd")
 
 const SCENARIO := "res://data/koniggratz.json"
 const HISTORY := "res://tests/history/koniggratz_1866.json"   # what everyone did on the day
@@ -18,8 +19,18 @@ const REPORT_LINES := 200
 const GHOST_SECONDS := 3600.0      # how long the mark of an enemy last seen stays on the map
 const HEIGHTS := "res://data/height.bin"
 const TOPO := "res://assets/topo.png"
-const PITCH_DEG := 35.264       # true isometric
+const GROUND := "res://assets/ground.jpg"
+const PITCH_DEG := 35.264       # true isometric: the tilt of the map-table view
+const PITCH_3D := 28.0          # the tilt the 3D view opens at
+const PITCH_MIN := 8.0
+const PITCH_MAX := 85.0
+const FOV_DEG := 35.0
 const CAM_DISTANCE := 600.0
+const ZOOM_MIN_3D := 1.5        # the 3D view may come down to a few hundred metres from the ground
+const ZOOM_MIN := 6.0
+const ZOOM_MAX := 340.0
+const LATITUDE := 50.3          # of the field, for the height of the sun
+const DECLINATION := 23.0       # of the sun on 3 July
 const EXAGGERATIONS := [1.0, 3.0, 5.0, 8.0]
 const LABEL_SCALE := 0.00045    # label pixel size per unit of camera size
 const START_VIEW_KM := Vector2(16.0, 11.5)   # between Sadowa and Chlum
@@ -49,11 +60,16 @@ var corps_labels := {}          # formation key -> Label3D
 var rig: Node3D
 var cam: Camera3D
 var yaw_target := 45.0
+var pitch := PITCH_3D
+var perspective := true         # the 3D view; false = the isometric map table of the earlier builds
+var scenery: Scenery
+var sun: DirectionalLight3D
+var env: Environment
 var hud: Label
 
 var drag := ""                  # "", "move", "frontage", "depth", "rotate", "pan"
 var drag_offset := Vector2.ZERO
-var exaggeration_index := 2
+var exaggeration_index := 1
 var game_seconds := START_SECONDS
 var rate_index := 2
 var paused := true
@@ -129,26 +145,41 @@ func _ready() -> void:
 
 
 func _build_world() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.16, 0.17, 0.2)
+	env = Environment.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.36, 0.50, 0.70)
+	sky_mat.sky_horizon_color = Color(0.74, 0.80, 0.84)
+	sky_mat.ground_bottom_color = Color(0.62, 0.68, 0.70)
+	sky_mat.ground_horizon_color = Color(0.74, 0.80, 0.84)
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color.WHITE
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = Color(0.86, 0.92, 1.0)
+	env.ambient_light_energy = 0.32
+	env.fog_light_color = Color(0.74, 0.80, 0.84)
+	env.fog_sky_affect = 0.0
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
 
-	# Light from the north-west, the usual convention for relief shading.
-	var sun := DirectionalLight3D.new()
-	sun.basis = Basis.looking_at(Vector3(1.0, -1.1, 1.0).normalized(), Vector3.UP)
-	sun.light_energy = 0.9
+	sun = DirectionalLight3D.new()
+	sun.light_color = Color(1.0, 0.96, 0.88)
+	sun.light_energy = 1.0
+	sun.shadow_enabled = true
+	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 1.5
+	sun.directional_shadow_blend_splits = true
 	add_child(sun)
 
 	terrain = Terrain.new()
 	terrain.exaggeration = EXAGGERATIONS[exaggeration_index]
 	add_child(terrain)
-	terrain.setup(scenario["map"], HEIGHTS, _load_texture(TOPO))
+	terrain.setup(scenario["map"], HEIGHTS, _load_texture(GROUND), _load_texture(TOPO))
+	scenery = Scenery.new()
+	add_child(scenery)
+	scenery.setup(terrain, scenario)
 	combat = Combat.new(scenario, terrain)
 
 	for place in scenario["places"]:
@@ -239,19 +270,77 @@ func _place_corps_labels() -> void:
 func _build_camera() -> void:
 	var start := _km_to_world([START_VIEW_KM.x, START_VIEW_KM.y])
 	rig = Node3D.new()
-	rig.position = Vector3(start.x, 0.0, start.y)
+	rig.position = terrain.point(start.x, start.y)
 	rig.rotation_degrees.y = yaw_target
 	add_child(rig)
 	cam = Camera3D.new()
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = 110.0
-	cam.near = 1.0
-	cam.far = CAM_DISTANCE * 3.0
-	var pitch := deg_to_rad(PITCH_DEG)
-	cam.position = Vector3(0.0, sin(pitch), cos(pitch)) * CAM_DISTANCE
-	cam.rotation.x = -pitch
+	cam.fov = FOV_DEG
 	rig.add_child(cam)
 	cam.make_current()
+	_apply_view()
+	_light_the_field()
+
+
+## Places the camera for the present view, tilt and zoom. cam.size is the zoom in both views:
+## the height of ground, in map units, that fills the screen at the point looked at.
+func _apply_view() -> void:
+	var a := deg_to_rad(pitch)
+	var back := Vector3(0.0, sin(a), cos(a))
+	cam.rotation.x = -a
+	var map_style := terrain.style == 2
+	scenery.visible = not map_style
+	sun.shadow_enabled = not map_style
+	if perspective:
+		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+		var distance := cam.size * 0.5 / tan(deg_to_rad(FOV_DEG) * 0.5)
+		cam.position = back * distance
+		cam.near = maxf(0.05, distance * 0.02)
+		cam.far = distance + 700.0
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		sun.directional_shadow_max_distance = clampf(distance * 3.5, 30.0, 500.0)
+		env.fog_enabled = not map_style
+		env.fog_mode = Environment.FOG_MODE_DEPTH
+		env.fog_depth_begin = distance * 1.2
+		env.fog_depth_end = distance * 1.2 + 420.0
+		env.fog_depth_curve = 0.7
+		env.fog_density = 0.85
+	else:
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.position = back * CAM_DISTANCE
+		var reach := cam.size * 2.5 + 40.0          # how far in front of and behind the point looked at is drawn
+		cam.near = maxf(1.0, CAM_DISTANCE - reach)
+		cam.far = CAM_DISTANCE + reach
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		sun.directional_shadow_max_distance = cam.far
+		env.fog_enabled = false
+	_keep_above()
+
+
+## The 3D camera never goes under the ground it is looking across.
+func _keep_above() -> void:
+	if not perspective or cam == null:
+		return
+	var at := rig.position + rig.basis * cam.position
+	var floor_y := terrain.y_at(clampf(at.x, 0.0, terrain.size.x), clampf(at.z, 0.0, terrain.size.y)) + 0.3
+	if at.x >= 0.0 and at.x <= terrain.size.x and at.z >= 0.0 and at.z <= terrain.size.y and at.y < floor_y:
+		cam.position.y += floor_y - at.y
+
+
+## The sun stands where it stood at this hour on 3 July at Königgrätz (clock time taken as sun
+## time). The day itself was overcast, with rain and mist in the morning: the weather is not shown.
+func _light_the_field() -> void:
+	var hour_angle := deg_to_rad((game_seconds / 3600.0 - 12.0) * 15.0)
+	var lat := deg_to_rad(LATITUDE)
+	var dec := deg_to_rad(DECLINATION)
+	var up := sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(hour_angle)
+	var east := -cos(dec) * sin(hour_angle)
+	var north := cos(lat) * sin(dec) - sin(lat) * cos(dec) * cos(hour_angle)
+	var to_sun := Vector3(east, maxf(up, 0.14), -north).normalized()      # never quite down, so the field stays lit
+	sun.basis = Basis.looking_at(-to_sun, Vector3.UP)
+	var low := clampf(1.0 - to_sun.y / 0.5, 0.0, 1.0)                     # warmer and weaker near the horizon
+	sun.light_color = Color(1.0, 0.96, 0.88).lerp(Color(1.0, 0.80, 0.58), low)
+	sun.light_energy = lerpf(0.8, 0.6, low)
 
 
 func _build_hud() -> void:
@@ -288,6 +377,14 @@ func _process(delta: float) -> void:
 	if move != Vector3.ZERO:
 		rig.position += rig.basis * move.normalized() * cam.size * 0.9 * delta
 		_clamp_rig()
+	var tilt := 0.0
+	if not typing and Input.is_physical_key_pressed(KEY_PAGEUP):
+		tilt += 1.0
+	if not typing and Input.is_physical_key_pressed(KEY_PAGEDOWN):
+		tilt -= 1.0
+	if tilt != 0.0:
+		pitch = clampf(pitch + tilt * 40.0 * delta, PITCH_MIN, PITCH_MAX)
+		_apply_view()
 	rig.rotation_degrees.y = lerpf(rig.rotation_degrees.y, yaw_target, minf(1.0, delta * 8.0))
 	if battle_over:
 		return
@@ -324,12 +421,16 @@ func _process(delta: float) -> void:
 	var minute := int(game_seconds / 60.0)
 	if minute != _hud_minute:
 		_hud_minute = minute
+		_light_the_field()
 		_update_hud()
 
 
 func _clamp_rig() -> void:
 	rig.position.x = clampf(rig.position.x, 0.0, terrain.size.x)
 	rig.position.z = clampf(rig.position.z, 0.0, terrain.size.y)
+	rig.position.y = terrain.y_at(rig.position.x, rig.position.z)       # the view turns about a point on the ground
+	if perspective:
+		_apply_view()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -352,7 +453,7 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 			if event.pressed:
 				_zoom(1.0 / 0.9)
 		MOUSE_BUTTON_MIDDLE:
-			drag = "pan" if event.pressed else ""
+			drag = "orbit" if event.pressed else ""
 		MOUSE_BUTTON_RIGHT:
 			if event.pressed:
 				drag = "pan"
@@ -414,9 +515,15 @@ func _on_mouse_motion(event: InputEventMouseMotion) -> void:
 	if drag == "pan":
 		right_travel += event.relative.length()
 		var per_pixel := cam.size / get_viewport().get_visible_rect().size.y
-		var d := Vector3(-event.relative.x, 0.0, -event.relative.y / sin(deg_to_rad(PITCH_DEG)))
+		var d := Vector3(-event.relative.x, 0.0, -event.relative.y / maxf(sin(deg_to_rad(pitch)), 0.3))
 		rig.position += rig.basis * d * per_pixel
 		_clamp_rig()
+		return
+	if drag == "orbit":
+		yaw_target -= event.relative.x * 0.3
+		rig.rotation_degrees.y = yaw_target
+		pitch = clampf(pitch + event.relative.y * 0.2, PITCH_MIN, PITCH_MAX)
+		_apply_view()
 		return
 	if selected == null:
 		return
@@ -447,10 +554,19 @@ func _on_key(key: Key) -> void:
 			yaw_target += 45.0
 		KEY_L:
 			elastic = not elastic
+		KEY_C:
+			perspective = not perspective
+			pitch = PITCH_3D if perspective else PITCH_DEG
+			_zoom(1.0)
+		KEY_M:
+			terrain.set_style(terrain.style + 1)
+			_apply_view()
 		KEY_V:
 			exaggeration_index = (exaggeration_index + 1) % EXAGGERATIONS.size()
 			terrain.exaggeration = EXAGGERATIONS[exaggeration_index]
 			terrain.rebuild()
+			scenery.rebuild()
+			_clamp_rig()
 			_place_labels()
 			_place_corps_labels()
 			for c in counters:
@@ -713,7 +829,8 @@ func _regroup(brigade: Counter) -> void:
 
 
 func _zoom(factor: float) -> void:
-	cam.size = clampf(cam.size * factor, 6.0, 340.0)
+	cam.size = clampf(cam.size * factor, ZOOM_MIN_3D if perspective else ZOOM_MIN, ZOOM_MAX)
+	_apply_view()
 	_scale_labels()
 	if selected != null:
 		selected.handle_size = cam.size * 0.007
@@ -738,14 +855,7 @@ func _scale_labels() -> void:
 
 ## Screen position to ground position (world x, z), following the relief.
 func _ground(screen: Vector2) -> Vector2:
-	var origin := cam.project_ray_origin(screen)
-	var dir := cam.project_ray_normal(screen)
-	var y := 0.0
-	var p := Vector3.ZERO
-	for i in 8:
-		p = origin + dir * ((y - origin.y) / dir.y)
-		y = terrain.y_at(p.x, p.z)
-	return Vector2(p.x, p.z)
+	return terrain.ray_hit(cam.project_ray_origin(screen), cam.project_ray_normal(screen))
 
 
 func _clock(seconds: float) -> String:
@@ -773,7 +883,7 @@ func _update_hud() -> void:
 	else:
 		_hud_brief(lines)
 	lines.append("")
-	lines.append("O: write an order   Space: run / pause   [ ]: slower / faster   F1: all keys")
+	lines.append("O: write an order   Space: run / pause   [ ]: slower / faster   C: 3D view / map table   M: %s   F1: all keys" % Terrain.STYLE_NAMES[terrain.style])
 	hud.text = "\n".join(lines)
 	if ui != null:
 		ui.show_reports()
@@ -2523,7 +2633,7 @@ func begin_battle(setup: Dictionary) -> void:
 			mid += c.center
 			n += 1
 	if n > 0:
-		rig.position = Vector3(mid.x / n, 0.0, mid.y / n)
+		rig.position = terrain.point(mid.x / n, mid.y / n)
 		_clamp_rig()
 	for c in ghosts.keys():
 		_drop_ghost(c)

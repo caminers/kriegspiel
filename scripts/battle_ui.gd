@@ -24,6 +24,8 @@ T: the true view (everything the umpire knows, and his notes) on or off.
 F10: end the battle now and see the result.
 
 W A S D or right-drag: move over the map.   Wheel: zoom.   Q E: turn.   V: relief.
+Middle-drag: turn and tilt the view.   Page Up, Page Down: tilt.
+C: the 3D view, or the flat-on map table.   M: landscape, landscape with contours, or the map.
 F1: close this list."""
 
 var game = null

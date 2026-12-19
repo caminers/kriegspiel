@@ -1,0 +1,389 @@
+extends Node3D
+## What stands on the ground in the 3D view: trees in the woods, houses and churches in the
+## villages, the ramparts of the fortress, battery emplacements, roads and water.
+##
+## Display only: no rule reads anything here. Woods, villages, works, roads and streams stand
+## where the scenario puts them. The single houses, churches, orchards and stream-side trees
+## are generic stand-ins scattered by a seeded generator, not the buildings of 1866.
+
+const Terrain := preload("res://scripts/terrain.gd")
+
+const TREE_SPACING := 0.16      # one tree every 16 m in a wood (thinner than life, enough to close the canopy)
+const TREE_HEIGHT := 0.18
+const TREE_WIDTH := 0.13
+const HOUSES_PER_SIZE := 8      # a village has size 5, a town 9, the fortress town 14
+const SIZE := {"village": 5, "town": 9, "fortress": 14}
+const ROAD_WIDTH := {"chaussee": 0.10, "road": 0.06}
+const ROAD_COLOUR := {"chaussee": Color(0.80, 0.74, 0.60), "road": Color(0.66, 0.58, 0.44)}
+const WATER := Color(0.22, 0.36, 0.46)
+const EARTH := Color(0.42, 0.34, 0.24)
+const TURF := Color(0.36, 0.44, 0.24)
+
+var terrain: Terrain
+var scenario := {}
+var rng := RandomNumberGenerator.new()
+var _sets: Array = []           # MultiMeshes with the ground position of every instance
+var _built: Array = []          # nodes whose meshes follow the ground and are rebuilt with it
+var _solid: StandardMaterial3D
+var _water: StandardMaterial3D
+
+
+func setup(p_terrain: Terrain, p_scenario: Dictionary) -> void:
+	terrain = p_terrain
+	scenario = p_scenario
+	rng.seed = int(scenario.get("seed", 1866))
+	_solid = StandardMaterial3D.new()
+	_solid.vertex_color_use_as_albedo = true
+	_solid.roughness = 1.0
+	_solid.metallic_specular = 0.1
+	_water = StandardMaterial3D.new()
+	_water.albedo_color = WATER
+	_water.roughness = 0.12
+	_water.metallic = 0.35
+	_plant_trees()
+	_build_villages()
+	rebuild()
+
+
+## Called at the start and whenever the relief exaggeration changes.
+func rebuild() -> void:
+	var up := terrain.object_scale()
+	for s in _sets:
+		var mm: MultiMesh = s["mm"]
+		var at: PackedVector2Array = s["at"]
+		var yaw: PackedFloat32Array = s["yaw"]
+		var wide: PackedFloat32Array = s["wide"]
+		var high: PackedFloat32Array = s["high"]
+		for i in at.size():
+			var b := Basis(Vector3.UP, yaw[i]).scaled(Vector3(wide[i], high[i] * up, wide[i]))
+			mm.set_instance_transform(i, Transform3D(b, terrain.point(at[i].x, at[i].y)))
+	for n in _built:
+		n.queue_free()
+	_built.clear()
+	_build_ribbons()
+	_build_banks(up)
+
+
+func _km(at: Array) -> Vector2:
+	return Vector2(float(at[0]) * 10.0, terrain.size.y - float(at[1]) * 10.0)
+
+
+# ------------------------------------------------------------------ meshes ----
+
+func _commit(st: SurfaceTool) -> ArrayMesh:
+	st.generate_normals()
+	return st.commit()
+
+
+func _face(st: SurfaceTool, pts: Array, colour: Color) -> void:
+	st.set_color(colour)
+	st.set_smooth_group(-1)                         # flat faces
+	for i in range(1, pts.size() - 1):
+		st.add_vertex(pts[0])
+		st.add_vertex(pts[i])
+		st.add_vertex(pts[i + 1])
+
+
+## A box on the ground with a ridged roof. x = length, z = width.
+func _house(st: SurfaceTool, c: Vector3, lx: float, lz: float, wall: float, ridge: float, walls: Color, roof: Color) -> void:
+	var x0 := c.x - lx * 0.5
+	var x1 := c.x + lx * 0.5
+	var z0 := c.z - lz * 0.5
+	var z1 := c.z + lz * 0.5
+	var y0 := c.y - 0.05                            # the foot goes into the ground, for slopes
+	var y1 := c.y + wall
+	var y2 := y1 + ridge
+	_face(st, [Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(x1, y0, z1)], walls)
+	_face(st, [Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x0, y1, z0), Vector3(x0, y0, z0)], walls)
+	_face(st, [Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x0, y2, c.z), Vector3(x0, y1, z1), Vector3(x0, y0, z1)], walls)
+	_face(st, [Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x1, y2, c.z), Vector3(x1, y1, z0), Vector3(x1, y0, z0)], walls)
+	_face(st, [Vector3(x0, y1, z1), Vector3(x0, y2, c.z), Vector3(x1, y2, c.z), Vector3(x1, y1, z1)], roof)
+	_face(st, [Vector3(x1, y1, z0), Vector3(x1, y2, c.z), Vector3(x0, y2, c.z), Vector3(x0, y1, z0)], roof.darkened(0.12))
+
+
+func _house_mesh(roof: Color) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_house(st, Vector3.ZERO, 0.14, 0.08, 0.035, 0.03, Color(0.86, 0.82, 0.72), roof)
+	return _commit(st)
+
+
+func _church_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stone := Color(0.84, 0.82, 0.76)
+	var tiles := Color(0.50, 0.24, 0.18)
+	_house(st, Vector3(0.05, 0.0, 0.0), 0.22, 0.10, 0.07, 0.045, stone, tiles)
+	# the tower at the west end, with a pointed cap
+	var h := 0.19
+	var r := 0.035
+	var c := Vector3(-0.08, 0.0, 0.0)
+	var corners := [Vector3(-r, 0, r), Vector3(r, 0, r), Vector3(r, 0, -r), Vector3(-r, 0, -r)]
+	for i in 4:
+		var a: Vector3 = c + corners[i]
+		var b: Vector3 = c + corners[(i + 1) % 4]
+		_face(st, [a + Vector3(0, -0.05, 0), a + Vector3(0, h, 0), b + Vector3(0, h, 0), b + Vector3(0, -0.05, 0)], stone)
+		_face(st, [a + Vector3(0, h, 0), c + Vector3(0, h + 0.09, 0), b + Vector3(0, h, 0)], Color(0.30, 0.34, 0.32))
+	return _commit(st)
+
+
+## A rounded crown on a short trunk (broad-leaved), or a cone (fir). One unit high and wide.
+func _tree_mesh(fir: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bark := Color(0.30, 0.24, 0.18)
+	for i in 4:                                     # trunk
+		var a0 := TAU * i / 4.0
+		var a1 := TAU * (i + 1) / 4.0
+		var p0 := Vector3(cos(a0), 0, sin(a0)) * 0.05
+		var p1 := Vector3(cos(a1), 0, sin(a1)) * 0.05
+		_face(st, [p0 + Vector3(0, -0.2, 0), p0 + Vector3(0, 0.4, 0), p1 + Vector3(0, 0.4, 0), p1 + Vector3(0, -0.2, 0)], bark)
+	var rings: Array = []                           # [height, radius, shade] from the foot of the crown to the top
+	if fir:
+		rings = [[0.18, 0.34, 0.62], [0.5, 0.2, 0.8], [1.0, 0.0, 1.0]]
+	else:
+		rings = [[0.22, 0.26, 0.55], [0.42, 0.5, 0.72], [0.72, 0.44, 0.92], [1.0, 0.0, 1.05]]
+	var sides := 6
+	var leaf := Color(0.42, 0.52, 0.28) if not fir else Color(0.30, 0.42, 0.27)
+	st.set_smooth_group(0)
+	for j in rings.size() - 1:
+		for i in sides:
+			var a0 := TAU * i / sides
+			var a1 := TAU * (i + 1) / sides
+			var lo: Array = rings[j]
+			var hi: Array = rings[j + 1]
+			var q := [
+				Vector3(cos(a0) * lo[1], lo[0], sin(a0) * lo[1]), Vector3(cos(a0) * hi[1], hi[0], sin(a0) * hi[1]),
+				Vector3(cos(a1) * hi[1], hi[0], sin(a1) * hi[1]), Vector3(cos(a1) * lo[1], lo[0], sin(a1) * lo[1])]
+			var shades := [lo[2], hi[2], hi[2], lo[2]]
+			for n in [0, 1, 2, 0, 2, 3]:
+				st.set_color(leaf * float(shades[n]))
+				st.add_vertex(q[n])
+	return _commit(st)
+
+
+func _add_set(mesh: Mesh, places: Array, shadows: bool = true) -> void:
+	if places.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = places.size()
+	var s := {"mm": mm, "at": PackedVector2Array(), "yaw": PackedFloat32Array(),
+		"wide": PackedFloat32Array(), "high": PackedFloat32Array()}
+	for i in places.size():
+		var p: Dictionary = places[i]
+		s["at"].append(p["at"])
+		s["yaw"].append(p.get("yaw", 0.0))
+		s["wide"].append(p.get("wide", 1.0))
+		s["high"].append(p.get("high", 1.0))
+		mm.set_instance_color(i, p.get("tint", Color.WHITE))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = mm
+	node.material_override = _solid
+	if not shadows:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	_sets.append(s)
+
+
+# ------------------------------------------------------------------- trees ----
+
+func _tree(at: Vector2, size: float = 1.0) -> Dictionary:
+	var g := rng.randf_range(0.82, 1.12)
+	return {"at": at, "yaw": rng.randf() * TAU, "wide": TREE_WIDTH * size * rng.randf_range(0.8, 1.25),
+		"high": TREE_HEIGHT * size * rng.randf_range(0.75, 1.2), "tint": Color(g * rng.randf_range(0.9, 1.08), g, g * 0.95)}
+
+
+func _plant_trees() -> void:
+	var broad := _tree_mesh(false)
+	var fir := _tree_mesh(true)
+	for wood in scenario["woods"]:
+		var mid := Vector2(float(wood["at"][0]), float(wood["at"][1]))            # km
+		var rad := Vector2(float(wood["radius_km"][0]), float(wood["radius_km"][1]))
+		var leafy: Array = []
+		var dark: Array = []
+		var step := TREE_SPACING / 10.0                                         # km
+		var y := mid.y - rad.y * 1.2
+		while y < mid.y + rad.y * 1.2:
+			var x := mid.x - rad.x * 1.2
+			while x < mid.x + rad.x * 1.2:
+				var p := Vector2(x + rng.randf_range(-0.4, 0.4) * step, y + rng.randf_range(-0.4, 0.4) * step)
+				var q := ((p - mid) / rad).length_squared()
+				# the same wavy edge as the wood drawn on the map (tools/make_map.py)
+				if q < 1.0 + 0.15 * sin(9.0 * p.x + 7.0 * p.y):
+					var t := _tree(_km([p.x, p.y]))
+					# firs stand in patches
+					if sin(p.x * 23.0) + sin(p.y * 19.0 + p.x * 7.0) > 0.9:
+						dark.append(t)
+					else:
+						leafy.append(t)
+				x += step
+			y += step
+		_add_set(broad, leafy)
+		_add_set(fir, dark)
+	# stand-ins: willows and alders along the brooks, fruit trees round the villages
+	var loose: Array = []
+	for stream in scenario["relief"]["streams"]:
+		if float(stream["draw_px"]) >= 12.0:
+			continue
+		var line: Array = stream["line"]
+		for i in line.size() - 1:
+			var a := _km(line[i])
+			var b := _km(line[i + 1])
+			var n := int(a.distance_to(b) / 0.45) + 1
+			for j in n:
+				if rng.randf() < 0.55:
+					var side := (b - a).orthogonal().normalized() * rng.randf_range(0.1, 0.3) * (1.0 if rng.randf() < 0.5 else -1.0)
+					loose.append(_tree(a.lerp(b, (j + rng.randf()) / n) + side, 0.8))
+	for place in scenario["places"]:
+		var spread: float = SIZE[place["kind"]] * 0.2 * 1.5
+		for i in SIZE[place["kind"]] * 7:
+			var at := _km(place["at"]) + Vector2(rng.randfn(0.0, spread), rng.randfn(0.0, spread))
+			loose.append(_tree(at, 0.6))
+	_add_set(broad, loose)
+
+
+# ---------------------------------------------------------------- villages ----
+
+func _build_villages() -> void:
+	var tiled: Array = []
+	var thatched: Array = []
+	var churches: Array = []
+	for place in scenario["places"]:
+		var size: int = SIZE[place["kind"]]
+		var mid := _km(place["at"])
+		var spread := size * 0.2                    # the same scatter as the map's village sign
+		var street := rng.randf() * PI
+		var taken: Array = [mid]
+		churches.append({"at": mid, "yaw": street})
+		var wanted := size * HOUSES_PER_SIZE
+		var tries := 0
+		while taken.size() <= wanted and tries < wanted * 30:
+			tries += 1
+			var at := mid + Vector2(rng.randfn(0.0, spread), rng.randfn(0.0, spread))
+			var clear := true
+			for t in taken:
+				if at.distance_to(t) < 0.26:
+					clear = false
+					break
+			if not clear:
+				continue
+			taken.append(at)
+			var b := rng.randf_range(0.88, 1.06)
+			var house := {"at": at, "yaw": street + (PI * 0.5 if rng.randf() < 0.35 else 0.0) + rng.randf_range(-0.15, 0.15),
+				"wide": rng.randf_range(1.2, 1.9), "high": rng.randf_range(1.0, 1.4), "tint": Color(b, b, b)}
+			# towns were tiled; in the villages most roofs were still thatch or shingle
+			if rng.randf() < (0.75 if place["kind"] != "village" else 0.3):
+				tiled.append(house)
+			else:
+				thatched.append(house)
+	_add_set(_house_mesh(Color(0.58, 0.27, 0.19)), tiled)
+	_add_set(_house_mesh(Color(0.45, 0.39, 0.29)), thatched)
+	_add_set(_church_mesh(), churches)
+
+
+# ----------------------------------------------- roads, water, earthworks ----
+
+func _mesh_node(mesh: Mesh, mat: Material, shadows: bool) -> void:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = mat
+	if not shadows:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	_built.append(node)
+
+
+## Points along a line of map positions, close enough together to follow the ground.
+func _along(line: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in line.size() - 1:
+		var a: Vector2 = line[i]
+		var b: Vector2 = line[i + 1]
+		var n := maxi(1, int(ceil(a.distance_to(b) / 0.3)))
+		for j in n:
+			out.append(a.lerp(b, float(j) / n))
+	out.append(line[line.size() - 1])
+	return out
+
+
+## A flat band lying on the ground.
+func _ribbon(st: SurfaceTool, line: Array, width: float, lift: float, colour: Color) -> void:
+	var pts := _along(line)
+	st.set_color(colour)
+	st.set_normal(Vector3.UP)
+	var prev_l := Vector3.ZERO
+	var prev_r := Vector3.ZERO
+	for i in pts.size():
+		var dir := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		var side := dir.orthogonal() * width * 0.5
+		var l := terrain.point(pts[i].x - side.x, pts[i].y - side.y, lift)
+		var r := terrain.point(pts[i].x + side.x, pts[i].y + side.y, lift)
+		if i > 0:
+			for v in [prev_l, l, r, prev_l, r, prev_r]:
+				st.add_vertex(v)
+			for v in [prev_l, r, l, prev_l, prev_r, r]:      # both ways up, whichever way the line was drawn
+				st.add_vertex(v)
+		prev_l = l
+		prev_r = r
+
+
+func _build_ribbons() -> void:
+	var water := SurfaceTool.new()
+	water.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for stream in scenario["relief"]["streams"]:
+		var line: Array = []
+		for p in stream["line"]:
+			line.append(_km(p))
+		# the Elbe is some 70 m across here; the brooks are drawn wider than life so that they show
+		_ribbon(water, line, 0.7 if float(stream["draw_px"]) >= 12.0 else float(stream["draw_px"]) * 0.025, 0.012, Color.WHITE)
+	_mesh_node(water.commit(), _water, false)
+	var roads := SurfaceTool.new()
+	roads.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for road in scenario["roads"]:
+		var line: Array = []
+		for p in road["line"]:
+			line.append(_km(p))
+		_ribbon(roads, line, ROAD_WIDTH[road["kind"]], 0.022, ROAD_COLOUR[road["kind"]])
+	_mesh_node(roads.commit(), _solid, false)
+
+
+## An earth bank along a line: flat top, sloping sides.
+func _bank(st: SurfaceTool, line: Array, half_top: float, half_foot: float, height: float) -> void:
+	var pts := _along(line)
+	var prev: Array = []
+	for i in pts.size():
+		var dir := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		var side := dir.orthogonal()
+		var row: Array = []
+		for off in [[-half_foot, 0.0], [-half_top, height], [half_top, height], [half_foot, 0.0]]:
+			var p: Vector2 = pts[i] + side * float(off[0])
+			row.append(terrain.point(p.x, p.y, float(off[1]) - (0.02 if off[1] == 0.0 else 0.0)))
+		if i > 0:
+			for j in 3:
+				var colour := TURF if j == 1 else EARTH
+				_face(st, [prev[j], row[j], row[j + 1], prev[j + 1]], colour)
+				_face(st, [prev[j + 1], row[j + 1], row[j], prev[j]], colour)
+		prev = row
+
+
+func _build_banks(up: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for work in scenario.get("works", []):
+		var mid := _km(work["at"])
+		var a := deg_to_rad(float(work["bearing"]))
+		var along := Vector2(cos(a), sin(a)) * float(work["length_m"]) / 200.0     # across the facing
+		_bank(st, [mid - along, mid + along], 0.02, 0.07, 0.025 * up)
+	for place in scenario["places"]:
+		if place["kind"] != "fortress":
+			continue
+		# the fortress: a ring of ramparts in the place the map sign shows it (not its true trace)
+		var ring: Array = []
+		for i in 9:
+			var b := TAU * (i + 0.5) / 8.0
+			ring.append(_km(place["at"]) + Vector2(cos(b), sin(b)) * 5.6)
+		_bank(st, ring, 0.12, 0.35, 0.09 * up)
+	_mesh_node(_commit(st), _solid, true)
