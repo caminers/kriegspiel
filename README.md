@@ -61,10 +61,40 @@ A calibration idea can be tried without editing the game by adding options such 
 `--set=guns.austria=0.25 --set=fire.prussia=0.4 --set=stragglers=0.25` (listed at the top of
 `tests/montecarlo.gd`). A run of the day takes about 40 seconds.
 
+### Play the battle
+
+Press F5 and the opening screen asks whose place you will take:
+
+- **A seat.** Moltke or Benedek commands his whole side. Any army or corps headquarters of either side
+  can be taken instead: you then command your own formation only, your superior's orders reach you in
+  words as the day goes on, and the rest of your army acts on its own orders.
+- **The opponent** is the record. The enemy, and every formation of your own side that is not under you,
+  does what it did on the day: the timed script the history test plays (`tests/history/koniggratz_1866.json`,
+  run by `scripts/history_script.gd`). It does not yet react to what you do beyond the local initiative
+  every commander has. Your own troops move only on your orders.
+- **The pause rule.** Limited (the default): you may stop the clock to look, but it runs, at its true rate,
+  while you write an order. None: the clock never stops. Free: stop it when you like.
+- **The view.** The reported view (the default) draws the enemy only where troops of your side can see
+  him. A body that passes out of sight leaves a faint mark with the time it was last seen, for an hour.
+  Position words in an order ("the enemy's right") are read from the enemy you know of. T turns the true
+  view on and off: everything, with the umpire's notes. Your own troops are always shown where they are.
+- **What you are shown** follows the chain of command. A selected formation of yours gives its commander,
+  strength and state in words, and who an order would go to; the enemy gives a kind and a rough strength.
+  The ratings, ranges and rounds the rules use are in the true view only. Reports collect in the book at
+  the bottom right. F1 lists the keys.
+- **The end.** The battle ends at 18:30, or when you press F10. The result sets each side's losses,
+  prisoners and guns beside the figures of the day, says who holds the ground the record watches, gives
+  a verdict (who holds Chlum, and how the losses compare with the day's: a first guess at victory
+  conditions), and lists what the umpire saw become of every order you sent.
+
+"Test table" on the opening screen skips the battle and leaves the counters to be moved by hand (U), as
+before. `res://tests/battle_play.gd` plays the whole day headless from three seats and prints each result.
+
 ### How orders work
 
-You sit at a headquarters: Moltke at the Royal Headquarters, or Benedek at HQ North Army
-(P changes sides). You move nothing but yourself. Everything else gets an order:
+You sit at a headquarters: the one you chose on the opening screen (on the test table, Moltke at the
+Royal Headquarters or Benedek at HQ North Army, and P changes sides). You move nothing but yourself:
+select your headquarters and right-click the map to ride there. Everything else gets an order:
 
 1. Click a formation and press Tab until the order is addressed to the level you want.
 2. Press O (or Enter, or right-click the map) and write the order in your own words, for example
