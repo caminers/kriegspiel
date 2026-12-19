@@ -15,6 +15,21 @@ const FIGURE_SIZE := 4.0            # times life size
 const SEEN_WITHIN := 90.0           # figures further than 9 km from the camera are not drawn
 const SMOKE_COLOUR := Color(0.93, 0.93, 0.90)
 
+## Regulation distances in a Prussian brigade deployed to fight, in metres from the skirmish
+## chain back (Exerzir-Reglement: 150 paces chain to supports, 100 to the company columns, 150 to
+## the main line of half-battalions, 400 in war to the second line). The pace is 0.753 m.
+const SUPPORTS_BEHIND := 113.0
+const COLUMNS_BEHIND := 188.0
+const MAIN_LINE_BEHIND := 301.0
+const SECOND_LINE_BEHIND := 602.0
+## Infantry shakes out to fight when a formed enemy is this near (map units of 100 m) or it is
+## fired on. A guess from one worked example (Boguslawski: the enemy "deploys at from 1,000 to
+## 1,200 paces"); see research/how-troops-stood-1866.md.
+const DEPLOY_WITHIN := 9.0
+const RECHECK_AFTER := 1.0          # look again at what the unit is doing every 100 m it moves
+
+static var combat = null            # the umpire (combat.gd), for villages, woods, works and the enemy
+static var counters: Array = []     # every counter on the field
 static var _meshes := {}
 static var _materials := {}
 static var _puff: Texture2D
@@ -28,6 +43,8 @@ var flag: MeshInstance3D
 var smoke: GPUParticles3D
 var flash: GPUParticles3D
 var _layout_key := ""
+var _posture := ""
+var _checked_at := Vector2.INF
 
 
 func setup(p_unit, p_terrain: Terrain) -> void:
@@ -41,7 +58,7 @@ func setup(p_unit, p_terrain: Terrain) -> void:
 	figures.multimesh.use_colors = true
 	figures.multimesh.use_custom_data = true
 	figures.multimesh.mesh = _mesh(_figure_kind())
-	figures.custom_aabb = AABB(Vector3(-0.6, -1.0, -0.6), Vector3(1.2, 30.0, 1.2))
+	figures.custom_aabb = AABB(Vector3(-1.5, -1.0, -6.0), Vector3(3.0, 30.0, 12.0))
 	add_child(figures)
 	flag = MeshInstance3D.new()
 	flag.mesh = _mesh("flag")
@@ -63,6 +80,10 @@ func _figure_kind() -> String:
 
 ## Puts the body of figures where the unit stands. Cheap: called every time the unit moves.
 func place() -> void:
+	if unit.center.distance_to(_checked_at) > RECHECK_AFTER:
+		_checked_at = unit.center
+		if _doing() != _posture:
+			_lay_out()
 	var yaw := -deg_to_rad(unit.bearing)
 	var deep: float = maxf(unit.depth, 0.12)
 	figures.transform = Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3(unit.frontage, 1.0, deep)),
@@ -120,7 +141,9 @@ func _lay_out() -> void:
 		full = want
 	var shape := snappedf(log(maxf(unit.frontage, 0.05) / maxf(unit.depth, 0.05)), 0.25)
 	var order := 2 if (unit.morale_state >= 2 or unit.broken) else (1 if unit.disordered else 0)
-	var key := "%d|%.2f|%d" % [full, shape, order]
+	_posture = _doing()
+	_checked_at = unit.center
+	var key := "%d|%.2f|%d|%s" % [full, shape, order, _posture]
 	if key != _layout_key:
 		_layout_key = key
 		var spots := _spots(full, order)
@@ -137,6 +160,28 @@ func _lay_out() -> void:
 
 func _rand(i: int, salt: int) -> float:
 	return fposmod(sin(float(i) * 12.9898 + float(unit.uid) * 78.233 + float(salt) * 37.719) * 43758.5453, 1.0)
+
+
+## What a body of foot is doing, which decides how it stands: "works" lining a parapet,
+## "village" holding one, "wood" halted in one near the enemy, "fight" shaken out in the open,
+## "column" closed up on the march or waiting in reserve.
+func _doing() -> String:
+	if unit.kind != "infantry":
+		return ""
+	var moving: bool = unit.has_order and not unit.blocked
+	var near: bool = unit.firing or unit.under_fire or unit.in_melee or unit.blocked
+	if combat != null:
+		if not near:
+			var e = combat.nearest_enemy(unit, counters, false)
+			near = e != null and combat.gap(unit, e) <= DEPLOY_WITHIN
+		if not moving:
+			if combat.cover_for(unit)["works"]:
+				return "works"
+			if combat.village_at(unit.center) >= 0:
+				return "village"
+			if near and combat._in_wood(unit.center):
+				return "wood"
+	return "fight" if near else "column"
 
 
 ## The bodies a unit stands in, each {"at": centre, "size": width and depth, "share": of the
@@ -205,37 +250,75 @@ func _bodies() -> Array:
 	else:
 		places.append([Vector2.ZERO, f_m, d_m, "first"])
 	var austrian: bool = unit.info["side"] == "austria"
+	var doing := _posture
+	var front1 := -INF                              # where the first line's front edge runs
+	for pl in places:
+		if pl[3] == "first":
+			front1 = maxf(front1, pl[0].y + pl[2] * 0.5)
+	if doing == "village" and combat != null:
+		# The garrison lines the edge that faces the enemy and keeps supports among the houses
+		# (Problus: 8 companies of 13 on the edge). Men the village cannot hold wait behind it.
+		var vi: int = combat.village_at(unit.center)
+		var v: Dictionary = combat.villages[vi]
+		var rel: Vector2 = (Vector2(v["at"]) - unit.center) * 100.0
+		var mid := Vector2(rel.dot(unit.right()), rel.dot(unit.forward()))
+		var r: float = float(v["r"]) * 100.0
+		var held: float = clampf(combat.village_holds(vi) / maxf(1.0, float(unit.men)), 0.1, 1.0)
+		out.append({"arc": mid, "r": r * 0.95, "share": held * 8.0 / 13.0, "open": true})
+		for k in 3:
+			out.append({"at": mid + Vector2((k - 1) * r * 0.5, -r * 0.2), "size": Vector2(20.0, 12.0), "share": held * 5.0 / 39.0, "ranks": 3})
+		if held < 0.95:
+			var waiting := maxi(1, int(round(places.size() * (1.0 - held))))
+			for k in waiting:
+				out.append({"at": mid + Vector2((k - (waiting - 1) * 0.5) * 80.0, -r - 60.0), "size": Vector2(50.0, 32.0), "share": (1.0 - held) / waiting, "ranks": 5})
+		return out
 	for pl in places:
 		var c: Vector2 = pl[0]
 		var w: float = pl[1]
 		var d: float = pl[2]
 		var each := 1.0 / places.size()
-		match [pl[3], austrian]:
-			["route", _]:
-				out.append({"at": c, "size": Vector2(w, d), "share": each, "ranks": 0})
-			["first", true]:
-				# line of division masses at deploying intervals: three masses of two companies
-				for k in 3:
-					out.append({"at": c + Vector2((k - 1) * (w - 26.0) * 0.5, 0.0), "size": Vector2(26.0, 20.0), "share": each / 3.0, "ranks": 4})
-			["second", true]:
-				# closed battalion mass, out of the fire
-				out.append({"at": c, "size": Vector2(50.0, 36.0), "share": each, "ranks": 6})
-			["screen", true]:
-				# the Jäger battalion: a chain across the brigade's front, its supports in small masses behind
-				out.append({"at": c + Vector2(0.0, d * 0.5 + 30.0), "size": Vector2(f_m * 0.8, 6.0), "share": each / 3.0, "open": true})
-				for k in 3:
-					out.append({"at": c + Vector2((k - 1) * f_m * 0.25, -10.0), "size": Vector2(22.0, 12.0), "share": each * 2.0 / 9.0, "ranks": 3})
-			["second", false], ["screen", false]:
-				# column on the centre (Kolonne nach der Mitte): the battalion closed up, two companies wide
-				out.append({"at": c, "size": Vector2(52.0, 30.0), "share": each, "ranks": 5})
-			_:
-				# Prussian (and, as an assumption, Saxon) battalion in the fire line: the flank companies
-				# drawn forward as company columns with their skirmish sections out in front, the two
-				# centre companies behind as a half-battalion
-				for side in [-1.0, 1.0]:
-					out.append({"at": c + Vector2(side * w * 0.25, d * 0.5 - 4.0), "size": Vector2(w * 0.42, 6.0), "share": each / 12.0, "open": true})
-					out.append({"at": c + Vector2(side * (w * 0.5 - 16.0), d * 0.08), "size": Vector2(27.0, 13.0), "share": each / 6.0, "ranks": 3})
-				out.append({"at": c + Vector2(0.0, -d * 0.5 + 16.0), "size": Vector2(54.0, 26.0), "share": each / 2.0, "ranks": 5})
+		var role: String = pl[3]
+		var front: float = c.y + d * 0.5
+		if role == "route":
+			out.append({"at": c, "size": Vector2(w, d), "share": each, "ranks": 0})
+		elif doing == "column" or (role != "first" and doing in ["works", "wood"]):
+			# closed up, out of the fire: Austrian battalion mass, Prussian column on the centre
+			out.append({"at": c, "size": Vector2(50.0, 36.0) if austrian else Vector2(52.0, 30.0), "share": each, "ranks": 6 if austrian else 5})
+		elif doing == "works":
+			# the parapet manned two deep along the whole front
+			out.append({"at": Vector2(c.x, front - 3.0), "size": Vector2(w * 0.95, 5.0), "share": each, "ranks": 2})
+		elif doing == "wood":
+			# just over half the men on the edge, the rest in supports behind (research/wood-edges-1866.md)
+			out.append({"at": Vector2(c.x, front - 4.0), "size": Vector2(w * 0.95, 8.0), "share": each * 0.55, "open": true})
+			for side in [-1.0, 1.0]:
+				out.append({"at": Vector2(c.x + side * w * 0.25, front - 70.0), "size": Vector2(27.0, 13.0), "share": each * 0.225, "ranks": 3})
+		elif austrian:
+			match role:
+				"first":
+					# line of division masses at deploying intervals: three masses of two companies
+					for k in 3:
+						out.append({"at": c + Vector2((k - 1) * (w - 26.0) * 0.5, 0.0), "size": Vector2(26.0, 20.0), "share": each / 3.0, "ranks": 4})
+				"second":
+					out.append({"at": c, "size": Vector2(50.0, 36.0), "share": each, "ranks": 6})
+				_:
+					# the Jäger battalion: a chain across the brigade's front, its supports in small masses behind
+					out.append({"at": c + Vector2(0.0, d * 0.5 + 30.0), "size": Vector2(f_m * 0.8, 6.0), "share": each / 3.0, "open": true})
+					for k in 3:
+						out.append({"at": c + Vector2((k - 1) * f_m * 0.25, -10.0), "size": Vector2(22.0, 12.0), "share": each * 2.0 / 9.0, "ranks": 3})
+		elif role == "first":
+			# Prussian (and, as an assumption, Saxon) battalion shaken out to fight, at the
+			# regulation's distances from the chain back: the flank companies' skirmish sections
+			# in a chain with their supports, the two company columns, and the two centre
+			# companies as a half-battalion in the main line
+			for side in [-1.0, 1.0]:
+				out.append({"at": Vector2(c.x + side * w * 0.25, front - 3.0), "size": Vector2(w * 0.46, 6.0), "share": each / 18.0, "open": true})
+				out.append({"at": Vector2(c.x + side * w * 0.25, front - SUPPORTS_BEHIND), "size": Vector2(12.0, 5.0), "share": each / 36.0, "ranks": 2})
+				out.append({"at": Vector2(c.x + side * (w * 0.5 - 16.0), front - COLUMNS_BEHIND), "size": Vector2(27.0, 13.0), "share": each / 6.0, "ranks": 3})
+			out.append({"at": Vector2(c.x, front - MAIN_LINE_BEHIND), "size": Vector2(54.0, 26.0), "share": each / 2.0, "ranks": 5})
+		else:
+			# second line: column on the centre, the regulation's distance behind the first
+			var y: float = c.y if front1 == -INF or role == "screen" else front1 - SECOND_LINE_BEHIND
+			out.append({"at": Vector2(c.x, y), "size": Vector2(52.0, 30.0), "share": each, "ranks": 5})
 	return out
 
 
@@ -260,8 +343,8 @@ func _spots(count: int, order: int) -> PackedVector2Array:
 	var index := 0
 	for b in bodies:
 		var n: int = b["n"]
-		var size: Vector2 = b["size"]
-		var at: Vector2 = b["at"]
+		var size: Vector2 = b.get("size", Vector2.ZERO)
+		var at: Vector2 = b.get("at", Vector2.ZERO)
 		var list := PackedVector2Array()
 		var ranks: int = b.get("ranks", 1)
 		if b.get("open", false) or n <= 1:
@@ -277,6 +360,9 @@ func _spots(count: int, order: int) -> PackedVector2Array:
 			var u := (float(file) + 0.5) / in_rank - 0.5
 			var v := 0.5 - (float(rank) + 0.5) / ranks
 			var p := at + Vector2(u * size.x, v * size.y)
+			if b.has("arc"):                        # round the edge of a village, the middle to the front
+				var turn_to := u * deg_to_rad(240.0)
+				p = Vector2(b["arc"]) + Vector2(sin(turn_to), cos(turn_to)) * float(b["r"])
 			var loose := 0.0                        # metres out of place
 			if b.get("open", false):
 				loose = 4.0

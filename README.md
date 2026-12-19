@@ -364,8 +364,10 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   stands as its battalions in the places the scenario gives. Each battalion is drawn by its
   smaller bodies (skirmish chain, company columns and half-battalion for Prussians and Saxons;
   division masses for Austrians; squadrons; guns by battery) as
-  `research/how-troops-stood-1866.md` sets out, but always in the shape for fighting in the
-  open, squeezed into the unit's footprint, whatever the unit is doing. Smoke shows who is firing, not
+  `research/how-troops-stood-1866.md` sets out,. Foot is drawn by what it is doing: closed
+  columns away from the enemy, shaken out at the regulation's distances within 900 m of him
+  (a guess), round the edge of a village, along a wood's edge or a parapet. The deployed
+  depth is drawn in full and so runs out behind the footprint the rules use. Smoke shows who is firing, not
   how much, and hides nothing in the rules.
 - The map is 28 by 24 km of real ground: heights are the Czech laser-scanned ground model
   (DMR 5G, sampled every 25 m) and the 37 villages stand at their surveyed places. The frame

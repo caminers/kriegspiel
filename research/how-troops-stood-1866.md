@@ -46,41 +46,48 @@ in `scripts/troops.gd`. It changes the picture only. No rule reads it.
 
 ## What is drawn now
 
-One figure still stands for 15 foot or 8 horse, four times life size.
+One figure still stands for 15 foot or 8 horse, four times life size. Foot is drawn by what it
+is doing (`_doing()` in `scripts/troops.gd`), read from what the rules already know:
 
-- **Prussian and Saxon battalion in the first line:** an open chain of skirmishers along the
-  front (one sixth of the men), a company column behind each flank (one third), and the
-  half-battalion behind the centre (one half).
-- **Prussian and Saxon battalion in the second line:** one column on the centre.
-- **Austrian battalion in the first line:** three division masses side by side. **Second
-  line:** one battalion mass. **Jäger battalion in front:** an open chain across most of the
-  brigade's front with three small supports behind it.
-- **Cavalry:** squadrons side by side in two ranks with intervals; one behind another on a
-  narrow front.
-- **Guns:** in line by battery with a gap between batteries.
-- **On the march** (a body narrower than it is deep): a route column, battalion after
-  battalion.
-- **Disordered** bodies stand ragged; **broken or retreating** bodies scatter.
+| Doing | When | How it stands | Evidence |
+|---|---|---|---|
+| Column | No formed enemy within 900 m, not fired on; marching or waiting | Every battalion closed up: Prussian column on the centre, Austrian battalion mass. A body narrower than deep is a column of route. | Regulation rendezvous and march formations. |
+| Fight | A formed enemy within 900 m, or firing, fired on, halted by the enemy or hand to hand | Prussian and Saxon first line at the regulation's distances from the chain back: skirmish chain at the unit's front edge (one ninth of the men), supports 113 m behind (one eighteenth), a company column on each flank at 188 m (one third), the half-battalion at 301 m (one half). Second line in columns on the centre at 602 m. Austrians: Jäger chain and supports, three division masses a battalion, second line in battalion masses. | *Exerzir-Reglement*; Boguslawski; Staff History (above). |
+| Village | Halted with its centre in a village | The men the village can hold (the rules' figure): eight thirteenths round the edge facing the front, the rest in three supports among the houses. Men it cannot hold wait in columns behind it. | Problus: 8 companies of the garrison's 13 on the edge (`village-fighting-problus-nieder-prim-1866.md`). |
+| Wood | Halted in a wood with the enemy near | Just over half each first-line battalion along its front in a dense chain, the rest in two supports 70 m behind; second line in columns. | Six cases in `wood-edges-1866.md`. |
+| Works | Halted in field works that cover it | First-line battalions two deep along the parapet; second line in columns. | The rules count all the men a work holds as firing. |
+
+Cavalry stands by squadron in two ranks with intervals, or one squadron behind another on a
+narrow front. Guns stand in line by battery. Disordered bodies stand ragged; broken or
+retreating bodies scatter.
 
 ## Guesses and gaps, plainly
 
-1. **Depth is squeezed.** The regulation has about 300 m from the skirmish chain to the main
-   line and more to the second line. The figures stand inside the unit's footprint in the
-   rules (a Prussian battalion 126 m deep, lines 190 m apart), so the chain is closer to its
-   supports than it was. Widening it means changing footprints, which the rules read.
-2. **The same shape is drawn whatever the unit is doing.** A battalion defending a village, in
-   a wood, or standing in reserve at 08:00 is drawn as if deployed to fight in the open. The
-   rules know formations (company columns, battalion columns, division masses, line) but do
-   not yet tell the picture which one a body is in at a given minute.
-3. **Saxons are drawn as Prussians.** The rules rate them as fighting in battalion columns;
+1. **The picture now runs out behind the unit's footprint.** The regulation's depth (300 m
+   from chain to main line, 600 m to the second line) is drawn in full, measured back from the
+   unit's front edge, which is where the rules measure the fight from. The footprint the rules
+   use is shallower (a Prussian brigade about 320 m), so the main and second lines are drawn
+   behind it and can stand over whatever is next in rear. The rules have not changed: making
+   the footprint itself deeper would move the calibrated results.
+2. **When foot shakes out is a guess.** 900 m comes from one worked example in Boguslawski
+   (the enemy "deploys at from 1,000 to 1,200 paces"), not from a count of cases in 1866.
+3. **Austrian distances are not from a regulation.** The Jäger chain, first and second lines
+   stand at the scenario's distances (113 m and 190 m), because the 1862 *Exercir-Reglement*
+   was not found readable. The division and battalion masses come from a secondary study.
+4. **Saxons are drawn as Prussians.** The rules rate them as fighting in battalion columns;
    their 1866 regulation was not read.
-4. **Austrian second line in battalion masses** is taken from the secondary study, not the
-   regulation.
-5. **The Prussian regulation was read in its 1876 printing** in rough Fraktur OCR; the 1847
+5. **Where the edge of a wood or a work runs is not known to the picture.** The chain is
+   drawn along the unit's own front, and a village garrison round a circle of the village's
+   size in the rules, not along real walls and gardens.
+6. **A unit is in a village or wood when its centre is,** as in the rules, so a brigade
+   astride a village edge is drawn all in or all out.
+7. **The Prussian regulation was read in its 1876 printing** in rough Fraktur OCR; the 1847
    text was still in force in 1866 (Boguslawski), but the distances should be checked against
    an 1860s printing.
-6. **Who stood in which line** comes from the scenario's standard brigade pattern
+8. **Who stood in which line** comes from the scenario's standard brigade pattern
    (`tools/make_scenario.py`, `brigade_layout`), not from each brigade's record on the day.
+9. Cavalry and guns do not yet change shape on the march (guns limbered, cavalry in column of
+   squadrons) unless their footprint is narrow.
 
 ## Sources
 
