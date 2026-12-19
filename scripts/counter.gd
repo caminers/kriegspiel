@@ -8,6 +8,7 @@ extends MeshInstance3D
 ## clicked) at least DRAW_MIN_DEPTH deep: a display floor, not a real size.
 
 const Terrain := preload("res://scripts/terrain.gd")
+const Troops := preload("res://scripts/troops.gd")
 
 const LIFT := 0.15
 const LINE_W := 0.16
@@ -106,6 +107,11 @@ var order_target := Vector2.ZERO
 var _built_at := Vector2.INF
 var _built_bearing := 0.0
 
+## True while units are shown as figures (the 3D view): the counter is then only an outline on
+## the ground under them, hidden by hills like everything else.
+static var as_figures := false
+var troops: Troops
+
 var _v := PackedVector3Array()
 var _c := PackedColorArray()
 
@@ -134,6 +140,7 @@ func setup(p_terrain: Terrain, unit: Dictionary, sides: Dictionary) -> void:
 	label = Label3D.new()
 	label.text = ("%s  %s" % [unit["echelon"], unit["name"]]).strip_edges()
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.font = preload("res://scripts/look.gd").font(600)
 	label.no_depth_test = true
 	label.render_priority = 3
 	label.outline_render_priority = 2
@@ -143,6 +150,10 @@ func setup(p_terrain: Terrain, unit: Dictionary, sides: Dictionary) -> void:
 	label.outline_modulate = Color(0, 0, 0, 0.9)
 	label.add_to_group("map_labels")
 	add_child(label)
+	if terrain.material != null:
+		troops = Troops.new()
+		add_child(troops)
+		troops.setup(self, terrain)
 	rebuild()
 
 
@@ -313,6 +324,8 @@ func advance(dt: float) -> void:
 		center += to / dist * minf(dist, march_speed() * dt)
 	if center.distance_to(_built_at) > 0.1 or absf(bearing - _built_bearing) > 1.0:
 		rebuild()
+	elif troops != null and as_figures:
+		troops.place()
 
 
 func rebuild() -> void:
@@ -326,23 +339,27 @@ func rebuild() -> void:
 		var t := to_uv(order_target)
 		var route := fill.darkened(0.45)
 		route.a = 0.9
-		_line(0.0, 0.0, t.x, t.y, 0.08, route)
-		_disc(t.x, t.y, 0.25, route)
+		_line(0.0, 0.0, t.x, t.y, 0.02 if as_figures else 0.08, route)
+		_disc(t.x, t.y, 0.1 if as_figures else 0.25, route)
+	var mat: StandardMaterial3D = material_override
+	mat.no_depth_test = not as_figures
 	var body := fill
-	body.a = 0.88
+	body.a = 0.22 if as_figures else 0.88
 	_patch(-hf, -hd, hf, hd, body, 0.0)
 	# Lines thin out on small counters so the symbol stays readable.
 	var lw := clampf(minf(frontage, draw_depth()) * 0.07, 0.025, LINE_W)
+	if as_figures:
+		lw = minf(lw, 0.015)                        # under figures only a fine outline is wanted
 	if firing:
 		var aim := to_uv(fire_at)
-		_line(0.0, 0.0, aim.x, aim.y, 0.05, Color(1.0, 0.25, 0.1, 0.55))
+		_line(0.0, 0.0, aim.x, aim.y, 0.012 if as_figures else 0.05, Color(1.0, 0.25, 0.1, 0.3 if as_figures else 0.55))
 	var ink: Color = HANDLE if (selected or in_group) else STATE_INK[morale_state]
 	var w := lw * (1.6 if selected else 1.0)
 	_line(-hf, -hd, hf, -hd, w, ink)
 	_line(hf, -hd, hf, hd, w, ink)
 	_line(hf, hd, -hf, hd, w * 2.2, ink)          # heavier front edge shows the facing
 	_line(-hf, hd, -hf, -hd, w, ink)
-	match kind:
+	match kind if not as_figures else "":
 		"infantry":
 			_line(-hf, -hd, hf, hd, lw, INK)
 			_line(-hf, hd, hf, -hd, lw, INK)
@@ -351,6 +368,10 @@ func rebuild() -> void:
 		"artillery":
 			_disc(0.0, 0.0, minf(hf, hd) * 0.45, INK)
 	_combat_markers(hf, hd)
+	if troops != null:
+		troops.visible = as_figures
+		if as_figures:
+			troops.refresh()
 	if men_start > 0 and kind != "hq":
 		# Strength bar behind the rear edge: full width at full strength.
 		var left := float(men) / float(men_start) * frontage
@@ -382,7 +403,7 @@ func rebuild() -> void:
 ## bigger cloud in front of guns, crossed bayonets over a unit in a mêlée.
 func _combat_markers(hf: float, hd: float) -> void:
 	var size := clampf(frontage * 0.12, MARKER_MIN, MARKER_MAX)
-	if firing:
+	if firing and not as_figures:                   # as figures, the smoke is real smoke (troops.gd)
 		if kind == "infantry" and men > 0:
 			var puffs := clampi(int(round(frontage / (size * 1.6))), 2, 14)
 			for i in puffs:
@@ -418,7 +439,7 @@ func _flash(u: float, v: float, size: float) -> void:
 
 func _at(u: float, v: float, lift: float) -> Vector3:
 	var p := from_uv(u, v)
-	return terrain.point(p.x, p.y, LIFT + lift)
+	return terrain.point(p.x, p.y, (0.04 if as_figures else LIFT) + lift * (0.3 if as_figures else 1.0))
 
 
 func _tri(a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:

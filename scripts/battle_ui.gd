@@ -24,6 +24,9 @@ T: the true view (everything the umpire knows, and his notes) on or off.
 F10: end the battle now and see the result.
 
 W A S D or right-drag: move over the map.   Wheel: zoom.   Q E: turn.   V: relief.
+Middle-drag: turn and tilt the view.   Page Up, Page Down: tilt.
+C: the 3D view, or the flat-on map table.   M: landscape, landscape with contours, or the map.
+G: close to, show troops as figures or as counters.
 F1: close this list."""
 
 var game = null
@@ -75,7 +78,7 @@ func _padded(panel: PanelContainer, pad: int = 12) -> VBoxContainer:
 
 func _screen() -> Control:
 	var shade := ColorRect.new()
-	shade.color = Color(0.05, 0.06, 0.08, 0.82)
+	shade.color = Color(0.05, 0.045, 0.04, 0.62)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.visible = false
 	layer.add_child(shade)
@@ -105,11 +108,11 @@ func _build_reports() -> void:
 	reports_title.text = "Reports"
 	box.add_child(reports_title)
 	reports = RichTextLabel.new()
-	reports.custom_minimum_size = Vector2(520.0, 250.0)
+	reports.custom_minimum_size = Vector2(520.0, 205.0)
 	reports.scroll_following = true
 	reports.selection_enabled = false
 	reports.focus_mode = Control.FOCUS_NONE
-	reports.add_theme_font_size_override("normal_font_size", 14)
+	reports.add_theme_font_size_override("normal_font_size", 16)
 	box.add_child(reports)
 
 
@@ -150,7 +153,7 @@ func _build_start() -> void:
 	var box := _centred(start, 760.0)
 	var title := Label.new()
 	title.text = str(game.scenario["title"])
-	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_font_size_override("font_size", 38)
 	box.add_child(title)
 	var ask := Label.new()
 	ask.text = "Whose place will you take?"
@@ -182,7 +185,7 @@ func _build_start() -> void:
 	row.add_child(table)
 	var begin := Button.new()
 	begin.text = "   Begin the battle   "
-	begin.add_theme_font_size_override("font_size", 20)
+	begin.add_theme_font_size_override("font_size", 22)
 	begin.pressed.connect(_begin)
 	row.add_child(begin)
 	_brief()
