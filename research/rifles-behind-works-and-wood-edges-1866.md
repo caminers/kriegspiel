@@ -26,7 +26,7 @@ as a column. A wood gives cover only.
   Düppel in 1864 and the lines of 1870, where whole battalions stood in works.
 - Garden walls and hedges are the village edge and are covered by the village rule.
 
-## Wood edges: measured, not built
+## Wood edges: measured, not built here (built later, see `wood-edges-1866.md`)
 
 - General statement only: "each army was led to place great importance in the occupation of the
   borders of woods and villages" (Boguslawski, *Tactical Deductions*, p. 85, of 1870).

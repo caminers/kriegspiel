@@ -1070,6 +1070,19 @@ func _process(_delta: float) -> bool:
 	_check(is_equal_approx(pw_share, lerpf(pw_base, 1.0, 0.1)), "of a body ten times too big for the work a tenth lines the parapet and the rest stays in its formation (%.2f, in the open %.2f)" % [pw_share, pw_base])
 	pw.center = pw_keep; pw.men = pw_men
 
+	print("Rifles along the edge of a wood")
+	var we = _unit("Brigade Appiano", "austria")
+	var we_keep: Vector2 = we.center
+	we.halt(); we.blocked = false
+	var we_wood: Dictionary = cb.woods[0]
+	we.center = we_wood["at"]
+	var we_base: float = float(cb.formation(we)["fire"])
+	_check(cb._in_wood(we.center) and is_equal_approx(cb.fire_fraction(we), maxf(we_base, cb.WOOD_EDGE_FIRE)), "infantry halted in a wood fires with just over half its men (%.2f, in the open %.2f)" % [cb.fire_fraction(we), we_base])
+	we.has_order = true
+	_check(is_equal_approx(cb.fire_fraction(we), we_base), "on the move through the wood it fires as its formation does")
+	we.halt(); we.blocked = false
+	we.center = we_keep
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")
