@@ -51,6 +51,7 @@ const STRAGGLE_RETURN := 0.5
 ## troops merely falling back as well gave 49,000 Austrian and 28,000 Prussian prisoners.)
 const ROUT_RUN := 15.0          # a broken body runs 1.5 km at a time
 const GARRISON_BACK := 4.5      # a garrison driven out rallies 600 paces behind its village (Problus)
+const PARAPET_FIRE := 1.0       # share of the men a field work holds who fire: they line its parapet
 const GARRISON_FIRE := 0.85     # share of a village garrison that fires: 11 companies of 13 at Problus
 const BREAK_BACK := 10.0        # a broken brigade's battalions go back 1 km at a time
 const SCREEN_SIDE := 2.0        # a formed body covers fugitives passing within 200 m of its flank
@@ -513,6 +514,7 @@ func formation(u) -> Dictionary:
 
 
 ## The share of a unit's men who fire. In the field that is its formation's. Infantry halted
+## in a field work lines its parapet, as many as the work holds. Infantry halted
 ## in a village lines the edge and the houses instead: at Problus 8 of the garrison's 13
 ## companies stood on the edge and 3 more were sent out on the flanks to fire, 11 of 13
 ## (Saxon General Staff, Der Antheil ... 1866, pp. 230-231;
@@ -524,6 +526,14 @@ func fire_fraction(a) -> float:
 		return base
 	var vi := village_at(a.center)
 	if vi < 0:
+		# The men a field work holds stand along its parapet, a man to the yard in each rank
+		# on the banquette, and all of them fire (Mahan, Field Fortification, Note A); the
+		# rest of the unit stays in its formation behind.
+		var found: Variant = work_of(a)
+		if found != null:
+			return lerpf(base, maxf(base, PARAPET_FIRE), work_share(a, found))
+		if trial_wood_edge > 0.0 and _in_wood(a.center):
+			return maxf(base, trial_wood_edge)
 		return base
 	var inside: float = float(_village_men.get("%d %s" % [vi, camp(a.info["side"])], a.men))
 	var share := clampf(village_holds(vi) / maxf(1.0, maxf(inside, float(a.men))), 0.0, 1.0)
@@ -725,6 +735,7 @@ func masked(a, t) -> bool:
 
 
 var _rifles_silent := false
+var trial_wood_edge := 0.0       # trial switch: share of infantry halted in a wood that fires (0 = its formation's)
 var trial_mid_range := 1.0       # trial switch: rifle effect between 100 m and effective range
 var tally_pairs := false
 var tally_hour := 0

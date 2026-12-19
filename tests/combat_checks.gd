@@ -1024,6 +1024,21 @@ func _process(_delta: float) -> bool:
 	fb.center = fb_keep
 	cb.retreat = {}
 
+	print("Rifles along a parapet")
+	var pw = _unit("Brigade Appiano", "austria")
+	var pw_keep: Vector2 = pw.center
+	var pw_men: int = pw.men
+	pw.halt(); pw.blocked = false
+	var pw_work: Dictionary = cb.works[2]
+	pw.center = pw_work["at"]
+	pw.men = int(pw_work["men"])
+	_check(is_equal_approx(cb.fire_fraction(pw), cb.PARAPET_FIRE), "as many men as a field work holds all fire from its parapet")
+	pw.men = int(pw_work["men"]) * 10
+	var pw_share: float = cb.fire_fraction(pw)
+	var pw_base: float = float(cb.formation(pw)["fire"])
+	_check(is_equal_approx(pw_share, lerpf(pw_base, 1.0, 0.1)), "of a body ten times too big for the work a tenth lines the parapet and the rest stays in its formation (%.2f, in the open %.2f)" % [pw_share, pw_base])
+	pw.center = pw_keep; pw.men = pw_men
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")
