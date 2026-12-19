@@ -53,6 +53,7 @@ const ROUT_RUN := 15.0          # a broken body runs 1.5 km at a time
 const COVER_STEEL := 0.33       # share of the hand-to-hand bill charged to infantry fighting infantry in a wood or village
 const GARRISON_BACK := 4.5      # a garrison driven out rallies 600 paces behind its village (Problus)
 const PARAPET_FIRE := 1.0       # share of the men a field work holds who fire: they line its parapet
+const SHELL_AT_BATTERY := 0.15    # effect of shell on a battery in action (was 1.2; an estimate from Hohenlohe's two cases)
 const GUNS_TURN_M := 1000.0      # guns leave the enemy's guns for any enemy inside this (cases from 500 to about 1,500 paces; an estimate)
 const WOOD_EDGE_FIRE := 0.55    # share of infantry halted in a wood that fires: just over half, the lowest of six cases
 const GARRISON_FIRE := 0.85     # share of a village garrison that fires: 11 companies of 13 at Problus
@@ -698,7 +699,13 @@ func gun_ammo(a, range_m: float, in_cover: bool, at_battery: bool, shrapnel = nu
 			return ["canister", 1.5 * case_shot]
 		return ["canister", (1.0 if in_cover else 3.0) * case_shot]
 	if at_battery:
-		return ["shell", 1.2]
+		# A battery in action is a thin line of guns twenty paces apart, and in 1866 neither
+		# artillery could hit one: after 90 guns had fired on 40 at 1,900 paces "not one gun
+		# with broken wheels ... absolutely nothing marked the place where the enemy's
+		# artillery had stood"; a battery that came into action under more than 100 guns at
+		# 1,350 paces "suffered no loss at all" (Hohenlohe, Letters on Artillery, pp. 63, 66).
+		# (research/the-gun-line-at-langenhof-1866.md)
+		return ["shell", SHELL_AT_BATTERY]
 	if in_cover:
 		return ["shell", 1.0]
 	if has_shrapnel and range_m >= 500.0 and range_m <= 1500.0:
