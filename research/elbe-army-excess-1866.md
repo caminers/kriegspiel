@@ -5,7 +5,7 @@ Written 19 December 2026, on the branch of PR 61 (wood edges). A trace, nothing 
 ## The figures
 
 Record: the Army of the Elbe lost 71 officers and 1,557 men, 1,628 in all (Prussian Staff
-History, p. 297). Game, 8 battles with full logs: 2,463 (32 battles: 2,640).
+History, summary of the battle's losses). Game, 8 battles with full logs: 2,463 (32 battles: 2,640).
 
 | | Game | Record |
 |---|---|---|
@@ -27,8 +27,8 @@ Hits on the six battalions, a battle:
 |---|---|
 | Guns from beyond 1,000 m | 683 |
 | Guns inside 1,000 m | 76 |
-| Rifles | 303 |
-| Everything else (hand to hand, closing fire, prisoners) | about 105 |
+| Rifles | 308 |
+| Everything else (hand to hand, closing fire, prisoners) | about 115 |
 
 Guns from beyond 1,000 m are 58% of the advance guard's loss and two thirds of the excess.
 For the whole Elbe Army guns make 56% of the fire hits. Balck gives the Austrian artillery 16%
@@ -93,7 +93,7 @@ how the effect of shell falls with the size and depth of the target.
   men taking Ober Prim (Staff History p. 250). In the game the 29th Brigade loses 549, about
   300 of it in five or six assaults on the Saxons in the wood east of Problus between 15:00
   and 16:00, at 30 to 75 men each.
-- The advance guard's rifle loss, 303, is near the record's one figure: two battalions driven
+- The advance guard's rifle loss, 308, is near the record's one figure: two battalions driven
   back by the Leib Brigade "with a loss of 2 officers and 105 men" (Staff History p. 247).
 - The 27th Brigade loses 46 where the record has 388: its storm of Problus costs almost
-  nothing because the garrison has been ordered back at 15:00.
+  nothing, probably because the script orders the garrison back at 15:00 (not traced).
