@@ -982,6 +982,24 @@ func _process(_delta: float) -> bool:
 	mask_a.morale_state = cb.STEADY
 	mask_a.center = mask_keep[0]; mask_b.center = mask_keep[1]; mask_e.center = mask_keep[2]; cb._fighters = mask_keep[3]
 
+	print("Rifled guns and smooth-bores")
+	var pg = _unit("Corps reserve artillery", "prussia")
+	var parts: Array = cb.gun_parts(pg)
+	_check(parts.size() == 2 and is_equal_approx(float(parts[1][0]) / float(pg.guns), 0.375),
+		"six Prussian batteries in sixteen are smooth-bore 12-pounders (%.1f of %d guns)" % [float(parts[1][0]), pg.guns])
+	_check(cb.gun_range_factor(2000.0, float(parts[0][2]), float(parts[0][3])) > 0.0 and cb.gun_range_factor(2000.0, float(parts[1][2]), float(parts[1][3])) == 0.0,
+		"at 2,000 m the rifled guns fire and the smooth-bores cannot reach")
+	_check(cb.gun_range_factor(1200.0, float(parts[1][2]), float(parts[1][3])) == 0.3, "at 1,200 m the smooth-bores are at long range")
+	var case_smooth: float = cb.gun_ammo(pg, 300.0, false, false, parts[1][4], float(parts[1][5]))[1]
+	var case_rifled: float = cb.gun_ammo(pg, 300.0, false, false, parts[0][4], float(parts[0][5]))[1]
+	_check(case_smooth > case_rifled, "their case shot tells more than a rifled gun's (%.2f against %.2f)" % [case_smooth, case_rifled])
+	_check(str(cb.gun_ammo(pg, 1000.0, false, false, parts[1][4], float(parts[1][5]))[0]) == "shrapnel"
+		and str(cb.gun_ammo(pg, 1000.0, false, false, parts[0][4], float(parts[0][5]))[0]) == "shell",
+		"Prussian smooth-bores fire shrapnel at 1,000 m, Prussian rifled guns only shell")
+	var ar: Dictionary = game.scenario["ratings"]["austria"]["guns"]
+	var pr: Dictionary = game.scenario["ratings"]["prussia"]["guns"]
+	_check(is_equal_approx(float(ar["fire"]), float(pr["fire"])), "a Prussian rifled battery and an Austrian 4-pounder battery are rated alike, gun for gun (%.0f)" % float(pr["fire"]))
+
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
 	var gri = _unit("Brigade Grivicic", "austria")

@@ -630,19 +630,47 @@ func _front_share(a) -> float:
 	return 0.5 if int(a.info["battalion_count"]) > 1 else 1.0
 
 
-## What the battery commander loads: [name, effect factor A].
-func gun_ammo(a, range_m: float, in_cover: bool, at_battery: bool) -> Array:
+## What the battery commander loads: [name, effect factor A]. Smooth-bores always carry
+## shrapnel and their case shot tells more (`canister`); rifled guns have shrapnel only where
+## the army had a working one (Hohenlohe, Letters on Artillery, p. 56;
+## research/artillery-1866.md).
+func gun_ammo(a, range_m: float, in_cover: bool, at_battery: bool, shrapnel = null, canister: float = -1.0) -> Array:
+	var has_shrapnel: bool = bool(a.gun_rating.get("shrapnel", true)) if shrapnel == null else bool(shrapnel)
+	var case_shot: float = float(a.gun_rating.get("canister", 1.0)) if canister < 0.0 else canister
 	if range_m <= 400.0:
 		if at_battery:
-			return ["canister", 1.5]
-		return ["canister", 1.0 if in_cover else 3.0]
+			return ["canister", 1.5 * case_shot]
+		return ["canister", (1.0 if in_cover else 3.0) * case_shot]
 	if at_battery:
 		return ["shell", 1.2]
 	if in_cover:
 		return ["shell", 1.0]
-	if bool(a.gun_rating.get("shrapnel", true)) and range_m >= 500.0 and range_m <= 1500.0:
+	if has_shrapnel and range_m >= 500.0 and range_m <= 1500.0:
 		return ["shrapnel", 1.3]
 	return ["shell", 0.8]
+
+
+## Range factor of a gun: full inside 1,000 m or its effective range, whichever is less,
+## then 1.0 to effective range, 0.3 beyond it and nothing beyond its longest range.
+func gun_range_factor(range_m: float, effective_m: float, long_m: float) -> float:
+	if range_m > long_m:
+		return 0.0
+	if range_m > effective_m:
+		return 0.3
+	return 1.2 if range_m <= 1000.0 else 1.0
+
+
+## The guns of a unit as [guns, fire, effective m, long m, shrapnel, canister] for its rifled
+## pieces and, where it has them, its smooth-bore 12-pounders (share `smooth` of its guns).
+func gun_parts(a) -> Array:
+	var g: Dictionary = a.gun_rating
+	var smooth := float(g.get("smooth", 0.0))
+	var parts := [[a.guns * (1.0 - smooth), float(g["fire"]), float(g["effective_m"]), float(g["long_m"]),
+		bool(g.get("shrapnel", true)), float(g.get("canister", 1.0))]]
+	if smooth > 0.0:
+		parts.append([a.guns * smooth, float(g["smooth_fire"]), float(g["smooth_effective_m"]), float(g["smooth_long_m"]),
+			true, float(g.get("smooth_canister", 1.0))])
+	return parts
 
 
 ## Casualties per minute that `a` would inflict on `t`. No dice. The range is the present
@@ -669,18 +697,15 @@ func fire_per_minute(a, t, range_override: float = -1.0, volley: bool = false) -
 		total += firers / 100.0 * float(a.rating["fire"]) * tempo * r * float(form_t["d_small"]) * float(cover["c"]) * rifle_state * supply
 	_rifle_part = total
 	if a.guns > 0:
-		var g: Dictionary = a.gun_rating
-		if range_m <= float(g["long_m"]):
-			var r := 0.3
-			if range_m <= 1000.0:
-				r = 1.2
-			elif range_m <= float(g["effective_m"]):
-				r = 1.0
-			var in_cover: bool = float(cover["c"]) < 1.0
-			var ammo: float = gun_ammo(a, range_m, in_cover, t.kind == "artillery")[1]
-			var shelter := 0.5 if cover["works"] else 1.0
-			var supply := _ammo_factor(ammo_state(a.shells, a.shells_full))
-			total += a.guns * float(g["fire"]) / GUN_DIVISOR * r * ammo * float(form_t["d_art"]) * shelter * state * supply
+		var in_cover: bool = float(cover["c"]) < 1.0
+		var shelter := 0.5 if cover["works"] else 1.0
+		var supply := _ammo_factor(ammo_state(a.shells, a.shells_full))
+		for part in gun_parts(a):
+			var r := gun_range_factor(range_m, float(part[2]), float(part[3]))
+			if r <= 0.0:
+				continue
+			var ammo: float = gun_ammo(a, range_m, in_cover, t.kind == "artillery", part[4], float(part[5]))[1]
+			total += float(part[0]) * float(part[1]) / GUN_DIVISOR * r * ammo * float(form_t["d_art"]) * shelter * state * supply
 	return total
 
 
@@ -746,7 +771,11 @@ func _spend(a, range_m: float, t = null) -> void:
 		a.rounds = maxf(0.0, a.rounds - per_man * rate * rate_factor(a) * RIFLE_TEMPO * PULSE_MIN)
 	if a.guns > 0 and range_m <= float(a.gun_rating["long_m"]) and a.shells > 0.0:
 		var rate := 1.0 if range_m <= float(a.gun_rating["effective_m"]) else LONG_RANGE_RATE
-		a.shells = maxf(0.0, a.shells - float(side_supply.get("gun_rpm", 1.0)) * rate * PULSE_MIN)
+		var in_range := 0.0                             # smooth-bores out of range stay silent
+		for part in gun_parts(a):
+			if range_m <= float(part[3]):
+				in_range += float(part[0])
+		a.shells = maxf(0.0, a.shells - float(side_supply.get("gun_rpm", 1.0)) * rate * PULSE_MIN * in_range / float(a.guns))
 	var after := ammo_of(a)
 	if after > before:
 		if after == OUT:

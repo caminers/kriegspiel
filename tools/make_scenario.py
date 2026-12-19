@@ -438,30 +438,51 @@ def cavalry_rating(rows, side, comp):
     return blend(parts, " and ".join(sorted({k for k, _ in regs}))), round(lance, 2)
 
 
+SMOOTH_CANISTER = 1.25   # case shot of a smooth-bore against a rifled gun's: "not so effective" (Hohenlohe p. 56); size a guess
+PRUSSIAN_BATTERIES = (10, 6)   # rifled and smooth-bore batteries in every 16 (Hohenlohe, Letters on Artillery, p. 1)
+
+
 def gun_rating(rows, side, comp):
-    """Fire and ranges of a unit's guns, from the battery types its composition names."""
+    """Fire and ranges of a unit's guns, from the battery types its composition names.
+
+    Rifled and smooth-bore guns are kept apart: the rating's own figures are the rifled
+    guns', and "smooth" is the share of the unit's guns that are smooth-bore 12-pounders,
+    with their own fire and ranges. Which Prussian batteries were smooth-bore is not known
+    battery by battery, so every Prussian unit gets the army's share, 6 in 16."""
     comp = comp or ""
-    parts = []
+    rifled, smooth = [], []
     if side == "austria":
         for pattern, label in ((r"(\d+) 4-pdr", "4-pdr battery"), (r"(\d+) horse", "4-pdr battery"),
                                (r"(\d+) 8-pdr", "8-pdr battery"), (r"(\d+) rocket", "Rocket battery")):
             for n in re.findall(pattern, comp):
-                parts.append((row_for(rows, side, label), int(n)))
-        if not parts:
-            parts = [(row_for(rows, side, "4-pdr battery"), 1)]
+                rifled.append((row_for(rows, side, label), int(n)))
+        if not rifled:
+            rifled = [(row_for(rows, side, "4-pdr battery"), 1)]
     elif side == "saxony":
-        for pattern, label in ((r"(\d+) rifled 6-pdr", "Rifled 6-pdr battery"), (r"(\d+) 12-pdr", "12-pdr shell gun battery")):
-            for n in re.findall(pattern, comp):
-                parts.append((row_for(rows, side, label), int(n)))
-        if not parts:
-            parts = [(row_for(rows, side, "12-pdr shell gun battery"), 1)]
+        for n in re.findall(r"(\d+) rifled 6-pdr", comp):
+            rifled.append((row_for(rows, side, "Rifled 6-pdr battery"), int(n)))
+        for n in re.findall(r"(\d+) 12-pdr", comp):
+            smooth.append((row_for(rows, side, "12-pdr shell gun battery"), int(n)))
+        if not rifled and not smooth:
+            smooth = [(row_for(rows, side, "12-pdr shell gun battery"), 1)]
     else:
-        parts = [(row_for(rows, side, "Rifled battery"), 1)]     # rifled or smoothbore is not known battery by battery
+        rifled = [(row_for(rows, side, "Rifled battery"), PRUSSIAN_BATTERIES[0])]
+        smooth = [(row_for(rows, side, "Smoothbore 12-pdr battery"), PRUSSIAN_BATTERIES[1])]
+    parts = rifled + smooth
     names = sorted({r["label"].split(" (")[0] for r, _ in parts})
-    main = max(parts, key=lambda p: p[1])[0]
-    out = blend(parts, ", ".join(names))
+    main_parts = rifled or smooth
+    main = max(main_parts, key=lambda p: p[1])[0]
+    out = blend(main_parts, ", ".join(names))
+    for k in ("melee", "morale"):
+        out[k] = blend(parts, "")[k]
     out["effective_m"], out["long_m"] = main["effective_m"], main["long_m"]
-    out["shrapnel"] = SHRAPNEL[side]
+    out["shrapnel"] = SHRAPNEL[side] if rifled else True
+    out["canister"] = 1.0 if rifled else SMOOTH_CANISTER
+    if rifled and smooth:
+        s = blend(smooth, "")
+        out["smooth"] = round(sum(n for _, n in smooth) / sum(n for _, n in parts), 3)
+        out["smooth_fire"], out["smooth_effective_m"], out["smooth_long_m"] = s["fire"], s["effective_m"], s["long_m"]
+        out["smooth_canister"] = SMOOTH_CANISTER
     return out
 
 

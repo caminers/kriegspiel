@@ -3,8 +3,8 @@
 19 December 2026. Chris asked whether the game has different ammunition, burst radii,
 ranges, accuracy and rates of fire for the different guns, and crew quality, and asked for
 research on the real pieces, on the view that Prussia had a large advantage with new and
-more powerful equipment. This note sets out the record and the game side by side. Nothing
-is built.
+more powerful equipment. This note sets out the record and the game side by side. The
+three proposals were built the same evening at his choice; see the end.
 
 Confidence: A = stated in the source. B = my reading or arithmetic. W = from the unit
 workbook (research/unit-stats-1866-1870.xlsx, Artillery sheet), with its own marks.
@@ -56,7 +56,7 @@ The large Prussian advantage Chris has in mind is real, but it is the advantage 
 the same steel breech-loaders, all rifled by then, with gunners who had been taught to
 shoot and commanders who brought them up early and in mass.
 
-## What the game has
+## What the game had
 
 | | Record | Game |
 |---|---|---|
@@ -94,3 +94,49 @@ two Saxon batteries).
 
 Not found: rounds fired by each side's artillery at Königgrätz; hit rates of the rifled
 guns at practice; which Prussian batteries by name were smooth-bore.
+
+## Built
+
+Chris chose "Build all three" (18 December, late evening).
+
+1. **Rifled guns and smooth-bores are separate.** Every unit's guns are now its rifled
+   pieces plus a share of smooth-bore 12-pounders: 6 in 16 for every Prussian unit (the
+   army's share; which batteries is not known), and by the order of battle for the Saxons.
+   Smooth-bores reach 1,400 m, are at long range beyond 750 m (1,000 paces), always have
+   shrapnel, and their case shot tells a quarter more (the quarter is a guess). Beyond
+   1,400 m only the rifled share fires and spends ammunition. (`tools/make_scenario.py`
+   `gun_rating`, `scripts/combat.gd` `gun_parts`, `gun_range_factor`, `gun_ammo`.)
+2. **Rifled guns of both sides are rated alike:** Prussian rifled battery 6 to 7, Austrian
+   4-pounder 8 to 7, Austrian 8-pounder 9 to 8, Saxon rifled 6-pounder stays 7. Smooth-bore
+   12-pounders stay 4. The values are in the workbook's Game ratings sheet with the reasons;
+   7 itself is a guess.
+3. **The reserve artillery's placing was checked and left.** The Guard's (Staff pp. 217,
+   222, 260), the Elbe Army's (Lubno hill after one o'clock), II Corps' (through Unter
+   Dohalitz from 10:30) and the First Army's (Roskos Berg by eleven) already follow the
+   record with page numbers. The reserve artillery of the Prussian I and V Corps is still
+   on the march at 17:00, which is what the record says of it (Staff p. 269).
+
+Six checks in tests/combat_checks.gd; all ten check scripts pass. The storming test in
+tests/fire_episodes.gd (a brigade crossing 1,200 m under a battery to a village) now gives
+attackers 9.3% lost against 9% in the record and the village taken 15 times in 20.
+
+32 battles, against the code before (PR 57); full tables in
+tests/history/koniggratz_1866_gun_types.md.
+
+| | History | PR 57 | With the guns |
+|---|---|---|---|
+| Prussia, all losses | 9,172 | 12,479 | 11,558 |
+| of which to fire | | 7,433 | 6,744 |
+| First Army | 5,260 | 5,055 | 4,773 |
+| Second Army | 2,265 | 4,649 | 4,272 |
+| Elbe Army | 1,647 | 2,772 | 2,513 |
+| Austria, all losses | 42,812 | 32,793 | 32,956 |
+| of which prisoners | 12,879 | 8,634 | 9,190 |
+| Austria, guns lost | 187 | 130 | 135 |
+| Saxony, all losses | 1,501 | 4,012 | 3,928 |
+| Austro-Saxon losses per Prussian loss | 4.8 | 3.1 | 3.3 |
+| Rounds a gun: Prussia, Austria, Saxony | | 46, 84, 112 | 35, 84, 59 |
+
+Prussia loses 900 fewer, because Austrian guns are a step lower and the Saxon smooth-bores
+no longer reach 3,800 m. Austria is unchanged: the Prussian rifled guns gain a step and the
+Prussian smooth-bores fall silent at range, which cancel.
