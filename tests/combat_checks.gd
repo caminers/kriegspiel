@@ -200,6 +200,38 @@ func _process(_delta: float) -> bool:
 	wreck.men = wreck.men_start
 	wreck.morale_state = cb.STEADY
 
+	print("Village garrisons: fire from the edge, one defender")
+	var village_at: Vector2 = cb.villages[0]["at"]
+	var keep_centers: Array = b.sub_counters.map(func(x): return x.center)
+	var keep_fighters: Array = cb._fighters
+	var g1 = b.sub_counters[0]
+	var g2 = b.sub_counters[1]
+	for sub in b.sub_counters:
+		sub.halt()
+		sub.morale_state = cb.STEADY
+		sub.disordered = false
+	cb._village_men.clear()
+	var open_share: float = cb.fire_fraction(g1)
+	g1.center = village_at
+	g2.center = village_at + Vector2(0.5, 0.0)
+	var edge_share: float = cb.fire_fraction(g1)
+	_check(is_equal_approx(edge_share, cb.GARRISON_FIRE) and edge_share > open_share * 2.0,
+		"a battalion halted in a village fires with %.2f of its men, %.2f in the open" % [edge_share, open_share])
+	cb._fighters = [g1, g2]
+	var together: float = cb._defence_weight(g1, [])
+	g2.center = village_at + Vector2(float(cb.villages[0]["r"]) + 1.0, 0.0)
+	var apart: float = cb._defence_weight(g1, [])
+	_check(together > apart * 1.2, "two battalions in one village defend it as one body (weight %.0f, %.0f with one outside)" % [together, apart])
+	g2.center = village_at + Vector2(0.5, 0.0)
+	cb._garrison_leaves(g1, village_at + Vector2(-5.0, 0.0))
+	_check(g2.morale_state == cb.RETREATING and cb._moving(g2), "when one is driven out the rest of the garrison goes back with it, formed")
+	cb._fighters = keep_fighters
+	for i in b.sub_counters.size():
+		b.sub_counters[i].halt()
+		b.sub_counters[i].morale_state = cb.STEADY
+		b.sub_counters[i].disordered = false
+		b.sub_counters[i].center = keep_centers[i]
+
 	print("Commanders under fire: 400 pulses of a brigade being shot at")
 	var hits := 0
 	for i in 400:

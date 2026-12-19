@@ -50,6 +50,8 @@ const STRAGGLE_RETURN := 0.5
 ## pulse for a few pulses; the remnant of a wrecked unit lays down its arms. (Taking them from
 ## troops merely falling back as well gave 49,000 Austrian and 28,000 Prussian prisoners.)
 const ROUT_RUN := 15.0          # a broken body runs 1.5 km at a time
+const GARRISON_BACK := 4.5      # a garrison driven out rallies 600 paces behind its village (Problus)
+const GARRISON_FIRE := 0.85     # share of a village garrison that fires: 11 companies of 13 at Problus
 const BREAK_BACK := 10.0        # a broken brigade's battalions go back 1 km at a time
 const SCREEN_SIDE := 2.0        # a formed body covers fugitives passing within 200 m of its flank
 const OVERRUN_REACH := 3.0      # formed enemy infantry within 300 m
@@ -507,6 +509,24 @@ func formation(u) -> Dictionary:
 	return ratings[u.info["side"]]["formation"]
 
 
+## The share of a unit's men who fire. In the field that is its formation's. Infantry halted
+## in a village lines the edge and the houses instead: at Problus 8 of the garrison's 13
+## companies stood on the edge and 3 more were sent out on the flanks to fire, 11 of 13
+## (Saxon General Staff, Der Antheil ... 1866, pp. 230-231;
+## research/village-fighting-problus-nieder-prim-1866.md). Only the men the village can hold
+## fire so; the rest of a crowd stays in its formation.
+func fire_fraction(a) -> float:
+	var base := float(formation(a)["fire"])
+	if a.kind != "infantry" or _moving(a):
+		return base
+	var vi := village_at(a.center)
+	if vi < 0:
+		return base
+	var inside: float = float(_village_men.get("%d %s" % [vi, camp(a.info["side"])], a.men))
+	var share := clampf(village_holds(vi) / maxf(1.0, maxf(inside, float(a.men))), 0.0, 1.0)
+	return lerpf(base, maxf(base, GARRISON_FIRE), share)
+
+
 func _breech(u) -> bool:
 	return u.kind == "infantry" and bool(ratings[u.info["side"]]["formation"]["breech"])
 
@@ -584,7 +604,7 @@ func fire_per_minute(a, t, range_override: float = -1.0, volley: bool = false) -
 	# Rifles open inside effective range only (Prussian volleys at 350 paces, file fire at 250).
 	if a.kind == "infantry" and range_m <= float(a.rating["effective_m"]):
 		var r := 1.5 if range_m <= 100.0 else 1.0
-		var firers: float = a.men * float(formation(a)["fire"]) * _front_share(a)
+		var firers: float = a.men * fire_fraction(a) * _front_share(a)
 		var supply := _ammo_factor(ammo_state(a.rounds, a.rounds_full))
 		var tempo := 1.0 if volley else RIFLE_TEMPO * _slack(a, t)
 		total += firers / 100.0 * float(a.rating["fire"]) * tempo * r * float(form_t["d_small"]) * float(cover["c"]) * state * supply
@@ -653,7 +673,7 @@ func _spend(a, range_m: float, t = null) -> void:
 	var side_supply: Dictionary = ratings[a.info["side"]].get("supply", {})
 	if a.kind == "infantry" and range_m <= float(a.rating["effective_m"]) and a.rounds > 0.0:
 		var rate := _slack(a, t) if t != null else 1.0
-		var per_man: float = float(formation(a)["fire"]) * _front_share(a) * float(side_supply.get("rpm", 1.5))
+		var per_man: float = fire_fraction(a) * _front_share(a) * float(side_supply.get("rpm", 1.5))
 		a.rounds = maxf(0.0, a.rounds - per_man * rate * RIFLE_TEMPO * PULSE_MIN)
 	if a.guns > 0 and range_m <= float(a.gun_rating["long_m"]) and a.shells > 0.0:
 		var rate := 1.0 if range_m <= float(a.gun_rating["effective_m"]) else LONG_RANGE_RATE
@@ -1202,13 +1222,21 @@ func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: 
 			if a.kind == "cavalry":
 				_fall_back(a, d.center, false)          # horsemen draw off to rally
 		"DB":
-			_fall_back(d, a.center, false)
+			_garrison_leaves(d, a.center)
+			_fall_back(d, a.center, false, GARRISON_BACK if village_at(d.center) >= 0 else 3.0)
 			for x in group:
 				x.blocked = false
 		"DR":
-			_fall_back(d, a.center, not _open_order(d))
+			var garrison: bool = village_at(d.center) >= 0
+			_garrison_leaves(d, a.center)
+			if garrison:
+				_fall_back(d, a.center, false, GARRISON_BACK)
+			else:
+				_fall_back(d, a.center, not _open_order(d))
 			if _open_order(d):
 				outcome = "the defenders were thrown out in disorder"
+			elif garrison:
+				outcome = "the defenders were driven out"
 			for x in group:
 				x.blocked = false
 		"DS":
@@ -1342,8 +1370,34 @@ func _defence_weight(d, attackers: Array) -> float:
 			continue
 		if not attackers.is_empty() and not sees(f, attackers[0]):
 			continue                                    # behind a crest: no part in this fight
-		v += _melee_value(f) * _cover_melee(cover_for(f, from)) * SUPPORT_WEIGHT
+		# The garrison of a village is one defender: its companies were posted round the one
+		# edge whatever battalion they belonged to (Problus, Saxon General Staff p. 230).
+		var part := 1.0 if _same_village(f, d) else SUPPORT_WEIGHT
+		v += _melee_value(f) * _cover_melee(cover_for(f, from)) * part
 	return v
+
+
+func _same_village(a, b) -> bool:
+	var vi := village_at(a.center)
+	return vi >= 0 and vi == village_at(b.center)
+
+
+## When a village is lost its whole garrison leaves it: the rest of the formed infantry in it
+## go back with the body that was beaten. They go formed. With the way back open a garrison
+## was driven out, not broken up: the battalions out of Problus rallied 600 paces behind it
+## and marched off in order, those out of Nieder Prim were collected within the half hour,
+## the Guard out of Rosberitz re-formed 400 m back (Saxon General Staff pp. 223-224, 231;
+## Prussian staff history p. 262; research/village-fighting-problus-nieder-prim-1866.md).
+func _garrison_leaves(d, from: Vector2) -> void:
+	if village_at(d.center) < 0:
+		return
+	var mine := camp(d.info["side"])
+	for f in _fighters:
+		if f == d or f.kind != "infantry" or camp(f.info["side"]) != mine or not _same_village(f, d):
+			continue
+		if f.morale_state >= RETREATING or f.in_melee:
+			continue
+		_fall_back(f, from, false, GARRISON_BACK)
 
 
 ## Does the brigadier take his men in with the bayonet? At even weight or better, yes. At
@@ -1472,7 +1526,12 @@ func _assault(a, d) -> void:
 		if trapped:
 			_lay_down_arms(d, a)
 		else:
-			_fall_back(d, a.center, fail_d >= 5 and not _open_order(d))
+			var garrison: bool = village_at(d.center) >= 0
+			_garrison_leaves(d, a.center)
+			if garrison:
+				_fall_back(d, a.center, false, GARRISON_BACK)
+			else:
+				_fall_back(d, a.center, fail_d >= 5 and not _open_order(d))
 		for x in group:
 			if not x.disordered:
 				x.intermixed = true

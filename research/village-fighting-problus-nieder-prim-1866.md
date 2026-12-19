@@ -3,7 +3,8 @@
 19 December 2026. Chris asked to merge PR 52 and "start that research": the village fighting
 on the Saxon wing, where the game still gives the Saxons three times their recorded loss. This
 note sets the record of the two villages, from both sides, against what the game does with
-them. Rules are proposed at the end. Nothing is built.
+them. Three rules were proposed; Chris chose "Build all three" the same evening, and the last
+section says what was built and what it did.
 
 Confidence: A = stated outright in the source. B = my reading or arithmetic. Game figures are
 from 8 logged battles (seeds 1 to 8) on main 7418449.
@@ -77,7 +78,7 @@ Three things in the rules produce this:
    (`tests/fire_episodes.gd`, case 4, built on Problus) gives the attackers a loss of 2.2%
    against the record's 9 to 10%.
 
-## Proposed rules (general, both sides; not built)
+## Proposed rules (general, both sides)
 
 1. **Infantry holding a village fires as a line along its edge**, not in its field formation:
    the fire fraction of the men the village can hold becomes that of a two-rank line (0.9 in
@@ -96,6 +97,66 @@ come at one village (the 28th Brigade passing Problus is one case), and the hand
 inside a village. The Prussian and Saxon counts of prisoners at Problus (300 mostly wounded
 against "most insignificant" unwounded) cannot both be read as the same thing; the Saxon
 return for the whole day, 87 unwounded prisoners, is the firmer figure.
+
+## What was built, and what it did
+
+Chris chose "Build all three" on 19 December 2026. In `scripts/combat.gd`:
+
+1. `fire_fraction`: infantry halted in a village fires with 0.85 of the men the village can
+   hold (`GARRISON_FIRE`, the 11 companies of 13 at Problus), its formation's share otherwise.
+   The same share spends its cartridges.
+2. `_defence_weight`: formed infantry in the same village as the body attacked weighs in full.
+   `_garrison_leaves`: when that body gives way or is beaten, the rest of the garrison goes
+   back with it.
+3. A garrison that gives way or is beaten with its way back open falls back formed, 450 m
+   (`GARRISON_BACK`, the 600 paces at which the Rifles rallied behind Problus), and is not
+   routed. Cut off, it lays down its arms as before.
+
+In the history script the 3rd Brigade's order to hold its villages is now at freedom 1, so its
+battalions do not leave the walls for a bayonet charge on their own (they did in the first
+trial; the record has companies sent out to fire from the flanks, not to charge).
+
+Three new checks in `tests/combat_checks.gd`; all ten check scripts pass.
+
+**Staged cases.**
+
+| | Record | Before | After |
+|---|---|---|---|
+| Brigade storms a village over 1,200 m under a battery (`fire_episodes` 4): attackers' loss | 9 to 11% | 2.2% | 12.2% |
+| the same: defenders' loss | about 7% | 8.1% | 10.0% |
+| the same: village taken | taken | 14 of 20 | 8 of 20 |
+| Village attacked from one side (`chlum_episodes` 3): garrison made prisoner | few | | 0% |
+| Village attacked from two sides: garrison made prisoner | "the greater part" | | 17% |
+| Brigade against one battalion in a village | carried at once | 19 of 20 | 19 of 20 |
+
+**32 battles.**
+
+| | Record | Before (main 7418449) | After |
+|---|---|---|---|
+| Saxony, all losses | 1,501 | 4,492 | 4,702 |
+| by fire | | 2,638 | 3,319 |
+| hand to hand | | 928 | 700 |
+| unwounded prisoners | 87 | 831 | 619 |
+| Elbe Army | 1,647 | 2,833 | 3,143 |
+| 14th Division | about 590 at Problus and the wood | 310 | 394 |
+| Prussia, all losses | 9,172 | 12,134 | 12,775 |
+| Austria, all losses | 42,812 | 35,402 | 35,852 |
+| Austro-Saxon losses per Prussian loss | 4.8 | 3.4 | 3.3 |
+| Problus taken | 15:00 | 15:35 | 15:29 |
+
+The rules do what the record shows in the staged fights, and in the battle the Saxons' prisoners
+and hand-to-hand losses fall and the attackers pay more. The Saxon total does not fall: what
+the garrisons no longer lose as prisoners they lose to fire. Traced in 8 battles: a battalion
+driven out of Problus formed walks back under the rifles of every Prussian brigade and
+battalion within 300 m at once (two brigades and four battalions, some 14,000 men, in the
+battle traced), and one battalion of 925 lost 700 men in a quarter of an hour that way. The
+record's garrisons went back "hotly followed by the enemy's fire" and lost 130 and 210 in all.
+
+**What is left** is therefore not in the village rules: it is how much fire a small body
+draws. Every unit within range fires its whole front at the nearest enemy, however small, so a
+battalion counter takes the fire of brigades whose front is five times its own. Whether a
+firing line could bring more rifles to bear than its target's front allows is the next
+question, and it needs its own evidence.
 
 ## Not found
 

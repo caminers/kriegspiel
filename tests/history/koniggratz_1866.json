@@ -334,7 +334,7 @@
      "why": "The 11th and 12th Battalions are in Nieder Prim (Staff p. 244); the 4th Rifles, there too, stay with their own brigade in the game."},
     {"at": "08:00", "who": "North Army/Saxon Corps", "units": ["1st Brigade", "2nd Brigade", "Leib Brigade"], "task": "hold",
      "why": "The three brigades behind Problus are the corps reserve, in the Crown Prince's hand: the Leib Brigade is 'ordered up' at noon, the 2nd at a quarter to one, and the 1st is still 'the last reserve' after two (Staff pp. 244, 246-247, 250). They stand until those orders."},
-    {"at": "08:02", "who": "North Army/Saxon Corps/1st Division/3rd Brigade", "task": "hold",
+    {"at": "08:02", "who": "North Army/Saxon Corps/1st Division/3rd Brigade", "task": "hold", "level": 1,
      "why": "The 3rd Brigade's battalions garrison Problus and Nieder Prim (Staff p. 244) and stay in them until ordered out about three (pp. 252-253)."},
     {"at": "12:46", "who": "North Army/Saxon Corps/2nd Division", "units": ["Leib Brigade"], "task": "hold",
      "why": "The Leib Brigade 'does not go forward again' after its attack (Staff pp. 248-250)."},

@@ -219,6 +219,7 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   aggressive one leads assaults in person for another +1. Commanders whose troops are in mêlée or lose 1%
   or more in a pulse are hit 1 time in 100 that pulse, 3 in 100 when leading in person: lightly wounded, carried off or
   killed. A successor takes over with ordinary ratings and the troops on the spot test morale.
+- **Village garrisons.** Infantry halted in a village fires with 0.85 of the men the village can hold instead of its formation's share. Formed infantry in the same village defend it as one body, and when one is beaten they all leave. With the way back open a garrison is driven out formed and rallies 450 m behind; cut off, it lays down its arms (`research/village-fighting-problus-nieder-prim-1866.md`).
 - **Brigade break.** When half the battalions of a brigade shown as battalions (B) are
   retreating or routed, its commander tests on the lower of his Leadership and the brigade's
   average Morale. If he fails the whole brigade goes back 1 km and its order is dead. A
