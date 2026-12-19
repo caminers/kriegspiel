@@ -103,14 +103,14 @@ Eight battles with tallies, hits by guns a battle:
   before (426 hits from beyond 1,000 m, was 433). The Austrian guns that do it, the batteries
   of Brigades Mondel and Knebel and the 3rd and 4th Battery Divisions of the Army Artillery
   Reserve, fire at nothing else all afternoon. The rule would send them at any Prussian
-  battery they could see within 3.4 km, and there are two such batteries by the trace, so I
-  infer they cannot see the First Army's guns from where they stand, and the battalion in the
+  battery they could see within 3.4 km, and the II Corps' reserve artillery stands 2.4 km from
+  them by the trace, so I infer they cannot see the First Army's guns from where they stand, and the battalion in the
   wood is the only enemy in their sight. That is a matter of where those batteries are sited
   on the real ground, not of the rule. Not traced further.
 - Guns still make 58% of the fire hits on Prussians (Balck: the Austrian artillery caused 16%
   of the Prussian loss). What a gun fires at was not the cause of that. What its fire does is:
   loss from gun fire does not depend on the size of the target, and "the artillery of both
-  sides shot badly" (Hohenlohe p. 76).
+  sides shot badly" (Hohenlohe pp. 75-76).
 - Hits on Prussian batteries and divisional troops rise to about 800 a battle. The record has
   batteries standing under 100 guns with one man wounded (Hohenlohe p. 66). The divisional
   troops are counters of guns, cavalry and pioneers together, so part of this is the counter;
