@@ -98,6 +98,9 @@ func _play(who: String) -> void:
 	if not game.battle_over:
 		game.end_battle("Ended by the test at %s." % game._clock(game.game_seconds))
 	print("Played in %.0f s; slowest sight check %d ms" % [(Time.get_ticks_msec() - started) / 1000.0, sight_ms])
+	print("Decisions taken by the staffs of the player's subordinates: ", game.staff.log.size())
+	for i in mini(12, game.staff.log.size()):
+		print("  %s  %s: %s" % [game._clock(game.staff.log[i]["at"]), game.staff.log[i]["hq"], game.staff.log[i]["text"]])
 	print("Reports that reached the player: ", game.report_lines().size())
 	var text: String = ui.result_bbcode(game.result())
 	var strip := RegEx.create_from_string("\\[/?[a-z_]+(=[^\\]]*)?\\]")
