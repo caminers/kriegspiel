@@ -35,7 +35,7 @@ Three things produce that, in order of size.
 
 1. **I Corps' attack on Chlum and Rosberitz barely happens.** Its three attacking brigades
    (Poschacher, Ringelsheim, Leiningen) are ordered in at 16:00 and 16:06. In 8 battles
-   they delivered 11 assaults out of 24 possible; 8 times a brigadier reported the order
+   they delivered 13 assaults out of 24 possible; 8 times a brigadier reported the order
    dead, and 8 times the brigade broke off under cover before it was hurt. In the battle
    traced step by step Poschacher's brigade walked to Rosberitz and back with all 6,039
    men. A corps that is never committed cannot be cut off.
@@ -61,7 +61,7 @@ rules. Two pieces of work, in this order:
   Division and Bonin's corps go where the record has them.
 - Find why I Corps' brigades give up their attack. The record has them pressing to the
   edge of Chlum in masses and being shot down from front and both flanks; the game lets
-  them break off whole. Earlier work on this (research/attacks-met-at-chlum-1866.md) made
+  them break off whole. Earlier work on this (research/how-the-attacks-on-chlum-were-met-1866.md) made
   the attacks cost the Guard less but never made them cost I Corps what they did.
 
 Not traced here: the guns lost before 16:00 (65 in the game), and the Saxons, who are a
