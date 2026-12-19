@@ -51,6 +51,7 @@ const STRAGGLE_RETURN := 0.5
 ## troops merely falling back as well gave 49,000 Austrian and 28,000 Prussian prisoners.)
 const ROUT_RUN := 15.0          # a broken body runs 1.5 km at a time
 const GARRISON_BACK := 4.5      # a garrison driven out rallies 600 paces behind its village (Problus)
+const PARAPET_FIRE := 1.0       # share of the men a field work holds who fire: they line its parapet
 const GARRISON_FIRE := 0.85     # share of a village garrison that fires: 11 companies of 13 at Problus
 const BREAK_BACK := 10.0        # a broken brigade's battalions go back 1 km at a time
 const SCREEN_SIDE := 2.0        # a formed body covers fugitives passing within 200 m of its flank
@@ -182,6 +183,7 @@ var villages: Array = []        # {"at": Vector2, "r": float}
 var woods: Array = []           # {"at": Vector2, "rx": float, "ry": float}
 var _village_men := {}           # "village index camp" -> infantry in it this pulse
 var works: Array = []           # {"at": Vector2, "r": float, "sides": Array}
+var retreat := {}               # army name (first step of a unit's path) -> Vector2 on its line of retreat
 var leaders: Array = []         # corps, division and army commanders: {"key", "prefix", "counter"}
 var events: Array = []          # {"unit": counter, "text": String, ...}; read and cleared by the game
 var _late: Array = []           # reports that read better after the fight they follow from
@@ -206,6 +208,8 @@ func _init(scenario: Dictionary, p_terrain) -> void:
 	for w in scenario["woods"]:
 		woods.append({
 			"at": _world(w["at"]), "rx": float(w["radius_km"][0]) * 10.0, "ry": float(w["radius_km"][1]) * 10.0})
+	for army in scenario.get("retreat", {}):
+		retreat[army] = _world(scenario["retreat"][army])
 	for w in scenario.get("works", []):
 		var facing := deg_to_rad(float(w.get("bearing", 0.0)))
 		works.append({
@@ -510,6 +514,7 @@ func formation(u) -> Dictionary:
 
 
 ## The share of a unit's men who fire. In the field that is its formation's. Infantry halted
+## in a field work lines its parapet, as many as the work holds. Infantry halted
 ## in a village lines the edge and the houses instead: at Problus 8 of the garrison's 13
 ## companies stood on the edge and 3 more were sent out on the flanks to fire, 11 of 13
 ## (Saxon General Staff, Der Antheil ... 1866, pp. 230-231;
@@ -521,6 +526,14 @@ func fire_fraction(a) -> float:
 		return base
 	var vi := village_at(a.center)
 	if vi < 0:
+		# The men a field work holds stand along its parapet, a man to the yard in each rank
+		# on the banquette, and all of them fire (Mahan, Field Fortification, Note A); the
+		# rest of the unit stays in its formation behind.
+		var found: Variant = work_of(a)
+		if found != null:
+			return lerpf(base, maxf(base, PARAPET_FIRE), work_share(a, found))
+		if trial_wood_edge > 0.0 and _in_wood(a.center):
+			return maxf(base, trial_wood_edge)
 		return base
 	var inside: float = float(_village_men.get("%d %s" % [vi, camp(a.info["side"])], a.men))
 	var share := clampf(village_holds(vi) / maxf(1.0, maxf(inside, float(a.men))), 0.0, 1.0)
@@ -722,6 +735,7 @@ func masked(a, t) -> bool:
 
 
 var _rifles_silent := false
+var trial_wood_edge := 0.0       # trial switch: share of infantry halted in a wood that fires (0 = its formation's)
 var trial_mid_range := 1.0       # trial switch: rifle effect between 100 m and effective range
 var tally_pairs := false
 var tally_hour := 0
@@ -1052,12 +1066,35 @@ func morale_test(u, roll_name: String, modifier: int = 0) -> int:
 	return maxi(0, roll - _morale_target(u, modifier))
 
 
+## Where a body going back from `from` makes for. It goes straight away from the enemy, unless
+## that would carry it further from its army's line of retreat (the scenario's `retreat`
+## point): then it slides off sideways across the enemy's front, getting no further from home
+## and no nearer the enemy. No body in the 1866 record fell back into the enemy's country: the Problus
+## garrison, turned out with Prussians already on the height south-east of it, rallied behind
+## the Saxon batteries on the Bor-Briza road (Saxon staff account p. 234); Brandenstein's
+## brigade behind Maslowed, Poeckh's between the batteries (Prussian staff history p. 216).
+## (research/falling-back-and-wood-fighting-1866.md)
 func _away(u, from: Vector2, distance: float) -> Vector2:
 	var dir: Vector2 = (u.center - from).normalized()
 	if dir == Vector2.ZERO:
 		dir = -u.forward()
+	var rear = rear_of(u)
+	if rear != null:
+		var home: Vector2 = (Vector2(rear) - u.center).normalized()
+		var back: float = dir.dot(home)
+		if back < 0.0:
+			var side: Vector2 = dir - home * back
+			dir = side.normalized() if side.length() > 0.05 else home.orthogonal()
 	var p: Vector2 = u.center + dir * distance
 	return Vector2(clampf(p.x, 0.5, map_size.x - 0.5), clampf(p.y, 0.5, map_size.y - 0.5))
+
+
+## The point on its army's line of retreat that a unit falls back on, or null if the scenario
+## names none.
+func rear_of(u) -> Variant:
+	if u.path.size() > 0 and retreat.has(str(u.path[0])):
+		return retreat[str(u.path[0])]
+	return null
 
 
 ## The nearest formed enemy that sees a unit within the reach of its own weapons, with no
@@ -1326,15 +1363,21 @@ func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: 
 				x.blocked = false
 		"DR":
 			var garrison: bool = village_at(d.center) >= 0
+			# Beaten at the edge of a wood with their way back open, the defenders go back
+			# through the trees fighting; the attackers lose their order and their touch in
+			# it and do not follow fast (see `through_wood`).
+			var wood: bool = through_wood(d)
 			_garrison_leaves(d, a.center)
 			if garrison:
 				_fall_back(d, a.center, false, GARRISON_BACK)
 			else:
-				_fall_back(d, a.center, not _open_order(d))
+				_fall_back(d, a.center, not _open_order(d) and not wood)
 			if _open_order(d):
 				outcome = "the defenders were thrown out in disorder"
 			elif garrison:
 				outcome = "the defenders were driven out"
+			elif wood:
+				outcome = "the defenders were forced back through the wood"
 			for x in group:
 				x.blocked = false
 		"DS":
@@ -1473,6 +1516,18 @@ func _defence_weight(d, attackers: Array) -> float:
 		var part := 1.0 if _same_village(f, d) else SUPPORT_WEIGHT
 		v += _melee_value(f) * _cover_melee(cover_for(f, from)) * part
 	return v
+
+
+## Infantry beaten in a wood, and not cut off, is forced back through it and is not routed.
+## The Saxon 1st Brigade, driven from the abatis on the edge of the wood east of Problus and
+## anxious for its flank, "retreated but very slowly ... into the interior of the wood", a
+## delaying fight that cost it about 150 men and the attackers 200; the Prussian battalions
+## "were soon halted" for fear of losing touch among the trees (Prussian staff history p. 270;
+## Saxon staff account pp. 235-237). In the Swiepwald detachments of the 7th Division driven
+## out were "rallied ... and led forward again" at once (p. 234). Whoever is cut off in a wood
+## still lays down his arms. (research/falling-back-and-wood-fighting-1866.md)
+func through_wood(d) -> bool:
+	return d.kind == "infantry" and _in_wood(d.center)
 
 
 func _same_village(a, b) -> bool:
@@ -1629,7 +1684,7 @@ func _assault(a, d) -> void:
 			if garrison:
 				_fall_back(d, a.center, false, GARRISON_BACK)
 			else:
-				_fall_back(d, a.center, fail_d >= 5 and not _open_order(d))
+				_fall_back(d, a.center, fail_d >= 5 and not _open_order(d) and not through_wood(d))
 		for x in group:
 			if not x.disordered:
 				x.intermixed = true

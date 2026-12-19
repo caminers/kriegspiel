@@ -205,6 +205,19 @@ WORKS = [
     _work("Chlum north entrance", [17.31, 10.48], 0, 60, 0, 170),
 ]
 
+# Each army's line of retreat: a point on the road it came by or was ordered to go back on.
+# Troops falling back do not go further from it (combat.gd `_away`). North Army and the Saxons:
+# the Elbe at Königgrätz ("Hohenmauth and some passages over the Elbe", Prussian staff history
+# p. 271). First Army: the high road by Dub. Elbe Army: the bridge of Nechanitz. Second Army:
+# the roads from the north by Zizelowes.
+RETREAT = {
+    "North Army": [23.42, 2.73],
+    "First Army": [11.81, 13.14],
+    "Royal Headquarters": [11.81, 13.14],
+    "Elbe Army": [9.12, 5.71],
+    "Second Army": [17.98, 16.36],
+}
+
 # Headquarters counters: (name, commander, path, east km, north km, bearing, player seat or "")
 ARMY_HQS = [
     ("Royal Headquarters", "Moltke (for King Wilhelm I)", ["Royal Headquarters", "", ""], 11.06, 13.7, 115, "prussia"),
@@ -723,6 +736,7 @@ def main():
     S["ratings"] = ratings_from(wb)
     S["seed"] = 1866
     S["works"] = WORKS
+    S["retreat"] = RETREAT
     # 3 July: the corn stood uncut and "very high" over the open ground (Hohenlohe, Letters on
     # Artillery, pp. 23-24, 67; Prussian staff history pp. 107, 245 for other fields of the war).
     S["standing_corn"] = True

@@ -15055,5 +15055,27 @@
    ]
   }
  ],
- "standing_corn": true
+ "standing_corn": true,
+ "retreat": {
+  "North Army": [
+   23.42,
+   2.73
+  ],
+  "First Army": [
+   11.81,
+   13.14
+  ],
+  "Royal Headquarters": [
+   11.81,
+   13.14
+  ],
+  "Elbe Army": [
+   9.12,
+   5.71
+  ],
+  "Second Army": [
+   17.98,
+   16.36
+  ]
+ }
 }

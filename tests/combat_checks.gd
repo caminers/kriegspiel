@@ -74,6 +74,10 @@ func _process(_delta: float) -> bool:
 	if frame < 3:
 		return false
 	var cb = game.combat
+	# The staged fights below stand on the flat ground east of Königgrätz, beyond the armies'
+	# lines of retreat: they are fought without one, and the rule has its own checks further on.
+	var lines_of_retreat: Dictionary = cb.retreat.duplicate()
+	cb.retreat.clear()
 	# Five spots in the empty south-east corner of the map, 2.5 km or more apart.
 	var spots := [Vector2(265.0, 228.0), Vector2(235.0, 228.0), Vector2(205.0, 228.0), Vector2(265.0, 203.0), Vector2(235.0, 203.0)]
 
@@ -999,6 +1003,41 @@ func _process(_delta: float) -> bool:
 	var ar: Dictionary = game.scenario["ratings"]["austria"]["guns"]
 	var pr: Dictionary = game.scenario["ratings"]["prussia"]["guns"]
 	_check(is_equal_approx(float(ar["fire"]), float(pr["fire"])), "a Prussian rifled battery and an Austrian 4-pounder battery are rated alike, gun for gun (%.0f)" % float(pr["fire"]))
+
+	print("Falling back on the line of retreat, and through a wood")
+	cb.retreat = lines_of_retreat
+	var fb = _unit("1st Brigade", "saxony")
+	var fb_keep: Vector2 = fb.center
+	fb.center = _place("Problus")
+	var fb_rear: Vector2 = cb.rear_of(fb)
+	var fb_west: Vector2 = cb._away(fb, fb.center + Vector2(-1.0, 0.0), 10.0)
+	_check(fb_west.is_equal_approx(fb.center + Vector2(10.0, 0.0)), "pushed from the side away from its line of retreat a body goes straight back")
+	var fb_foe: Vector2 = fb.center + (fb_rear - fb.center).normalized().rotated(0.5) * 10.0
+	var fb_to: Vector2 = cb._away(fb, fb_foe, 10.0)
+	_check(fb_to.distance_to(fb_rear) <= fb.center.distance_to(fb_rear) + 1.0 and fb_to.distance_to(fb_foe) > 10.0,
+		"pushed from the side of its line of retreat it slides off across the enemy's front instead of going a kilometre further from home (%.1f km from Königgrätz, was %.1f)" % [
+			fb_to.distance_to(fb_rear) / 10.0, fb.center.distance_to(fb_rear) / 10.0])
+	fb.center = _place("Swiepwald")
+	_check(cb.through_wood(fb), "infantry beaten in a wood is forced back through it, not routed")
+	fb.center = _place("Problus") + Vector2(0.0, 12.0)
+	_check(not cb.through_wood(fb), "in the open the dice decide as before")
+	fb.center = fb_keep
+	cb.retreat = {}
+
+	print("Rifles along a parapet")
+	var pw = _unit("Brigade Appiano", "austria")
+	var pw_keep: Vector2 = pw.center
+	var pw_men: int = pw.men
+	pw.halt(); pw.blocked = false
+	var pw_work: Dictionary = cb.works[2]
+	pw.center = pw_work["at"]
+	pw.men = int(pw_work["men"])
+	_check(is_equal_approx(cb.fire_fraction(pw), cb.PARAPET_FIRE), "as many men as a field work holds all fire from its parapet")
+	pw.men = int(pw_work["men"]) * 10
+	var pw_share: float = cb.fire_fraction(pw)
+	var pw_base: float = float(cb.formation(pw)["fire"])
+	_check(is_equal_approx(pw_share, lerpf(pw_base, 1.0, 0.1)), "of a body ten times too big for the work a tenth lines the parapet and the rest stays in its formation (%.2f, in the open %.2f)" % [pw_share, pw_base])
+	pw.center = pw_keep; pw.men = pw_men
 
 	print("Per-regiment ratings")
 	var wim = _unit("Brigade Wimpffen", "austria")
