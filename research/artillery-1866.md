@@ -129,7 +129,7 @@ tests/history/koniggratz_1866_gun_types.md.
 | of which to fire | | 7,433 | 6,744 |
 | First Army | 5,260 | 5,055 | 4,773 |
 | Second Army | 2,265 | 4,649 | 4,272 |
-| Elbe Army | 1,647 | 2,772 | 2,513 |
+| Elbe Army | 1,647 | 2,775 | 2,513 |
 | Austria, all losses | 42,812 | 32,793 | 32,956 |
 | of which prisoners | 12,879 | 8,634 | 9,190 |
 | Austria, guns lost | 187 | 130 | 135 |
