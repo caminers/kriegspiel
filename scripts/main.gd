@@ -1622,8 +1622,14 @@ func _execute(o: Dictionary, result: Dictionary) -> void:
 			and o["unit"].info.get("battalions", []).size() > 1 and response != "substitute":
 		_break_down(o["unit"], true)
 	var units: Array = []
+	# A broken brigade is past attacking or advancing, but its brigadier is taking it out of
+	# the fight: battalions he has in hand go where an order to withdraw sends them.
+	var back_only: bool = not plan["steps"].is_empty()
+	for s in plan["steps"]:
+		if str(s["task"]) != "withdraw":
+			back_only = false
 	for c in _order_units(o):
-		if c.morale_state < Combat.RETREATING and not combat.brigade_of(c).broken:
+		if c.morale_state < Combat.RETREATING and (back_only or not combat.brigade_of(c).broken):
 			units.append(c)                         # broken troops are past obeying
 	if not o.has("unit"):
 		# Troops acting on a direct order from above, of which their superior had a copy,

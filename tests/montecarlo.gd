@@ -11,6 +11,7 @@ extends SceneTree
 ##   --script=res://tests/history/koniggratz_1866.json
 ##   --out=path                      append results here (default: print to stdout)
 ##   --detail                        also split expected fire into rifles and guns (slower)
+##   --pairs                         also write hits by victim, firer, weapon, range, state and hour
 ##   --log=path                      write every combat report of every run, with its time, to this file
 ##   --trace=path                    write where every unit is every ten minutes (tab separated)
 ##   --set=NAME=VALUE                try a calibration change without editing the game: see _apply_set()
@@ -27,6 +28,7 @@ var script_path := "res://tests/history/koniggratz_1866.json"
 var out_path := ""
 var seeds: Array = []
 var detail := false
+var pairs := false
 var log_path := ""
 var trace_path := ""
 var trace_file: FileAccess = null
@@ -53,6 +55,8 @@ func _initialize() -> void:
 				out_path = kv[1]
 			"--detail":
 				detail = true
+			"--pairs":
+				pairs = true
 			"--log":
 				log_path = kv[1]
 			"--trace":
@@ -193,6 +197,7 @@ func _run(seed_value: int) -> Dictionary:
 		for c in game.counters:
 			game.combat.equip(c)
 	game.combat.seed_value = seed_value
+	game.combat.tally_pairs = pairs
 	game.umpire_mode = true
 	game.game_seconds = _seconds(plan["start"])
 	standing.clear()
@@ -209,6 +214,7 @@ func _run(seed_value: int) -> Dictionary:
 			next_minute += 60.0
 			_resume_orders()
 			_watch()
+			game.combat.tally_hour = int(_clock(game.game_seconds).substr(0, 2))
 			if trace_file != null and int(game.game_seconds) % 600 == 0:
 				_trace(seed_value)
 		if game.game_seconds >= next_snapshot:
@@ -286,6 +292,17 @@ func _issue(e: Dictionary) -> void:
 				standing.erase(c)
 				game._break_down(c, true)
 		return
+	var rx = game.combat.reactions
+	if str(e["task"]) == "hold":
+		# Troops kept where they stand by order (a reserve, a garrison, a rearguard) do not go
+		# off to support their neighbours on their own: the game's order to hold at freedom
+		# "level" (scripts/reactions.gd). Any later order lifts it.
+		if rx != null:
+			rx.note_order(units, "hold", int(e.get("level", 2)))
+		return
+	if rx != null:
+		for c in units:
+			rx.holds.erase(c)
 	mid /= float(units.size())
 	var to := _world(e["to"])
 	var spread := float(e.get("spread", 1.0))
@@ -306,9 +323,11 @@ func _issue(e: Dictionary) -> void:
 
 
 func _march(c) -> void:
-	if c.morale_state >= Combat.RETREATING or game.combat.brigade_of(c).broken:
-		return                                      # past obeying: taken up again when it has rallied
 	var o: Dictionary = standing[c]
+	# A broken brigade is past attacking or advancing, but its brigadier is taking it out of
+	# the fight: battalions he has in hand go where an order to retreat sends them.
+	if c.morale_state >= Combat.RETREATING or (game.combat.brigade_of(c).broken and not bool(o.get("withdraw", false))):
+		return                                      # past obeying: taken up again when it has rallied
 	c.stance = o["stance"]
 	c.withdrawing = bool(o.get("withdraw", false))
 	if not (c.withdrawing and c.blocked):
@@ -322,9 +341,10 @@ func _resume_orders() -> void:
 	for c in standing.keys():
 		if not is_instance_valid(c) or not c.active:
 			continue
-		if c.has_order or c.blocked or c.morale_state >= Combat.RETREATING or game.combat.brigade_of(c).broken:
-			continue
 		var o: Dictionary = standing[c]
+		if c.has_order or c.blocked or c.morale_state >= Combat.RETREATING \
+				or (game.combat.brigade_of(c).broken and not bool(o.get("withdraw", false))):
+			continue
 		if o.has("withdraw") and not o["withdraw"] and c.withdrawing:
 			c.withdrawing = false
 		if c.center.distance_to(o["target"]) < 0.5:
@@ -559,4 +579,6 @@ func _result(seed_value: int) -> Dictionary:
 	if detail:
 		out["fire_split"] = stats["fire_split"]
 	out["fire_tally"] = game.combat.fire_tally
+	if pairs:
+		out["pair_tally"] = game.combat.pair_tally
 	return out

@@ -171,6 +171,35 @@ func _process(_delta: float) -> bool:
 			back += 1
 	_check(b.broken and back == b.sub_counters.size(), "on a failed test the whole brigade goes back (%d of %d)" % [back, b.sub_counters.size()])
 
+	# The battalions of a broken brigade do not stand in the enemy's reach; a battalion that
+	# has laid down its arms does not keep the rest from re-forming.
+	var chaser = _unit("Brigade Appiano", "austria")
+	for sub in b.sub_counters:
+		sub.halt()
+		sub.morale_state = cb.SHAKEN
+	var standing_sub = b.sub_counters[0]
+	var chaser_home: Vector2 = chaser.center
+	var chaser_bearing: float = chaser.bearing
+	chaser.center = standing_sub.center + Vector2(3.0, 0.0)
+	chaser.bearing = 270.0
+	b.break_tested = true
+	_pulse()
+	cb.pulse -= 1                                   # the later staged fights keep their dice
+	_check(cb._moving(standing_sub) and standing_sub.morale_state == cb.RETREATING,
+		"a battalion of a broken brigade does not halt 300 m in front of formed enemy infantry")
+	chaser.center = chaser_home
+	chaser.bearing = chaser_bearing
+	for sub in b.sub_counters:
+		sub.halt()
+		sub.morale_state = cb.SHAKEN
+	var wreck = b.sub_counters[1]
+	wreck.men = 1
+	wreck.morale_state = cb.ROUTED
+	cb._brigade_break(b.sub_counters)
+	_check(not b.broken, "the brigade re-forms though one battalion has laid down its arms")
+	wreck.men = wreck.men_start
+	wreck.morale_state = cb.STEADY
+
 	print("Commanders under fire: 400 pulses of a brigade being shot at")
 	var hits := 0
 	for i in 400:
