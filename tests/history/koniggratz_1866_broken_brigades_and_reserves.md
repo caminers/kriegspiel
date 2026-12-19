@@ -6,69 +6,69 @@
 
 | | History | Mean | Median | 5% to 95% | Min to max |
 |---|---|---|---|---|---|
-| Prussia, all losses | 9,172 | 11,899 | 11,004 | 9,798 to 15,235 | 9,233 to 15,817 |
-| Prussia, of which unwounded prisoners | 0 | 1,285 | 116 | 0 to 4,052 | 0 to 4,910 |
-| Prussia, of which stragglers from routs | n/a | 182 | 28 | 0 to 601 | 0 to 718 |
+| Prussia, all losses | 9,172 | 12,134 | 11,720 | 9,856 to 15,847 | 9,258 to 15,966 |
+| Prussia, of which unwounded prisoners | 0 | 1,370 | 368 | 0 to 4,404 | 0 to 4,910 |
+| Prussia, of which stragglers from routs | n/a | 199 | 50 | 0 to 602 | 0 to 718 |
 | Prussia, guns lost | 0 | 1 | 0 | 0 to 0 | 0 to 18 |
-| Austria, all losses | 42,812 | 35,518 | 34,332 | 27,915 to 43,670 | 26,676 to 44,475 |
-| Austria, of which unwounded prisoners | 12,879 | 5,729 | 5,246 | 2,508 to 10,479 | 1,641 to 12,993 |
-| Austria, of which stragglers from routs | n/a | 1,050 | 1,084 | 398 to 1,801 | 284 to 1,907 |
-| Austria, guns lost | 187 | 107 | 112 | 82 to 132 | 44 to 135 |
-| Saxony, all losses | 1,501 | 4,471 | 4,742 | 2,855 to 6,081 | 2,530 to 6,459 |
-| Saxony, of which unwounded prisoners | 0 | 807 | 820 | 172 to 1,582 | 135 to 1,715 |
-| Saxony, of which stragglers from routs | n/a | 99 | 86 | 13 to 216 | 5 to 232 |
-| Saxony, guns lost | 1 | 11 | 12 | 7 to 12 | 2 to 18 |
-| Austro-Saxon losses per Prussian loss | 4.8 | 3.4 | 3.5 | 2.3 to 4.5 | 2.3 to 5.0 |
+| Austria, all losses | 42,812 | 35,402 | 35,213 | 27,164 to 43,697 | 24,831 to 44,028 |
+| Austria, of which unwounded prisoners | 12,879 | 6,144 | 5,914 | 3,120 to 9,917 | 2,356 to 14,278 |
+| Austria, of which stragglers from routs | n/a | 1,080 | 1,110 | 370 to 1,887 | 180 to 2,036 |
+| Austria, guns lost | 187 | 106 | 111 | 63 to 130 | 52 to 132 |
+| Saxony, all losses | 1,501 | 4,492 | 4,422 | 2,945 to 6,135 | 2,291 to 6,407 |
+| Saxony, of which unwounded prisoners | 0 | 831 | 721 | 143 to 1,697 | 137 to 1,920 |
+| Saxony, of which stragglers from routs | n/a | 96 | 78 | 10 to 212 | 7 to 387 |
+| Saxony, guns lost | 1 | 0 | 0 | 0 to 3 | 0 to 6 |
+| Austro-Saxon losses per Prussian loss | 4.8 | 3.4 | 3.5 | 2.2 to 4.4 | 1.8 to 4.8 |
 
 ## Losses by formation
 
 | | History | Mean | Median | 5% to 95% | Min to max |
 |---|---|---|---|---|---|
-| austria / North Army |  | 35,518 | 34,332 | 27,915 to 43,670 | 26,676 to 44,475 |
-| austria / North Army / 1st Light Cavalry Division |  | 8 | 0 | 0 to 61 | 0 to 129 |
-| austria / North Army / 1st Reserve Cavalry Division |  | 1,486 | 1,297 | 920 to 2,570 | 363 to 2,958 |
+| austria / North Army |  | 35,402 | 35,213 | 27,164 to 43,697 | 24,831 to 44,028 |
+| austria / North Army / 1st Light Cavalry Division |  | 16 | 0 | 0 to 125 | 0 to 244 |
+| austria / North Army / 1st Reserve Cavalry Division |  | 1,455 | 1,297 | 920 to 2,299 | 363 to 2,833 |
 | austria / North Army / 2nd Light Cavalry Division |  | 29 | 1 | 0 to 239 | 0 to 378 |
-| austria / North Army / 3rd Reserve Cavalry Division |  | 1,660 | 1,600 | 744 to 2,960 | 667 to 3,081 |
-| austria / North Army / Army Artillery Reserve |  | 43 | 32 | 8 to 79 | 4 to 349 |
-| austria / North Army / I Corps |  | 3,224 | 2,330 | 468 to 9,300 | 291 to 12,007 |
-| austria / North Army / II Corps |  | 4,686 | 4,612 | 3,029 to 6,512 | 2,516 to 8,337 |
-| austria / North Army / III Corps |  | 8,137 | 8,314 | 4,192 to 12,823 | 2,223 to 12,877 |
-| austria / North Army / IV Corps |  | 9,378 | 9,430 | 5,750 to 14,828 | 5,042 to 17,033 |
-| austria / North Army / VI Corps |  | 3,014 | 2,298 | 1,245 to 5,803 | 1,038 to 14,864 |
-| austria / North Army / VIII Corps |  | 3,055 | 2,954 | 1,366 to 5,050 | 877 to 5,427 |
-| austria / North Army / X Corps |  | 799 | 779 | 711 to 883 | 684 to 1,413 |
-| prussia / Elbe Army | 1,647 | 2,586 | 2,538 | 2,103 to 2,947 | 2,053 to 4,617 |
-| prussia / Elbe Army / 14th Division |  | 328 | 310 | 167 to 556 | 109 to 684 |
-| prussia / Elbe Army / 15th Division |  | 807 | 740 | 511 to 1,025 | 429 to 2,835 |
-| prussia / Elbe Army / 16th Division |  | 1,451 | 1,470 | 1,195 to 1,650 | 1,091 to 1,894 |
-| prussia / First Army | 5,260 | 5,058 | 4,184 | 3,282 to 8,380 | 2,848 to 9,277 |
-| prussia / First Army / Cavalry Corps |  | 341 | 246 | 86 to 1,000 | 30 to 1,269 |
-| prussia / First Army / II Corps |  | 222 | 206 | 153 to 322 | 131 to 454 |
-| prussia / First Army / III Corps |  | 354 | 234 | 47 to 906 | 22 to 2,074 |
-| prussia / First Army / IV Corps |  | 4,141 | 3,327 | 2,460 to 6,905 | 2,398 to 6,964 |
+| austria / North Army / 3rd Reserve Cavalry Division |  | 1,654 | 1,606 | 758 to 2,861 | 667 to 3,488 |
+| austria / North Army / Army Artillery Reserve |  | 34 | 32 | 8 to 49 | 4 to 142 |
+| austria / North Army / I Corps |  | 2,349 | 1,578 | 620 to 6,484 | 458 to 7,830 |
+| austria / North Army / II Corps |  | 4,672 | 4,612 | 3,029 to 6,512 | 2,516 to 7,908 |
+| austria / North Army / III Corps |  | 7,923 | 8,198 | 4,854 to 11,164 | 2,223 to 12,665 |
+| austria / North Army / IV Corps |  | 9,271 | 9,192 | 5,712 to 15,274 | 5,005 to 17,033 |
+| austria / North Army / VI Corps |  | 3,146 | 2,506 | 1,245 to 7,189 | 1,038 to 14,808 |
+| austria / North Army / VIII Corps |  | 4,062 | 3,624 | 1,426 to 7,064 | 1,282 to 7,498 |
+| austria / North Army / X Corps |  | 792 | 779 | 708 to 881 | 676 to 1,269 |
+| prussia / Elbe Army | 1,647 | 2,833 | 2,680 | 2,308 to 4,518 | 2,054 to 5,104 |
+| prussia / Elbe Army / 14th Division |  | 310 | 294 | 139 to 488 | 100 to 517 |
+| prussia / Elbe Army / 15th Division |  | 1,016 | 848 | 600 to 2,533 | 532 to 3,136 |
+| prussia / Elbe Army / 16th Division |  | 1,507 | 1,531 | 1,271 to 1,777 | 1,037 to 1,882 |
+| prussia / First Army | 5,260 | 5,052 | 4,160 | 3,288 to 8,409 | 2,858 to 9,267 |
+| prussia / First Army / Cavalry Corps |  | 341 | 244 | 86 to 1,024 | 30 to 1,269 |
+| prussia / First Army / II Corps |  | 221 | 202 | 147 to 329 | 131 to 412 |
+| prussia / First Army / III Corps |  | 348 | 244 | 48 to 861 | 21 to 2,070 |
+| prussia / First Army / IV Corps |  | 4,142 | 3,327 | 2,460 to 6,914 | 2,408 to 7,009 |
 | prussia / First Army / IV Corps / 7th Division | 2,120 | 3,312 | 2,514 | 1,675 to 6,101 | 1,611 to 6,181 |
-| prussia / Second Army | 2,265 | 4,256 | 4,039 | 3,461 to 5,883 | 3,233 to 7,038 |
-| prussia / Second Army / Guard Corps |  | 2,647 | 2,506 | 2,004 to 4,031 | 1,893 to 5,650 |
-| prussia / Second Army / I Corps |  | 89 | 56 | 17 to 263 | 7 to 403 |
-| prussia / Second Army / VI Corps |  | 1,520 | 1,480 | 1,246 to 1,875 | 1,178 to 2,025 |
-| saxony / North Army |  | 4,471 | 4,742 | 2,855 to 6,081 | 2,530 to 6,459 |
-| saxony / North Army / Saxon Corps |  | 4,471 | 4,742 | 2,855 to 6,081 | 2,530 to 6,459 |
+| prussia / Second Army | 2,265 | 4,249 | 4,064 | 3,514 to 5,826 | 3,249 to 6,951 |
+| prussia / Second Army / Guard Corps |  | 2,647 | 2,518 | 2,003 to 4,033 | 1,893 to 5,653 |
+| prussia / Second Army / I Corps |  | 88 | 52 | 15 to 272 | 7 to 404 |
+| prussia / Second Army / VI Corps |  | 1,514 | 1,462 | 1,222 to 1,892 | 1,178 to 2,021 |
+| saxony / North Army |  | 4,492 | 4,422 | 2,945 to 6,135 | 2,291 to 6,407 |
+| saxony / North Army / Saxon Corps |  | 4,492 | 4,422 | 2,945 to 6,135 | 2,291 to 6,407 |
 
 ## What caused the losses (mean per battle)
 
 | | Fire | Hand to hand | Prisoners | Stragglers from routs |
 |---|---|---|---|---|
-| Prussia | 7,147 | 3,283 | 1,285 | 187 |
-| Austria | 26,225 | 2,516 | 5,729 | 1,172 |
-| Saxony | 2,802 | 763 | 807 | 132 |
+| Prussia | 7,241 | 3,321 | 1,370 | 208 |
+| Austria | 25,659 | 2,521 | 6,144 | 1,188 |
+| Saxony | 2,638 | 928 | 831 | 125 |
 
 ## Ammunition used (mean per battle)
 
 | | Cartridges per infantryman | Rounds per gun |
 |---|---|---|
-| Prussia | 6.6 | 45.1 |
-| Austria | 0.8 | 84.4 |
-| Saxony | 0.5 | 108.2 |
+| Prussia | 6.3 | 44.7 |
+| Austria | 0.8 | 84.5 |
+| Saxony | 0.6 | 112.4 |
 
 ## Losses through the day (mean, cumulative)
 
@@ -80,12 +80,12 @@
 | 11:00 | 3,090 | 4,551 | 0 |
 | 12:00 | 3,699 | 6,036 | 0 |
 | 13:00 | 4,694 | 7,263 | 732 |
-| 14:00 | 5,745 | 9,172 | 1,130 |
-| 15:00 | 7,554 | 14,825 | 2,097 |
-| 16:00 | 9,629 | 19,471 | 4,240 |
-| 17:00 | 11,601 | 29,537 | 4,345 |
-| 18:00 | 11,860 | 34,099 | 4,465 |
-| 18:30 | 11,899 | 35,518 | 4,471 |
+| 14:00 | 5,755 | 9,165 | 956 |
+| 15:00 | 7,607 | 15,301 | 1,819 |
+| 16:00 | 9,731 | 20,000 | 4,289 |
+| 17:00 | 11,835 | 29,844 | 4,406 |
+| 18:00 | 12,094 | 34,230 | 4,473 |
+| 18:30 | 12,134 | 35,402 | 4,492 |
 
 ## When the Prussians took each place
 
@@ -94,9 +94,9 @@
 | Swiepwald | 08:30 | 100% | 08:16 | 08:16 to 08:16 | 100% | 25% |
 | Sadowa |  | 100% | 09:23 | 09:23 to 09:23 | 100% | 0% |
 | Holawald |  | 100% | 09:47 | 09:47 to 09:47 | 100% | 0% |
-| Ober Prim |  | 97% | 14:51 | 14:30 to 15:03 | 97% | 0% |
-| Nieder Prim |  | 100% | 14:51 | 14:37 to 15:03 | 100% | 0% |
-| Problus | 15:00 | 100% | 15:34 | 15:29 to 15:36 | 100% | 0% |
+| Ober Prim |  | 97% | 14:49 | 14:29 to 15:05 | 94% | 3% |
+| Nieder Prim |  | 100% | 14:48 | 14:40 to 15:01 | 100% | 0% |
+| Problus | 15:00 | 100% | 15:35 | 15:30 to 15:36 | 100% | 0% |
 | Horenowes |  | 100% | 12:37 | 11:56 to 12:37 | 100% | 0% |
 | Maslowed |  | 100% | 13:47 | 13:45 to 13:47 | 100% | 0% |
 | Nedelist | 14:30 | 100% | 14:48 | 14:45 to 14:52 | 97% | 3% |
@@ -111,39 +111,39 @@ A village counts as taken when Prussian infantry is in it (250 m) and no formed 
 
 | Event | Prussia | Austria | Saxony |
 |---|---|---|---|
-| ammo_low | 4.1 | 18.5 | 2.7 |
-| ammo_out | 16.0 | 42.9 | 1.4 |
-| attack_broke_up | 1.3 | 9.1 | 1.0 |
-| attack_held | 4.6 | 5.1 | 0.6 |
-| attack_won_no_contact | 9.8 | 3.6 | 1.2 |
+| ammo_low | 4.2 | 18.5 | 3.0 |
+| ammo_out | 15.8 | 42.8 | 1.9 |
+| attack_broke_up | 1.9 | 9.0 | 0.7 |
+| attack_held | 4.7 | 4.9 | 0.0 |
+| attack_won_no_contact | 9.6 | 3.6 | 0.6 |
 | brigade_broken | 0.0 | 0.3 | 0.2 |
-| charge_turned_back | 0.1 | 1.6 | 0.5 |
-| charge_won_no_contact | 0.0 | 0.2 | 0.4 |
-| drew_off | 0.0 | 25.8 | 2.0 |
-| exhausted | 1.9 | 11.5 | 0.3 |
-| fell_back | 0.4 | 3.9 | 0.2 |
-| limbered_up | 0.0 | 6.2 | 1.1 |
-| melee_AP | 0.9 | 4.5 | 0.2 |
+| charge_turned_back | 0.1 | 1.7 | 0.8 |
+| charge_won_no_contact | 0.0 | 0.1 | 0.4 |
+| drew_off | 0.0 | 25.3 | 2.1 |
+| exhausted | 1.8 | 11.0 | 0.1 |
+| fell_back | 0.6 | 3.8 | 0.3 |
+| limbered_up | 0.0 | 6.2 | 0.0 |
+| melee_AP | 1.0 | 4.4 | 0.2 |
 | melee_AR | 0.1 | 1.0 | 0.1 |
-| melee_DB | 3.4 | 6.2 | 1.3 |
-| melee_DR | 6.8 | 4.0 | 2.2 |
-| melee_DS | 0.2 | 0.3 | 0.0 |
-| melee_SO | 1.2 | 5.2 | 0.1 |
-| order_dead | 9.1 | 26.5 | 3.2 |
-| pursuit | 0.6 | 0.2 | 0.0 |
-| rallied | 0.5 | 3.6 | 2.9 |
-| routed | 0.1 | 4.4 | 0.2 |
-| shaken | 0.7 | 4.2 | 0.5 |
-| spent | 0.0 | 1.1 | 0.0 |
-| tired | 23.5 | 43.2 | 4.8 |
-| commanders killed or carried off | 0.5 | 1.0 | 0.2 |
-| guns captured by assault | 118.3 | 0.6 | 0.0 |
+| melee_DB | 3.2 | 5.9 | 0.9 |
+| melee_DR | 7.1 | 4.2 | 1.5 |
+| melee_DS | 0.1 | 0.3 | 0.0 |
+| melee_SO | 1.3 | 5.1 | 0.2 |
+| order_dead | 9.4 | 25.8 | 2.4 |
+| pursuit | 0.6 | 0.3 | 0.0 |
+| rallied | 0.6 | 3.8 | 2.3 |
+| routed | 0.2 | 3.9 | 0.2 |
+| shaken | 0.8 | 4.0 | 0.4 |
+| spent | 0.0 | 1.3 | 0.1 |
+| tired | 22.7 | 43.2 | 5.0 |
+| commanders killed or carried off | 0.6 | 1.1 | 0.2 |
+| guns captured by assault | 106.4 | 0.6 | 0.0 |
 
 ## State of the armies at the end (mean number of units)
 
 | | Steady | Shaken | Retreating | Routed | Tired | Exhausted | Ammunition low | Ammunition out |
 |---|---|---|---|---|---|---|---|---|
-| Prussia | 72.4 | 1.1 | 0.0 | 0.5 | 10.2 | 0.4 | 0.8 | 1.2 |
-| Austria | 53.7 | 2.8 | 0.3 | 10.2 | 24.1 | 9.7 | 5.2 | 4.0 |
-| Saxony | 8.5 | 2.8 | 0.0 | 1.7 | 3.0 | 0.2 | 0.9 | 1.3 |
+| Prussia | 72.2 | 1.2 | 0.0 | 0.6 | 9.8 | 0.4 | 1.0 | 1.1 |
+| Austria | 53.6 | 3.2 | 0.2 | 10.0 | 24.6 | 9.1 | 5.5 | 4.1 |
+| Saxony | 9.2 | 2.3 | 0.0 | 1.6 | 3.4 | 0.1 | 1.1 | 1.9 |
 

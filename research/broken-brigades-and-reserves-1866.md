@@ -86,22 +86,36 @@ hill, the rearguard in the wood.
 
 ## Result
 
-| | Record | Before (main 1398ea6) | After |
-|---|---|---|---|
-| Saxony, all losses | 1,501 | 6,142 | 4,471 |
-| by fire | | 4,249 | 2,802 |
-| hand to hand | | 536 | 763 |
-| unwounded prisoners | 87 | 1,187 | 807 |
-| guns lost | 1 | 11 | 11 |
-| Elbe Army | 1,647 | 2,390 | 2,586 |
-| Austrian VIII Corps | about 2,900 | 2,705 | 3,055 |
-| Prussia, all losses | 9,172 | 11,753 | 11,899 |
-| Austria, all losses | 42,812 | 34,649 | 35,518 |
-| Austro-Saxon losses per Prussian loss | 4.8 | 3.5 | 3.4 |
-| Problus taken | 15:00 | 15:30 | 15:34 |
+| | Record | Before (main 1398ea6) | Rules and holds | With the two orders corrected |
+|---|---|---|---|---|
+| Saxony, all losses | 1,501 | 6,142 | 4,471 | 4,492 |
+| by fire | | 4,249 | 2,802 | 2,638 |
+| hand to hand | | 536 | 763 | 928 |
+| unwounded prisoners | 87 | 1,187 | 807 | 831 |
+| guns lost | 1 | 11 | 11 | 0 |
+| Elbe Army | 1,647 | 2,390 | 2,586 | 2,833 |
+| Austrian VIII Corps | about 2,900 | 2,705 | 3,055 | 4,062 |
+| Prussia, all losses | 9,172 | 11,753 | 11,899 | 12,134 |
+| Austria, all losses | 42,812 | 34,649 | 35,518 | 35,402 |
+| Austro-Saxon losses per Prussian loss | 4.8 | 3.5 | 3.4 | 3.4 |
+| Problus taken | 15:00 | 15:30 | 15:34 | 15:35 |
 
 Step by step: the brigade-break rule alone 5,581; with the order to withdraw obeyed 5,141;
-with the orders to hold 4,471. All ten check scripts pass.
+with the orders to hold 4,471. All ten check scripts pass on the rules.
+
+**Two Saxon orders corrected by the record** (last column):
+
+- The 2nd Brigade's order at 13:50 was an attack on the Hradek wood. The record has it halted
+  level with the pheasantry by its brigadier, throwing out skirmishers, when the Austrian
+  fugitives and the 68th Regiment's volleys struck it (Saxon pp. 211-213, A). It is now an
+  advance to that spot.
+- The 2nd Division's batteries were sent with the rearguard into the wood south-east of
+  Problus, stopped short of it and were overrun: 11 Saxon guns lost a battle against 1 in the
+  record. The record has the last batteries taking "fresh positions to the north of the
+  Problus-Charbusitz wood" (Staff p. 254, A). They now go there, and the Saxons lose no guns.
+
+These two did not move the Saxon total; with the 2nd Brigade standing, VIII Corps and the
+15th Division fight longer round Ober Prim and both lose more.
 
 ## What is still wrong on this wing
 
@@ -112,14 +126,23 @@ the needle gun in company columns four times the effect of the Saxon rifle again
 0.35 x 8 x 1.2 against 0.25 x 4.2 x 0.8). The record's losses on this wing were about even.
 Other open points:
 
-- Saxon formation. The workbook's "battalion columns" is a guess. The record shows both: the
+- Saxon formation. The workbook's "battalion columns" is a guess. Looked at and left alone:
+  one company in four out as skirmishers is the 0.25 of the men firing that the entry has, and
+  a half-battalion column is as dense as an Austrian division mass. The record shows both: the
   Leib Brigade's 15th Battalion "in columns of companies, with a double line of skirmishers"
   (Staff p. 247, A), the 2nd Brigade's leading battalions in column one behind the other with
   one company each thrown out as skirmishers, and the 2nd Rifles deploying into line to fire
-  volleys (Saxon pp. 211-214, A). Not changed yet.
-- Prisoners 807 against 87, and 11 guns against 1: Saxon battalions are routed out of the
-  villages and ridden over, and the divisional batteries stay with the rearguard in the wood.
-  The record has the villages given up by order and the batteries going back one by one.
+  volleys (Saxon pp. 211-214, A).
+- Prisoners 831 against 87: the garrison battalions are stormed in Problus and Nieder Prim at
+  odds of four to eight to one, routed and followed up, 60 to 80 prisoners each, and the 1st
+  Brigade is routed in the rearguard's wood with 300 to 400. The record has Problus defended
+  house by house and 300 prisoners there, "the most part of whom were wounded" (Staff p. 253,
+  A), so most of the record's prisoners are among its wounded.
+- The 27th Brigade lost 21 officers and 367 men storming Problus (Staff p. 253, A); the whole
+  14th Division loses 310 in the game. The Saxon rifles do too little as well as suffering
+  too much.
+- The `--pairs` tally counts hits, so a remnant of one man that is still fired at runs up
+  figures that are not losses: read late hours with care.
 - Attacks that break up in the last 100 m cost the Saxons several hundred men at a time.
 - Elsewhere, unchanged by this round: the 7th Division destroyed in a third of battles,
   Austrian prisoners and guns at half the record, the Second Army at 1.9 times.
