@@ -13,6 +13,7 @@ const HistoryScript := preload("res://scripts/history_script.gd")
 const BattleUI := preload("res://scripts/battle_ui.gd")
 const Scenery := preload("res://scripts/scenery.gd")
 const Look := preload("res://scripts/look.gd")
+const Staff := preload("res://scripts/staff.gd")
 
 const SCENARIO := "res://data/koniggratz.json"
 const HISTORY := "res://tests/history/koniggratz_1866.json"   # what everyone did on the day
@@ -129,6 +130,8 @@ var end_seconds := INF
 var end_reason := ""
 var ghosts := {}                # enemy counter -> the mark left where it was last seen
 var ui: BattleUI
+var staff: Staff = null             # the staffs of the commanders who carry out orders (scripts/staff.gd)
+var staff_on := false           # on in a battle; off on the test table unless a test turns it on
 
 
 func _ready() -> void:
@@ -192,6 +195,7 @@ func _build_world() -> void:
 	add_child(scenery)
 	scenery.setup(terrain, scenario)
 	combat = Combat.new(scenario, terrain)
+	staff = Staff.new(self)
 	Troops.combat = combat
 	Troops.counters = counters
 
@@ -2029,7 +2033,7 @@ func _execute(o: Dictionary, result: Dictionary) -> void:
 	if groups.size() <= 1:
 		var m := {"key": o["key"], "order": o, "plan": plan, "at": game_seconds, "step": -1, "moving": [],
 			"main": main, "reserve": reserve, "subsets": subsets, "origin": mid, "done": false, "response": response,
-			"start_at": game_seconds, "offset": Vector2.ZERO, "copied": o.get("copied", false)}
+			"start_at": game_seconds, "offset": Vector2.ZERO, "copied": o.get("copied", false), "cmd": o["to"]}
 		missions.append(m)
 		_next_step(m)
 		return
@@ -2042,8 +2046,14 @@ func _execute(o: Dictionary, result: Dictionary) -> void:
 	elif methodical:
 		style = "methodically, with a task and a stop line for each"
 	_say("%s passes the order down %s." % [cmd["name"], style], INF)
+	# His staff gives each subordinate his part and his place: line, reserve, guns, cavalry (scripts/staff.gd).
+	var allot: Array = []
+	if staff_on and staff != null:
+		allot = staff.allot_groups(o, plan, groups, mid, not reserve.is_empty() or not plan["reserve"].is_empty())
 	var first := true
+	var gi := -1
 	for g in groups:
+		gi += 1
 		var sub: Dictionary = g["cmd"]
 		var child: Dictionary = plan.duplicate(true)
 		var notes := PackedStringArray()
@@ -2073,9 +2083,13 @@ func _execute(o: Dictionary, result: Dictionary) -> void:
 			gsub[i] = part
 		var m := {"key": "%s>%s" % [o["key"], g["label"]], "order": o, "plan": child, "at": game_seconds, "step": -1,
 			"moving": [], "main": g["units"], "reserve": [], "subsets": gsub, "origin": mid, "done": false,
-			"response": response, "start_at": game_seconds + wait, "offset": _mid_of(g["units"]) - mid,
-			"copied": o.get("copied", false)}
+			"response": response, "start_at": game_seconds + wait,
+			"offset": allot[gi]["offset"] if not allot.is_empty() else _mid_of(g["units"]) - mid,
+			"role": allot[gi]["role"] if not allot.is_empty() else "line",
+			"copied": o.get("copied", false), "cmd": sub}
 		missions.append(m)
+		if not allot.is_empty():
+			staff.adopt(str(o["key"]), m)
 		_say("  %s to %s (%s): %s%s. Moves in %d min." % [
 			cmd["name"], g["label"], sub["name"] if str(sub["key"]) != str(cmd["key"]) else "under his own hand", _plan_line(child),
 			("; " + "; ".join(notes)) if not notes.is_empty() else "", int(round(wait / 60.0))], INF)
@@ -2185,14 +2199,21 @@ func _next_step(m: Dictionary) -> void:
 		var last := i == steps.size() - 1
 		if last and m["response"] == "exceed":      # presses on 1.5 km past the objective
 			target += (target - mid).normalized() * 15.0
+		# His staff allots the troops to the step: line, reserve, guns, cavalry (scripts/staff.gd).
+		var allot := {}
+		if staff_on and staff != null:
+			allot = staff.deploy(m, s, units, target)
 		for c in units:
-			var t := _within_limits(m, target + (c.center - mid))
+			var slot: Dictionary = allot.get(c, {})
+			var t := _within_limits(m, slot["at"] if not slot.is_empty() else target + (c.center - mid))
 			t.x = clampf(t.x, 0.0, terrain.size.x)
 			t.y = clampf(t.y, 0.0, terrain.size.y)
 			if m["response"] == "judgement" and c.kind == "infantry" and c.frontage > c.depth and c.center.distance_to(t) > 10.0:
 				c.deploy_ratio = c.frontage / c.depth   # marches in column, deploys again on arrival
 				c.set_shape(0.35)
 			var attacking: bool = s["task"] == "attack" or (last and m["response"] == "exceed")
+			if (not slot.is_empty() and str(slot["role"]) != "line") or str(m.get("role", "line")) != "line":
+				attacking = false                       # the reserve, the guns and the cavalry do not storm
 			c.stance = "attack" if attacking and not _forbids_attack(m) else "advance"
 			# A formation in contact that is told to withdraw has to break off first (combat.gd).
 			c.withdrawing = s["task"] == "withdraw"
@@ -2212,12 +2233,16 @@ func _tick_missions() -> void:
 			continue
 		if game_seconds < float(m.get("start_at", 0.0)):
 			continue                                # his subordinate has not got the order moving yet
+		if m.get("staff_wait", false):
+			continue                                # he has halted short of his objective and waits for support
 		var marching := false
 		for c in m["moving"]:
 			if is_instance_valid(c) and c.active and c.has_order and c.morale_state < Combat.RETREATING:
 				marching = true
 		if not marching:
 			_next_step(m)
+	if staff != null:
+		staff.tick()
 	_tick_order_reports()
 	_tick_routine_reports()
 
@@ -2635,6 +2660,7 @@ func begin_battle(setup: Dictionary) -> void:
 	seat_prefix = Array(str(seat.info["hq_of"]).split("|"))
 	fog = bool(setup.get("fog", true))
 	pause_rule = str(setup.get("pause", "limited"))
+	staff_on = bool(setup.get("staff", true))
 	true_view = false
 	umpire_mode = false
 	history = HistoryScript.new(self, HISTORY)

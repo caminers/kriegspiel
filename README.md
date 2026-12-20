@@ -47,6 +47,7 @@ and prints any script errors:
 `res://tests/orders_checks.gd` reads the example orders from the design and prints each read-back.
 `res://tests/orders_play.gd` stages each rule for carrying orders out (steps, limits, misreads, questions, counter-orders, recall).
 `res://tests/reactions_checks.gd` does the same for local initiative (alarm, counter-charge, support).
+`res://tests/staff_checks.gd` does the same for the staffs of the player's subordinates (line, reserve and guns set to a task; the reserve put in; a flank met; a strong objective weighed; a spent command broken off).
 
 ### Testing against history
 
@@ -72,6 +73,20 @@ Press F5 and the opening screen asks whose place you will take:
   does what it did on the day: the timed script the history test plays (`tests/history/koniggratz_1866.json`,
   run by `scripts/history_script.gd`). It does not yet react to what you do beyond the local initiative
   every commander has. Your own troops move only on your orders.
+- **Staffs** (on by default, a tick box on the opening screen). A commander of yours who is given an order
+  does the staff work himself (`scripts/staff.gd`): he puts his infantry in line on the objective, keeps
+  a reserve by his character and his army's habit, sites his batteries on ground that sees the objective
+  and out of rifle shot of the enemy he knows of, and keeps his cavalry behind a flank. Then he thinks
+  again every few minutes from what his own troops have seen: the reserve goes in where the line gives
+  way; an enemy closing on a flank is met, or only reported if his order is a detailed one and he is no
+  man to act unasked; an objective found too strongly held is turned by its open flank (a skilful man),
+  waited on with a request for support (a careful one) or stormed all the same (a fighter); idle guns
+  are moved to where they can fire; a spent command breaks off to re-form, or holds and says it cannot
+  for long. Each departure reaches you as his report, by courier. With T (true view) the umpire's notes
+  show every decision and its reasons, marked STAFF. He knows of the enemy only what troops under him
+  have seen. The numbers are first guesses, listed at the top of the script. Not yet built: the enemy's
+  own commanders (he still follows the record), an advanced guard on the march, a rear guard in retreat,
+  and reports passed between neighbouring headquarters. The design is in `research/opponent-ai-design.md`.
 - **The pause rule.** Limited (the default): you may stop the clock to look, but it runs, at its true rate,
   while you write an order. None: the clock never stops. Free: stop it when you like.
 - **The view.** The reported view (the default) draws the enemy only where troops of your side can see

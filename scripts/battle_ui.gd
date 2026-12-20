@@ -35,6 +35,7 @@ var start: Control
 var seat_pick: OptionButton
 var pause_pick: OptionButton
 var fog_box: CheckBox
+var staff_box: CheckBox
 var briefing: Label
 var seat_list: Array = []
 var reports: RichTextLabel
@@ -172,6 +173,10 @@ func _build_start() -> void:
 	fog_box.text = "Reported view: the enemy is shown only where your troops can see him (T shows everything)"
 	fog_box.button_pressed = true
 	box.add_child(fog_box)
+	staff_box = CheckBox.new()
+	staff_box.text = "Staffs: a commander given an order sets his own line, reserve and guns, and thinks again as reports reach him"
+	staff_box.button_pressed = true
+	box.add_child(staff_box)
 	briefing = Label.new()
 	briefing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	briefing.custom_minimum_size = Vector2(720.0, 230.0)
@@ -227,7 +232,7 @@ func _brief() -> void:
 func _begin() -> void:
 	start.visible = false
 	game.begin_battle({
-		"hq": seat_list[seat_pick.selected]["hq"], "fog": fog_box.button_pressed,
+		"hq": seat_list[seat_pick.selected]["hq"], "fog": fog_box.button_pressed, "staff": staff_box.button_pressed,
 		"pause": PAUSE_RULES[pause_pick.selected][0]})
 
 
