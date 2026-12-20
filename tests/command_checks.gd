@@ -112,6 +112,8 @@ func _moltke_thinks() -> void:
 	var second: float = army_to_chlum("Second Army")
 	run(0.25)
 	check(said("Moltke", "orders ").size() == 3, "by 08:15 Moltke has written one order to each of his three armies (%d)" % said("Moltke", "orders ").size())
+	check(said("Moltke", "without attacking").size() == 1 and str(said("Moltke", "without attacking")[0]["text"]).contains("First Army"),
+		"the First Army, which is nearest, is to hold the enemy in front and not attack until the others are up")
 	var moved := false
 	for c in game.counters:
 		if c.kind == "infantry" and c.info["side"] == "prussia" and c.has_order:
@@ -141,6 +143,11 @@ func _moltke_thinks() -> void:
 			if e.uid == k["uid"] and e.info["side"] == "prussia":
 				wrong += 1
 	check(known.size() > 0 and wrong == 0, "Moltke's picture holds enemy bodies his troops have reported, and only those (%d)" % known.size())
+	var weighed := 0
+	for l in game.staff.log:
+		if str(l["text"]).contains("across his road"):
+			weighed += 1
+	check(weighed >= 1, "divisions weigh the enemy they find across their road before they go at him (%d times by 12:30)" % weighed)
 	check(game.staff.log.size() > 0, "the corps and divisions under them carry the orders out with their own staffs (%d decisions)" % game.staff.log.size())
 
 
