@@ -3,6 +3,7 @@ extends Node3D
 ## with elastic NATO counters. Everything is built in code from
 ## data/koniggratz.json so the scenario stays plain data.
 
+const Troops := preload("res://scripts/troops.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const Counter := preload("res://scripts/counter.gd")
 const Command := preload("res://scripts/command.gd")
@@ -191,6 +192,8 @@ func _build_world() -> void:
 	add_child(scenery)
 	scenery.setup(terrain, scenario)
 	combat = Combat.new(scenario, terrain)
+	Troops.combat = combat
+	Troops.counters = counters
 
 	for place in scenario["places"]:
 		var l := _make_label(place["name"], 26, Color(0.12, 0.1, 0.08), Color(1, 1, 1, 0.85))
