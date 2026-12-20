@@ -16,6 +16,7 @@ const LIFT := 0.15
 const BLOCK_MIN := 0.22
 const BLOCK_MAX := 0.8
 const BLOCK_SHARE := 0.2          # thickness as a share of the block's shorter side
+const BEVEL_SHARE := 0.5          # the bevel as a share of the block's thickness
 const BAND_SHARE := 0.28          # the strip along the front edge that carries the size mark
 const BAND_MIN_DEPTH := 0.9       # blocks shallower than this (90 m) have no room for the strip
 const LINE_W := 0.16
@@ -119,6 +120,10 @@ var _built_bearing := 0.0
 static var as_figures := false
 var troops: Troops
 
+var block: MeshInstance3D         # the solid body of the block, lit by the sun and casting a shadow
+var _bv := PackedVector3Array()
+var _bn := PackedVector3Array()
+var _bc := PackedColorArray()
 var _raise := 0.0                # height of the block's top face while its sign is drawn
 var _v := PackedVector3Array()
 var _c := PackedColorArray()
@@ -145,6 +150,14 @@ func setup(p_terrain: Terrain, unit: Dictionary, sides: Dictionary) -> void:
 	mat.no_depth_test = true
 	mat.render_priority = 1
 	material_override = mat
+	block = MeshInstance3D.new()
+	var wood := StandardMaterial3D.new()
+	wood.vertex_color_use_as_albedo = true
+	wood.roughness = 0.75
+	wood.cull_mode = BaseMaterial3D.CULL_DISABLED
+	block.material_override = wood
+	block.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(block)
 	label = Label3D.new()
 	label.text = ("%s  %s" % [unit["echelon"], unit["name"]]).strip_edges()
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -353,21 +366,33 @@ func rebuild() -> void:
 	# Blocks stand on the ground and are hidden by it like anything else; the faint footprint
 	# under figures keeps its own depth test as before.
 	mat.no_depth_test = false
-	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED if as_figures else BaseMaterial3D.DEPTH_DRAW_ALWAYS
-	var body := fill
-	body.a = 0.22 if as_figures else 1.0
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	_raise = 0.0
+	_bv = PackedVector3Array()
+	_bn = PackedVector3Array()
+	_bc = PackedColorArray()
 	var band := 0.0                                 # depth of the size-mark strip
-	if not as_figures:
+	if as_figures:
+		var body := fill
+		body.a = 0.22
+		_patch(-hf, -hd, hf, hd, body, 0.0)
+	else:
+		# The body is a solid lit by the sun: walls, a bevel round the top, and the top face.
+		# The sign is inked on the face, inside the bevel.
 		var thick := block_height()
-		_block_sides(hf, hd, thick)
+		var bevel := minf(thick * BEVEL_SHARE, minf(hf, hd) * 0.5)
+		if draw_depth() - bevel * 2.0 >= BAND_MIN_DEPTH:
+			band = (draw_depth() - bevel * 2.0) * BAND_SHARE
+		_block_body(hf, hd, thick, bevel, band)
+		hf -= bevel
+		hd -= bevel
 		_raise = thick
-		if draw_depth() >= BAND_MIN_DEPTH:
-			band = draw_depth() * BAND_SHARE
-	_patch(-hf, -hd, hf, hd - band, body, 0.0)
-	if band > 0.0:
-		_patch(-hf, hd - band, hf, hd, fill.lightened(0.45) if fill.get_luminance() < 0.6 else fill.darkened(0.14), 0.0)
-		_size_mark(hf, hd - band * 0.5, band)
+		if band > 0.0:
+			_size_mark(hf, hd - band * 0.5, band)
+	block.visible = not as_figures
+	# On the flat map table nothing else is lit, so the blocks keep their plain colours there.
+	(block.material_override as StandardMaterial3D).shading_mode = (
+		BaseMaterial3D.SHADING_MODE_UNSHADED if terrain.style == 2 else BaseMaterial3D.SHADING_MODE_PER_PIXEL)
 	# Lines thin out on small counters so the symbol stays readable.
 	var lw := clampf(minf(frontage, draw_depth()) * 0.07, 0.025, LINE_W)
 	if as_figures:
@@ -422,8 +447,18 @@ func rebuild() -> void:
 	arrays[Mesh.ARRAY_VERTEX] = _v
 	arrays[Mesh.ARRAY_COLOR] = _c
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if _v.size() > 0:
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh = m
+	var solid := ArrayMesh.new()
+	if _bv.size() > 0:
+		var body_arrays := []
+		body_arrays.resize(Mesh.ARRAY_MAX)
+		body_arrays[Mesh.ARRAY_VERTEX] = _bv
+		body_arrays[Mesh.ARRAY_NORMAL] = _bn
+		body_arrays[Mesh.ARRAY_COLOR] = _bc
+		solid.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, body_arrays)
+	block.mesh = solid
 	var top := terrain.point(center.x, center.y, 0.0)
 	label.position = top + Vector3(0.0, maxf(frontage, draw_depth()) * 0.35 + 0.6, 0.0)
 
@@ -571,34 +606,75 @@ func _card_line(base: Vector3, across: Vector3, off: Vector3, x0: float, y0: flo
 	_quad(pts[0], pts[1], pts[2], pts[3], col)
 
 
-## The four walls of the block, each shaded by the way it faces, and its shadow on the ground.
-func _block_sides(hf: float, hd: float, thick: float) -> void:
-	var shade := Color(0.0, 0.0, 0.0, 0.32)
-	var cast := Vector2(0.35, -0.75) * thick * 1.4            # the shadow falls to the north-north-east
+## The solid body of the block: four walls, a bevel round the top edge, and the top face with
+## its lighter strip for the size mark. Real geometry with normals, so the sun shades it by the
+## hour and it throws a shadow on the ground.
+func _block_body(hf: float, hd: float, thick: float, bevel: float, band: float) -> void:
+	var wall := fill.darkened(0.12)
+	wall.a = 1.0
+	var edge := fill.lightened(0.18)                # the bevel catches the light
+	edge.a = 1.0
 	var corners := [Vector2(-hf, -hd), Vector2(hf, -hd), Vector2(hf, hd), Vector2(-hf, hd)]
-	var shadow: Array = []
-	for c in corners:
-		var p: Vector2 = from_uv(c.x, c.y) + cast
-		shadow.append(terrain.point(p.x, p.y, 0.05))
-	_quad(shadow[0], shadow[1], shadow[2], shadow[3], shade)
+	var inner := [Vector2(-hf + bevel, -hd + bevel), Vector2(hf - bevel, -hd + bevel),
+		Vector2(hf - bevel, hd - bevel), Vector2(-hf + bevel, hd - bevel)]
 	for i in 4:
 		var a: Vector2 = corners[i]
 		var b: Vector2 = corners[(i + 1) % 4]
-		# light from the south-west: walls that face it are brighter
-		var out := (from_uv((a.x + b.x) * 0.5, (a.y + b.y) * 0.5) - center).normalized()
-		var lit := clampf(out.dot(Vector2(-0.6, 0.8)) * 0.5 + 0.5, 0.0, 1.0)
-		var wall := fill.darkened(lerpf(0.6, 0.2, lit))
-		wall.a = 1.0
+		var ai: Vector2 = inner[i]
+		var bi: Vector2 = inner[(i + 1) % 4]
+		var out2 := (from_uv((a.x + b.x) * 0.5, (a.y + b.y) * 0.5) - center).normalized()
+		var out := Vector3(out2.x, 0.0, out2.y)
 		var n := clampi(int(ceil(a.distance_to(b) / 0.5)), 1, 60)
 		for k in n:
 			var p: Vector2 = a.lerp(b, float(k) / n)
 			var q: Vector2 = a.lerp(b, float(k + 1) / n)
-			_raise = 0.0
-			var p0 := _at(p.x, p.y, -LIFT)
-			var q0 := _at(q.x, q.y, -LIFT)
-			_raise = thick
-			_quad(p0, q0, _at(q.x, q.y, 0.0), _at(p.x, p.y, 0.0), wall)
-	_raise = 0.0
+			var pi: Vector2 = ai.lerp(bi, float(k) / n)
+			var qi: Vector2 = ai.lerp(bi, float(k + 1) / n)
+			_solid(_on(p, -LIFT), _on(q, -LIFT), _on(q, thick - bevel), _on(p, thick - bevel), wall, out)
+			_solid(_on(p, thick - bevel), _on(q, thick - bevel), _on(qi, thick), _on(pi, thick), edge, out + Vector3.UP)
+	var face := fill
+	face.a = 1.0
+	var strip := fill.lightened(0.45) if fill.get_luminance() < 0.6 else fill.darkened(0.14)
+	strip.a = 1.0
+	_solid_patch(-hf + bevel, -hd + bevel, hf - bevel, hd - bevel - band, thick, face)
+	if band > 0.0:
+		_solid_patch(-hf + bevel, hd - bevel - band, hf - bevel, hd - bevel, thick, strip)
+
+
+## A point of the block: (u, v) in the unit's frame, h above the counter's resting height.
+func _on(uv: Vector2, h: float) -> Vector3:
+	var p := from_uv(uv.x, uv.y)
+	return terrain.point(p.x, p.y, LIFT + h)
+
+
+## A flat four-cornered face of the block, wound and given a normal so that it faces `towards`.
+func _solid(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, towards: Vector3) -> void:
+	var normal := (a - c).cross(a - b)
+	if normal.length() < 0.000001:
+		return
+	normal = normal.normalized()
+	var pts := [a, b, c, a, c, d]
+	if normal.dot(towards) < 0.0:
+		normal = -normal
+		pts = [a, c, b, a, d, c]
+	for p in pts:
+		_bv.append(p)
+		_bn.append(normal)
+		_bc.append(col)
+
+
+func _solid_patch(u0: float, v0: float, u1: float, v1: float, h: float, col: Color) -> void:
+	if u1 <= u0 or v1 <= v0:
+		return
+	var nu := clampi(int(ceil((u1 - u0) / 0.5)), 1, 60)
+	var nv := clampi(int(ceil((v1 - v0) / 0.5)), 1, 60)
+	for i in nu:
+		for j in nv:
+			var ua: float = lerpf(u0, u1, float(i) / nu)
+			var ub: float = lerpf(u0, u1, float(i + 1) / nu)
+			var va: float = lerpf(v0, v1, float(j) / nv)
+			var vb: float = lerpf(v0, v1, float(j + 1) / nv)
+			_solid(_on(Vector2(ua, va), h), _on(Vector2(ub, va), h), _on(Vector2(ub, vb), h), _on(Vector2(ua, vb), h), col, Vector3.UP)
 
 
 func _tri(a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:

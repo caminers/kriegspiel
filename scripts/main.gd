@@ -588,6 +588,8 @@ func _on_key(key: Key) -> void:
 		KEY_M:
 			terrain.set_style(terrain.style + 1)
 			_apply_view()
+			for c in counters:
+				c.rebuild()
 		KEY_G:
 			figures_wanted = not figures_wanted
 			_apply_view()
