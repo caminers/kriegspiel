@@ -27,6 +27,7 @@ W A S D or right-drag: move over the map.   Wheel: zoom.   Q E: turn.   V: relie
 Middle-drag: turn and tilt the view.   Page Up, Page Down: tilt.
 C: the 3D view, or the flat-on map table.   M: landscape, landscape with contours, or the map.
 G: close to, show troops as figures or as counters.
+K: the day's rain and thick air, or fair weather.
 F1: close this list."""
 
 var game = null

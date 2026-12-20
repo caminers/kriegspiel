@@ -43,6 +43,10 @@ const WEIGH_ODDS := 1.5           # men to one, as the commander counts them, wa
 const COVER_COUNTS := 1.5         # an enemy in a village or wood counts for half as many again
 const WAIT_BACK := 10.0           # a commander who waits for support halts 1 km short
 const WAIT_LONGEST := 3600.0
+const WAY_AHEAD := 15.0            # the enemy within 1.5 km ahead ...
+const WAY_SIDE := 10.0             # ... and 1 km either side of his road is across it
+const WAY_AGAIN := 1800.0          # weighed again no sooner than half an hour later
+const BOLD_ODDS := 1.0            # a bold man attacks at once at even odds by his own count; below that even he waits
 const SPENT_SHARE := 0.5          # half the infantry shaken or worse, no reserve left ...
 const SPENT_LOSS := 0.2           # ... and a fifth of the men gone: the command is spent
 const RALLY_BACK := 15.0
@@ -784,9 +788,24 @@ func _weigh(st: Dictionary, contacts: Array) -> bool:
 	var target: Vector2 = st["target"]
 	var mid := _mid(line)
 	var away := mid.distance_to(target)
-	if away > WEIGH_FROM or away < 5.0:
+	if away < 5.0:
 		return false
-	var holding := _around(contacts, target, NEAR_OBJECTIVE)
+	var holding: Array = []
+	var in_way := false
+	if away <= WEIGH_FROM:
+		holding = _around(contacts, target, NEAR_OBJECTIVE)
+	else:
+		# Still far from the objective: the enemy across his road is weighed in the same way,
+		# so that he does not walk into a stronger force because it is not the one he was sent against.
+		if game.game_seconds - float(st["flags"].get("way", -INF)) < WAY_AGAIN:
+			return false
+		var on: Vector2 = (target - mid).normalized()
+		for k in contacts:
+			var along: float = (k["at"] - mid).dot(on)
+			if k["formed"] and game.game_seconds - float(k["seen"]) <= FRESH and along > 0.0 and along <= WAY_AHEAD \
+					and k["at"].distance_to(mid + on * along) <= WAY_SIDE:
+				holding.append(k)
+		in_way = true
 	if holding.is_empty():
 		return false
 	for c in line:
@@ -800,8 +819,22 @@ func _weigh(st: Dictionary, contacts: Array) -> bool:
 	var counted := _men(holding) * (1.25 if _wary(cmd) and _rated(cmd, "caution") >= 7 else (0.8 if _bold(cmd) else 1.0))
 	var cover: bool = combat._in_wood(_centre(holding)) or combat._in_village(_centre(holding))
 	var odds := own / maxf(1.0, counted * (COVER_COUNTS if cover else 1.0))
-	var place := _near_name(target)
-	var says := "about %s of the enemy%s at %s" % [_thousands(_men(holding)), " under cover" if cover else "", place]
+	var place := _near_name(_centre(holding) if in_way else target)
+	var says := "about %s of the enemy%s %s %s" % [_thousands(_men(holding)), " under cover" if cover else "", "across his road at" if in_way else "at", place]
+	if in_way:
+		st["flags"]["way"] = game.game_seconds
+		if odds >= WEIGH_ODDS or not _free(st) or (_bold(cmd) and odds >= BOLD_ODDS):
+			_note(st, "%s; odds %.1f to 1: goes on." % [says, odds])
+			return false
+		st["flags"]["waiting"] = game.game_seconds
+		st["wait_at"] = _centre(holding)
+		_wait(st, true)
+		for c in line:
+			c.halt()
+		_note(st, "%s; odds %.1f to 1, short of %.1f. Halts, guns in action, and asks for support." % [says, odds, WEIGH_ODDS])
+		_report(st, mid, "I find about %s of the enemy across my road at %s, more than I can drive off alone. I have halted with my guns in action and ask for support." % [
+			_thousands(_men(holding)), place], "support")
+		return true
 	if odds >= WEIGH_ODDS:
 		st["flags"]["weighed"] = true
 		_note(st, "%s; counts his own odds at %.1f to 1: attacks as planned." % [says, odds])
@@ -860,7 +893,13 @@ func _weigh(st: Dictionary, contacts: Array) -> bool:
 			_report(st, mid, "I find %s, too strong to take from the front. I hold him there with %s and take %s round his %s flank." % [
 				says, fix.info["name"], _names(going), flank_word])
 			return true
-	if _wary(cmd):
+	# Too strong to take from the front and no way round: he does not throw his command at it.
+	# He closes up, brings his guns into action and holds the enemy there while he asks for
+	# support, which is the period's rule for a force that meets more than it can beat
+	# ("advanced guard fixes with guns while the main body deploys; frontal fixing attack plus
+	# flank attack by a neighbour", research/opponent-ai-design.md). Only a bold man who still
+	# counts the fight about even goes in at once. (The even-odds mark is a guess.)
+	if not _bold(cmd) or odds < BOLD_ODDS:
 		st["flags"]["waiting"] = game.game_seconds
 		_wait(st, true)
 		for c in line:
@@ -868,12 +907,12 @@ func _weigh(st: Dictionary, contacts: Array) -> bool:
 				_send(st, c, st["slots"].get(c, target) - dir * WAIT_BACK, "advance")
 			else:
 				c.halt()
-		_note(st, "%s; odds %.1f to 1, short of %.1f. Halts %d m short, guns in action, and asks for support." % [
+		_note(st, "%s; odds %.1f to 1, short of %.1f, no open flank seen. Halts %d m short, guns in action, and asks for support." % [
 			says, odds, WEIGH_ODDS, int(WAIT_BACK * 100.0)])
 		_report(st, mid, "I find %s. I have halted short of it with my guns in action and ask for support before I attack." % says, "support")
 		return true
 	st["flags"]["weighed"] = true
-	_note(st, "%s; odds %.1f to 1, short of %.1f, no open flank seen. Attacks at once all the same." % [says, odds, WEIGH_ODDS])
+	_note(st, "%s; odds %.1f to 1, short of %.1f, no open flank seen. He thinks it near enough an even fight and attacks at once." % [says, odds, WEIGH_ODDS])
 	_report(st, mid, "I find %s. I attack at once." % says)
 	return true
 
@@ -884,7 +923,7 @@ func _wait_over(st: Dictionary, contacts: Array) -> bool:
 	if not st["flags"].has("waiting"):
 		return false
 	var line := _with_role(st, "line")
-	var target: Vector2 = st["target"]
+	var target: Vector2 = st.get("wait_at", st["target"])   # the objective, or the enemy across his road
 	var holding := _around(contacts, target, NEAR_OBJECTIVE)
 	var fresh := _around(known(str(st["key"]), FRESH), target, NEAR_OBJECTIVE)
 	var own := 0.0
@@ -904,11 +943,22 @@ func _wait_over(st: Dictionary, contacts: Array) -> bool:
 	elif odds >= WEIGH_ODDS:
 		why = "with the support now up the odds are %.1f to 1" % odds
 	elif game.game_seconds - float(st["flags"]["waiting"]) >= WAIT_LONGEST:
-		why = "he has waited an hour"
+		if _bold(st["cmd"]):
+			why = "he has waited an hour and will wait no longer"
+		elif not line.is_empty():
+			# Anyone else holds on in front of the enemy and asks again.
+			st["flags"]["waiting"] = game.game_seconds
+			_note(st, "an hour gone and no support: still holds the enemy in front at %s and asks again." % _near_name(target))
+			_report(st, _mid(line), "I still hold the enemy in front at %s with my guns in action. He is too strong for me to attack alone, and I ask again for support." % _near_name(target), "support")
 	if why == "" or line.is_empty():
 		return false
 	st["flags"].erase("waiting")
-	st["flags"]["weighed"] = true
+	if st.has("wait_at"):
+		st.erase("wait_at")                             # the objective itself is still to be weighed when he nears it
+		st["flags"]["way"] = game.game_seconds
+		target = st["target"]
+	else:
+		st["flags"]["weighed"] = true
 	_wait(st, false)
 	for c in line:
 		if c.morale_state == Combat.STEADY:

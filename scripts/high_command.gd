@@ -30,6 +30,7 @@ const SAMPLE_EVERY := 60.0
 const FRESH := 1200.0             # a sighting this recent is "there now"
 const AROUND_OBJECTIVE := 60.0    # the enemy within 6 km of the objective is the enemy to be attacked
 const FLANK_BODY := 15.0          # a formation 1.5 km or more off the axis comes in on a flank
+const AROUND_FRONT := 20.0        # the enemy within 2 km either side of a formation's road is in its front
 const FIX_SHORT := 15.0           # a fixing formation halts 1.5 km short
 const RESERVE_BEHIND := 30.0      # the reserve follows 3 km behind
 const LATE_BY := 2700.0           # the flank is "late" if it needs 45 minutes more than the centre
@@ -530,24 +531,28 @@ func _attack(hq: Dictionary, fix_only: bool) -> void:
 				job["at"] = objective
 		jobs.append({"body": b, "at": job["at"], "part": job["part"], "needs": s["mid"].distance_to(job["at"]) / MARCH,
 			"away": s["mid"].distance_to(job["at"]), "busy": float(s["busy"])})
-	var slowest_flank := 0.0
-	var flank_up := true
-	var centre_needs := INF
-	var has_flank := false
+	# Formations with far less distance to go than the furthest do not attack alone: they
+	# close up to the enemy and hold him in front until the others are up, so that all go in
+	# together and from more than one side ("fix frontally, neighbours take the flank",
+	# research/opponent-ai-design.md). Who waits is settled with the plan. A bold chief does
+	# not wait, unless he is a master of his trade. Once the attack has gone in it is not called back.
+	var slowest := 0.0
 	for j in jobs:
-		if j["part"] == "flank":
-			has_flank = true
-			slowest_flank = maxf(slowest_flank, float(j["needs"]))
-			if float(j["away"]) > CLOSE_ENOUGH and float(j["busy"]) < 0.2:
-				flank_up = false
-		else:
-			centre_needs = minf(centre_needs, float(j["needs"]))
-	# Hold the centre back until the flanks are up? A careful or a skilful chief does. Once the
-	# centre has gone in it is not called back.
-	var hold_centre: bool = has_flank and not flank_up and slowest_flank - centre_needs > LATE_BY \
-		and (_wary(cmd) or int(cmd.get("skill", 5)) >= 8) and not _bold(cmd) and not plan.get("centre_in", false)
+		slowest = maxf(slowest, float(j["needs"]))
+	if not plan.has("waits"):
+		plan["waits"] = []
+		for j in jobs:
+			if slowest - float(j["needs"]) > LATE_BY:
+				plan["waits"].append(str(j["body"]["key"]))
+	var late_up := true
+	for j in jobs:
+		j["waits"] = plan["waits"].has(str(j["body"]["key"]))
+		if not j["waits"] and float(j["away"]) > CLOSE_ENOUGH and float(j["busy"]) < 0.2:
+			late_up = false
+	var hold_centre: bool = not plan["waits"].is_empty() and not late_up and not plan.get("centre_in", false) \
+		and (not _bold(cmd) or int(cmd.get("skill", 5)) >= 8)
 	if plan.get("fixing", false) and not hold_centre:
-		_note(hq, "the flank attack is up: the centre goes in.")
+		_note(hq, "the formations that had furthest to come are up: all attack together.")
 	plan["fixing"] = hold_centre
 	if not hold_centre:
 		plan["centre_in"] = true
@@ -558,12 +563,24 @@ func _attack(hq: Dictionary, fix_only: bool) -> void:
 		var why := "the enemy at %s is beaten" % _near(objective)
 		if j["part"] == "flank":
 			why = "the enemy's flank is turned"
-		if fix_only or (hold_centre and j["part"] == "centre"):
+		if fix_only or (hold_centre and j["waits"]):
 			how = "fix"
-			why = "he is held in front until the flank attack is up" if not fix_only else "he is held there"
+			why = "he is held in front until the rest of the army is up" if not fix_only else "he is held there"
 		var at: Vector2 = j["at"]
 		if how == "fix":
-			at = j["at"] - axis * FIX_SHORT
+			# Short of the first of the enemy on his road, not of the objective behind them. The
+			# place is chosen once.
+			var job: Dictionary = plan["jobs"][b["key"]]
+			if not job.has("fix_at"):
+				var mid: Vector2 = _seen(hq, b)["mid"]
+				var way: Vector2 = (j["at"] - mid).normalized()
+				var first: Vector2 = j["at"]
+				for k in _contacts(hq, 3600.0):
+					var along: float = (k["at"] - mid).dot(way)
+					if along > 0.0 and along < (first - mid).dot(way) and k["at"].distance_to(mid + way * along) <= AROUND_FRONT:
+						first = mid + way * along
+				job["fix_at"] = first - way * minf(FIX_SHORT, mid.distance_to(first))
+			at = job["fix_at"]
 		if _order(hq, b, how, at, why, how == "attack" and str(hq["orders"].get(b["key"], {}).get("how", "")) == "fix"):
 			said.append("%s to %s %s" % [str(b["prefix"].back()), "attack towards" if how == "attack" else "hold the enemy in front short of", _near(at)])
 	if reserve != null and not plan.has("reserve_in"):
