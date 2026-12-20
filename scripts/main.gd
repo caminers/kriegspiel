@@ -14,6 +14,7 @@ const BattleUI := preload("res://scripts/battle_ui.gd")
 const Scenery := preload("res://scripts/scenery.gd")
 const Look := preload("res://scripts/look.gd")
 const Staff := preload("res://scripts/staff.gd")
+const HighCommand := preload("res://scripts/high_command.gd")
 
 const SCENARIO := "res://data/koniggratz.json"
 const HISTORY := "res://tests/history/koniggratz_1866.json"   # what everyone did on the day
@@ -48,6 +49,7 @@ const RECALL_SPEED := 20.0 * 10.0 / 3600.0    # a picked rider on a good horse, 
 const COUNTER_ORDER_WINDOW := 3600.0   # a change of orders within the hour costs time and order
 const BREAK_OFF_MIN := 6.0             # extra minutes to break off troops who are in contact
 const QUERY_PATIENCE := 1200.0         # seconds a commander waits for an answer beyond the two rides
+const ANSWER_WRITTEN := 300.0   # a headquarters the computer plays takes five minutes to answer a question
 const CONFIRM_WORDS := ["yes", "confirmed", "i confirm", "carry on", "carry out the order", "carry out your orders",
 	"do as ordered", "proceed", "obey", "the order stands", "as ordered"]
 const SUCCESSION_DELAY := 600.0   # seconds before a fallen commander's successor acts on his orders
@@ -131,6 +133,8 @@ var end_reason := ""
 var ghosts := {}                # enemy counter -> the mark left where it was last seen
 var ui: BattleUI
 var staff: Staff = null             # the staffs of the commanders who carry out orders (scripts/staff.gd)
+var high: HighCommand = null     # the army commanders and commander-in-chief the computer plays (scripts/high_command.gd)
+var _reporting = null            # the order whose sender is being written to just now
 var staff_on := false           # on in a battle; off on the test table unless a test turns it on
 
 
@@ -1085,6 +1089,8 @@ func _leader_note(c: Counter) -> String:
 # ---------------------------------------------------------------- command ----
 
 func _say(text: String, visible_at: float = -1.0, tag: String = "") -> void:
+	if _reporting != null and _reporting.get("ai", false) and visible_at != INF:
+		visible_at = INF                            # between two headquarters the player is not: the umpire's notes only
 	messages.append({"text": text, "visible_at": game_seconds if visible_at < 0.0 else visible_at,
 		"at": game_seconds, "tag": tag})
 
@@ -1632,19 +1638,40 @@ func _tick_command(dt: float) -> void:
 			var res: Dictionary = q["result"].duplicate()
 			res["response"] = "judgement"
 			var o: Dictionary = q["order"]
-			var from: Vector2 = o["dest"].center if is_instance_valid(o["dest"]) else seat_hq[player_side].center
+			if o.get("ai", false):
+				# A headquarters the computer plays answers a question by return: the order is confirmed.
+				res["response"] = "obey"
+				_say("%s has his answer from %s: the order is confirmed." % [o["to"]["name"], _sender(o).info["name"]], INF)
+				_execute(o, res)
+				continue
+			var from: Vector2 = o["dest"].center if is_instance_valid(o["dest"]) else _sender(o).center
+			_reporting = o
 			_say("%s has had no answer to his question and acts on his own reading of the order." % o["to"]["name"], INF)
 			_say("%s reports: having had no answer to my question, I am acting on your order as I understand it." % o["to"]["name"],
-				game_seconds + from.distance_to(seat_hq[player_side].center) / COURIER_SPEED)
+				game_seconds + from.distance_to(_sender(o).center) / COURIER_SPEED)
+			_reporting = null
 			_execute(o, res)
 
 
 ## The order arrives: the commander makes up his mind, and word goes back to the player.
 ## A new order replaces the old one now, on arrival, not when it was sent.
 func _deliver(o: Dictionary, at: Vector2) -> void:
+	var was = _reporting
+	_reporting = o
+	_deliver_now(o, at)
+	_reporting = was
+
+
+## The headquarters an order came from: the player's, or one the computer plays.
+func _sender(o: Dictionary) -> Counter:
+	var from = o.get("from", null)
+	return from if from != null and is_instance_valid(from) else seat_hq[player_side]
+
+
+func _deliver_now(o: Dictionary, at: Vector2) -> void:
 	var cmd: Dictionary = o["to"]
 	var result := command.receive(o)
-	var ride: float = at.distance_to(seat_hq[player_side].center) / COURIER_SPEED
+	var ride: float = at.distance_to(_sender(o).center) / COURIER_SPEED
 	if int(o["level"]) >= 4 and cmd["traits"].has("By the book") and not o["confirmed"] and result["response"] != "ignore":
 		result["response"] = "query"
 		result["explain"] = str(result["explain"]) + " By the book: he will not act on so open an order without asking."
@@ -1688,13 +1715,15 @@ func _deliver(o: Dictionary, at: Vector2) -> void:
 		var question := _question(o, plan)
 		queries[o["key"]] = {
 			"order": o, "result": result, "question": question,
-			"deadline": game_seconds + 2.0 * ride + QUERY_PATIENCE}
+			"deadline": game_seconds + 2.0 * ride + (ANSWER_WRITTEN if o.get("ai", false) else QUERY_PATIENCE)}
 		_say(question, game_seconds + ride)
 	else:
 		pending.append({"at": game_seconds + float(result["delay_min"]) * 60.0, "order": o, "result": result})
 		var text := command.report_text(o, result)
 		if text != "":
 			_say(text, game_seconds + ride)
+	if high != null and o.get("ai", false):
+		high.acknowledged(o, game_seconds + ride)
 	_update_hud()
 
 
@@ -1708,7 +1737,7 @@ func _question(o: Dictionary, plan: Dictionary) -> String:
 		return "%s asks: am I to join %s in his fight, or stand in support behind him?" % [who, steps[0]["entity"]["commander"] if str(steps[0]["entity"]["commander"]) != "" else steps[0]["entity"]["label"]]
 	if steps.size() >= 1 and steps[steps.size() - 1]["at"] == null:
 		return "%s asks: your order names no objective. Where am I to go?" % who
-	return "%s asks: am I to %s? I request that the order be confirmed." % [who, o["parsed"]["summary"]]
+	return "%s asks: am I to %s? I request that the order be confirmed." % [who, o["words"] if o.has("words") else o["parsed"]["summary"]]
 
 
 ## Turn the staff's reading into something the troops can carry out: steps with points on
@@ -1717,7 +1746,7 @@ func _question(o: Dictionary, plan: Dictionary) -> String:
 ## for the places as they were named when the order was written.
 func _plan_from(o: Dictionary) -> Dictionary:
 	var p: Dictionary = o["parsed"]
-	if int(o["level"]) >= 3:
+	if int(o["level"]) >= 3 and not o.get("ai", false):
 		var ctx := _build_order_ctx()
 		ctx["marked"] = o.get("marked", null)
 		ctx["recipient"] = ctx["by_id"].get(o.get("entity_id", ""), null)
@@ -1896,9 +1925,19 @@ func _force_count(text: String, units: Array) -> int:
 
 ## The commander's decision time is up: his troops do what he made of the order.
 func _execute(o: Dictionary, result: Dictionary) -> void:
+	var was = _reporting
+	_reporting = o
+	_carry_out(o, result)
+	_reporting = was
+
+
+func _carry_out(o: Dictionary, result: Dictionary) -> void:
 	var response: String = result["response"]
 	var plan: Dictionary = result["plan"]
 	if response == "query" or response == "ignore":
+		return
+	if high != null and not o.has("unit") and high.thinks(str(o["key"])):
+		high.receive(o, result)                     # an army commander: the order becomes his task, and he writes his own
 		return
 	# A single brigade told to send some battalions and keep the rest back has to deploy them.
 	var wants_split: bool = not plan["reserve"].is_empty()
@@ -2243,6 +2282,8 @@ func _tick_missions() -> void:
 			_next_step(m)
 	if staff != null:
 		staff.tick()
+	if high != null:
+		high.tick()
 	_tick_order_reports()
 	_tick_routine_reports()
 
@@ -2251,7 +2292,7 @@ func _tick_missions() -> void:
 func _recall_courier() -> void:
 	var target = null
 	for cr in couriers:
-		if not cr.has("chase") and not cr.has("copy_for"):
+		if not cr.has("chase") and not cr.has("copy_for") and not cr["order"].get("ai", false):
 			target = cr
 	if target == null:
 		_say("No courier of yours is on the road.")
@@ -2441,8 +2482,16 @@ func _thousands(n: float) -> String:
 
 ## Send a report from a commander back to the player. It carries the time it was written
 ## and arrives when a courier could bring it.
-func _send_report(cmd_name: String, from: Vector2, body: String, extra_delay: float = 0.0) -> void:
+func _send_report(cmd_name: String, from: Vector2, body: String, extra_delay: float = 0.0, tag: String = "") -> void:
 	if body == "":
+		return
+	if _reporting != null and _reporting.get("ai", false):
+		# The order came from a headquarters the computer plays: the report rides to it.
+		var o: Dictionary = _reporting
+		var to: Counter = o["from"]
+		_say("%s to %s, written %s. %s" % [cmd_name, to.info["name"], _clock(game_seconds + extra_delay), body], INF)
+		if high != null and is_instance_valid(to):
+			high.report(o, cmd_name, body, tag, game_seconds + extra_delay + from.distance_to(to.center) / COURIER_SPEED)
 		return
 	var seat: Counter = seat_hq[player_side]
 	_say("%s to %s, written %s. %s" % [cmd_name, seat.info["name"], _clock(game_seconds + extra_delay), body],
@@ -2470,6 +2519,7 @@ func _tick_order_reports() -> void:
 	for key in by_key:
 		var ms: Array = by_key[key]
 		var o: Dictionary = ms[0]["order"]
+		_reporting = o
 		if o.get("silent", false):
 			continue
 		var st: Dictionary = report_state.get(key, {})
@@ -2502,6 +2552,7 @@ func _tick_order_reports() -> void:
 		if all_done and not st["done"]:
 			st["done"] = true
 			_send_report(cmd["name"], from, "Your order is carried out. " + sit["text"])
+	_reporting = null
 
 
 ## Routine reports. Only the commanders directly under the player report to him, each for
@@ -2664,6 +2715,17 @@ func begin_battle(setup: Dictionary) -> void:
 	true_view = false
 	umpire_mode = false
 	history = HistoryScript.new(self, HISTORY)
+	# Who thinks for himself. The enemy's commander-in-chief and army commanders, if the player
+	# chose that opponent; and the player's own army commanders, who then turn an order to an
+	# army into orders for its corps.
+	high = null
+	var enemy_thinks: bool = str(setup.get("enemy", "record")) == "thinks"
+	if enemy_thinks or (staff_on and seat_all):
+		high = HighCommand.new(self)
+		if enemy_thinks:
+			high.take_command("austria" if player_side == "prussia" else "prussia", true)
+		if staff_on and seat_all:
+			high.take_command(player_side, false)
 	game_seconds = history.start_seconds()
 	end_seconds = history.end_seconds()
 	battle_on = true
@@ -2691,6 +2753,49 @@ func begin_battle(setup: Dictionary) -> void:
 	_refresh_sight(false)
 	_place_corps_labels()
 	_update_hud()
+
+
+## An order written at a headquarters the computer plays. It rides by courier and is received,
+## weighed and carried out like one of the player's; the reports it gives rise to ride back to
+## the headquarters that sent it.
+func order_from_headquarters(from: Counter, prefix: Array, side: String, text: String, marked: Vector2, level: int, words: String) -> void:
+	var r := _recipient_prefix(prefix, side)
+	var dest: Counter = r["dest"]
+	if dest == null or not is_instance_valid(from):
+		return
+	var ctx := {"entities": [], "by_id": {}, "alias_order": [], "alias_words": {}, "enemy": [], "marked": marked, "recipient": null}
+	var p: Dictionary = parser.parse(text, ctx)
+	if p["blocked"] or p["steps"].is_empty():
+		_say("An order from %s could not be read by the staff and was not sent: \"%s\"" % [from.info["name"], text], INF)
+		return
+	var place: String = parser.near_name(marked)
+	for st in p["steps"]:
+		if place != "" and st["objective"] != null and str(st["objective"]["label"]) == "the point marked on the map":
+			st["objective"]["label"] = place                         # his staff names the place; the player's read-back says "the point marked"
+	var o := r.duplicate()
+	o["text"] = text
+	o["parsed"] = p
+	o["task"] = p["main_task"]
+	o["target"] = p["main_target"] if p["main_target"] != null else dest.center
+	o["level"] = level
+	o["intent"] = str(p["intent"]) != ""
+	o["confirmed"] = false
+	o["marked"] = marked
+	o["clauses"] = p["steps"].size() + p["limits"].size()
+	o["bypassed"] = []
+	o["skipped"] = 0
+	o["copied"] = false
+	o["ai"] = true
+	o["from"] = from
+	o["words"] = words
+	var km := from.center.distance_to(dest.center) / 10.0
+	var roll := command.dice2()
+	if roll <= (3 if km > 10.0 else 2):
+		_say("The courier from %s to %s never arrives (2d6 = %d)." % [from.info["name"], r["to"]["name"], roll], INF)
+		return
+	var node := _courier_node(Color(0.75, 0.75, 0.75), from.center)
+	node.visible = true_view or _command_side(side) == player_side
+	couriers.append({"node": node, "pos": from.center, "dest": dest, "last": dest.center, "order": o})
 
 
 ## An order the record gives to troops the player commands: it comes to him in his

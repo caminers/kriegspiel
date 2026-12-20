@@ -46,6 +46,8 @@ const WAIT_LONGEST := 3600.0
 const SPENT_SHARE := 0.5          # half the infantry shaken or worse, no reserve left ...
 const SPENT_LOSS := 0.2           # ... and a fifth of the men gone: the command is spent
 const RALLY_BACK := 15.0
+const GUN_DANGER := 5.0           # enemy infantry within 500 m of an uncovered battery: it goes back
+const GUN_BACK := 8.0             # ... 800 m
 const TURN_DEG := 10.0            # a halted unit turns this much each 20 seconds (30 degrees a minute, as on the march)
 
 var game = null
@@ -115,8 +117,11 @@ func _note(st: Dictionary, text: String) -> void:
 	game._say("STAFF %s: %s" % [st["cmd"]["name"], text], INF)
 
 
-func _report(st: Dictionary, from: Vector2, body: String) -> void:
-	game._send_report(str(st["cmd"]["name"]), from, body)
+func _report(st: Dictionary, from: Vector2, body: String, tag: String = "") -> void:
+	var was = game._reporting
+	game._reporting = st.get("order", null)             # the report goes to whoever sent him the order
+	game._send_report(str(st["cmd"]["name"]), from, body, 0.0, tag)
+	game._reporting = was
 
 
 func _rated(cmd: Dictionary, attribute: String) -> int:
@@ -146,14 +151,14 @@ func _thousands(n: float) -> String:
 
 ## What this headquarters knows of the enemy: only what troops under it have seen, known to
 ## it after a rider has covered the ground from the troops to the commander.
-func _look(key: String, st: Dictionary, units: Array) -> void:
+func _look(key: String, st: Dictionary, units: Array, hq_at = null) -> void:
 	var now: float = game.game_seconds
 	var seen: Dictionary = pictures.get(key, {})
 	pictures[key] = seen
 	if units.is_empty():
 		return
 	var mine: String = Combat.camp(str(units[0].info["side"]))
-	var mid := _mid(units)
+	var mid: Vector2 = hq_at if hq_at != null else _mid(units)
 	var spread: float = clampf(0.45 - 0.035 * float(_rated(st["cmd"], "staff")), 0.05, 0.4)
 	for e in game.counters:
 		if not e.active or e.kind == "hq" or Combat.camp(str(e.info["side"])) == mine:
@@ -167,14 +172,25 @@ func _look(key: String, st: Dictionary, units: Array) -> void:
 			continue
 		var err: float = (_roll(key, "count%d" % e.uid) * 2.0 - 1.0) * spread
 		var first: Vector2 = seen[e.uid]["first"] if seen.has(e.uid) else e.center
-		seen[e.uid] = {
+		var sight := {
 			"uid": e.uid, "at": e.center, "seen": now, "first": first,
 			"closing": first.distance_to(mid) - e.center.distance_to(mid) >= CLOSING,
 			"known": now + by.center.distance_to(mid) / game.COURIER_SPEED,
 			"men": float(e.men) * (1.0 + err), "guns": e.guns, "kind": e.kind,
 			"formed": e.morale_state < Combat.RETREATING}
+		# One rider at a time: a sighting on the road is not overtaken by a newer one, or an
+		# enemy watched without a break would never be reported at all.
+		if not seen.has(e.uid):
+			seen[e.uid] = sight
+		elif not seen[e.uid].has("next"):
+			seen[e.uid]["next"] = sight
 	for uid in seen.keys():
-		if now - float(seen[uid]["seen"]) > CONTACT_AGE:
+		var k: Dictionary = seen[uid]
+		if k.has("next") and float(k["next"]["known"]) <= now and float(k["known"]) <= now:
+			seen[uid] = k["next"]
+			k = seen[uid]
+		var newest: float = float(k["next"]["seen"]) if k.has("next") else float(k["seen"])
+		if now - newest > CONTACT_AGE:
 			seen.erase(uid)
 
 
@@ -553,10 +569,34 @@ func tick() -> void:
 		if now >= float(st["look"]):
 			st["look"] = now + LOOK_EVERY
 			_look(key, st, st["roles"].keys())
+			_guns_in_danger(st)
 		_dress(st)
 		if now >= float(st["next"]):
 			st["next"] = now + float(st["every"])
 			_think(st)
+
+
+## A battery with formed enemy infantry inside rifle range and no infantry or cavalry of its own
+## beside it limbers up and goes back out of range. Its own commander sees to this; he does not
+## wait for the divisional staff. (A first guess, built here and not into the combat rules, so
+## that the history test does not move. Hohenlohe's Letters on Artillery complain that Prussian
+## batteries in 1866 went back too readily under infantry fire; cited from memory, to be checked.)
+func _guns_in_danger(st: Dictionary) -> void:
+	var now: float = game.game_seconds
+	for c in _with_role(st, "guns"):
+		if c.kind != "artillery" or c.morale_state >= Combat.RETREATING or c.guns <= 0:
+			continue
+		if now - float(st["flags"].get("gunback%d" % c.uid, -INF)) < 600.0:
+			continue
+		var foe = combat._formed_enemy_near(c, GUN_DANGER, true)
+		if foe == null or not combat.sees(c, foe) or not combat.escort_of(c).is_empty():
+			continue
+		st["flags"]["gunback%d" % c.uid] = now
+		st["flags"]["gun%d" % c.uid] = now
+		var back: Vector2 = c.center + (c.center - foe.center).normalized() * GUN_BACK
+		_send(st, c, back, "advance")
+		_note(st, "%s has enemy infantry within %d m and nothing to cover it: limbers up and goes back towards %s." % [
+			c.info["name"], int(combat.gap(c, foe) * 100.0), _near_name(back)])
 
 
 ## Halted troops turn to the front their commander has given them.
@@ -830,7 +870,7 @@ func _weigh(st: Dictionary, contacts: Array) -> bool:
 				c.halt()
 		_note(st, "%s; odds %.1f to 1, short of %.1f. Halts %d m short, guns in action, and asks for support." % [
 			says, odds, WEIGH_ODDS, int(WAIT_BACK * 100.0)])
-		_report(st, mid, "I find %s. I have halted short of it with my guns in action and ask for support before I attack." % says)
+		_report(st, mid, "I find %s. I have halted short of it with my guns in action and ask for support before I attack." % says, "support")
 		return true
 	st["flags"]["weighed"] = true
 	_note(st, "%s; odds %.1f to 1, short of %.1f, no open flank seen. Attacks at once all the same." % [says, odds, WEIGH_ODDS])
@@ -916,11 +956,11 @@ func _spent(st: Dictionary, _contacts: Array) -> bool:
 		st["face"] = dir
 		_note(st, "the command is spent (%d%% lost, %d%% of the infantry shaken, no reserve): breaks off towards %s to re-form." % [
 			int((1.0 - men / start) * 100.0), int(bad / maxf(1.0, men) * 100.0), _near_name(back)])
-		_report(st, mid, "%s. I am breaking off and falling back towards %s to re-form." % [lost, _near_name(back)])
+		_report(st, mid, "%s. I am breaking off and falling back towards %s to re-form." % [lost, _near_name(back)], "spent")
 	else:
 		_note(st, "the command is spent (%d%% lost, %d%% shaken, no reserve). Ordered to the letter: holds on and asks for help." % [
 			int((1.0 - men / start) * 100.0), int(bad / maxf(1.0, men) * 100.0)])
-		_report(st, mid, "%s. I hold on as ordered, but I cannot do so long without support." % lost)
+		_report(st, mid, "%s. I hold on as ordered, but I cannot do so long without support." % lost, "spent")
 	return true
 
 
