@@ -3,10 +3,49 @@ extends RefCounted
 ## view), the report book, the list of keys, and the result at the end. main.gd holds the game;
 ## this only builds controls on its UI layer and calls begin_battle and end_battle.
 
+const Look := preload("res://scripts/look.gd")
+
 const PAUSE_RULES := [
 	["limited", "Limited pause: you may stop the clock to look, but it runs while you write an order"],
 	["none", "No pause: the clock never stops"],
 	["free", "Free pause: stop the clock whenever you like, and write orders while it is stopped"],
+]
+
+const PAUSE_SHORT := ["Limited pause", "No pause", "Free pause"]
+const ENEMY_CHOICES := [
+	["He thinks for himself", "His commanders decide from what is reported to them, and their orders ride by courier like yours."],
+	["He follows the record", "He does what he did on the day, hour by hour, whatever you do."],
+]
+const HELP_TABLE := [
+	["Command", [
+		["Left-click", "Select a formation (or pick it in Your command, on the left)"],
+		["Tab", "Address the order to its brigade, division, corps or army"],
+		["O or Enter", "Write an order in your own words; a courier carries it"],
+		["Right-click the map", "Begin an order to go there. With your own headquarters selected: ride there yourself"],
+		["While writing", "Click a place or a unit to put its name in; right-click marks a point"],
+		["R", "Send a fast rider to recall the last courier"],
+		["B", "Show a brigade of yours as battalions, or put it together again"],
+		["Esc", "Put the order away; let go of the selection"],
+	]],
+	["The clock", [
+		["Space", "Run or stop the clock"],
+		["[  ]", "Slower, faster"],
+		["T", "The true view: everything the umpire knows, and his notes"],
+		["F10", "End the battle now and see the result"],
+	]],
+	["The view", [
+		["W A S D, right-drag", "Move over the field"],
+		["Wheel", "Come closer or go further off"],
+		["Q  E", "Turn the view"],
+		["Middle-drag, Page Up, Page Down", "Turn and tilt"],
+		["C", "The field in 3D, or the flat-on map table"],
+		["M", "Landscape, landscape with contours, or the map"],
+		["G", "Close to: troops as figures or as counters"],
+		["K", "The day's rain and thick air, or fair weather"],
+		["V", "How steeply the heights are drawn"],
+		["F2", "Put the panels away for a clear view, or bring them back"],
+		["F1", "This list"],
+	]],
 ]
 
 const HELP := """KEYS
@@ -42,6 +81,16 @@ var briefing: Label
 var seat_list: Array = []
 var reports: RichTextLabel
 var reports_title: Label
+var reports_panel: PanelContainer
+var reports_fold: Button
+var seat_buttons: Array = []
+var side_buttons: Array = []
+var seat_box: VBoxContainer
+var pause_buttons: Array = []
+var enemy_buttons: Array = []
+var pause_hint: Label
+var enemy_hint: Label
+var shown_camp := "prussia"
 var help: PanelContainer
 var result_screen: Control
 var result_text: RichTextLabel
@@ -93,6 +142,7 @@ func _centred(parent: Control, width: float) -> VBoxContainer:
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	parent.add_child(centre)
 	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", Look.solid_style())
 	panel.custom_minimum_size = Vector2(width, 0.0)
 	centre.add_child(panel)
 	return _padded(panel, 20)
@@ -102,31 +152,66 @@ func _centred(parent: Control, width: float) -> VBoxContainer:
 
 func _build_reports() -> void:
 	var panel := PanelContainer.new()
+	reports_panel = panel
 	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	layer.add_child(panel)
-	var box := _padded(panel, 8)
-	reports_title = Label.new()
-	reports_title.text = "Reports"
-	box.add_child(reports_title)
+	var box := _padded(panel, 10)
+	box.add_theme_constant_override("separation", 6)
+	var head := HBoxContainer.new()
+	box.add_child(head)
+	reports_title = Look.kicker("Dispatches")
+	reports_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(reports_title)
+	reports_fold = Button.new()
+	reports_fold.text = "Hide"
+	reports_fold.focus_mode = Control.FOCUS_NONE
+	reports_fold.add_theme_font_size_override("font_size", 14)
+	reports_fold.tooltip_text = "Fold the dispatches away, or open them"
+	reports_fold.pressed.connect(func():
+		reports.visible = not reports.visible
+		reports_fold.text = "Hide" if reports.visible else "Show"
+		panel.reset_size()
+		game._update_hud())
+	head.add_child(reports_fold)
 	reports = RichTextLabel.new()
-	reports.custom_minimum_size = Vector2(520.0, 205.0)
+	reports.bbcode_enabled = true
+	reports.custom_minimum_size = Vector2(470.0, 214.0)
 	reports.scroll_following = true
 	reports.selection_enabled = false
 	reports.focus_mode = Control.FOCUS_NONE
 	reports.add_theme_font_size_override("normal_font_size", 16)
+	reports.add_theme_font_size_override("bold_font_size", 16)
+	reports.add_theme_constant_override("line_separation", 1)
 	box.add_child(reports)
 
 
 func show_reports() -> void:
-	var lines: PackedStringArray = game.report_lines()
-	var sig := "%d|%s|%s" % [lines.size(), lines[lines.size() - 1] if lines.size() > 0 else "", str(game.true_view)]
+	var entries: Array = game.report_entries()
+	var sig := "%d|%s|%s" % [entries.size(), entries[entries.size() - 1]["text"] if entries.size() > 0 else "", str(game.true_view)]
 	if sig == _reports_sig:
 		return
 	_reports_sig = sig
-	reports_title.text = "Reports and umpire's notes" if game.true_view else "Reports (newest last)"
-	reports.text = "\n\n".join(lines)
+	reports_title.text = "DISPATCHES AND THE UMPIRE'S NOTES" if game.true_view else "DISPATCHES (NEWEST LAST)"
+	var brass := Look.BRASS.lightened(0.3).to_html(false)
+	var faint := Look.FAINT.darkened(0.1).to_html(false)
+	var out := PackedStringArray()
+	for e in entries:
+		if e["umpire"]:
+			out.append("[color=#%s]Umpire: %s[/color]" % [faint, _plain(str(e["text"]))])
+		else:
+			out.append("[color=#%s][b]%s[/b][/color]  %s" % [brass, e["time"], _plain(str(e["text"]))])
+	reports.text = "\n[font_size=6] [/font_size]\n".join(out)
+
+
+## While an order is being written the dispatches give up some of their height to the form.
+func make_room(writing: bool) -> void:
+	var tall := 96.0 if writing else 214.0
+	if reports.custom_minimum_size.y != tall:
+		reports.custom_minimum_size.y = tall
+		reports_panel.reset_size.call_deferred()
+		reports.scroll_to_line.call_deferred(maxi(0, reports.get_line_count() - 1))
 
 
 # ------------------------------------------------------------------- keys ----
@@ -134,82 +219,278 @@ func show_reports() -> void:
 func _build_help() -> void:
 	help = PanelContainer.new()
 	help.visible = false
-	help.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	help.add_theme_stylebox_override("panel", Look.solid_style())
 	help.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	help.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	help.grow_vertical = Control.GROW_DIRECTION_BOTH
 	layer.add_child(help)
-	var text := Label.new()
-	text.text = HELP
-	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_padded(help, 18).add_child(text)
+	var box := _padded(help, 20)
+	var title := Label.new()
+	title.text = "The keys"
+	title.add_theme_font_size_override("font_size", 28)
+	box.add_child(title)
+	box.add_child(HSeparator.new())
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 34)
+	box.add_child(columns)
+	var left := VBoxContainer.new()
+	var right := VBoxContainer.new()
+	columns.add_child(left)
+	columns.add_child(right)
+	for i in HELP_TABLE.size():
+		var into: VBoxContainer = left if i < 2 else right
+		into.add_child(Look.kicker(str(HELP_TABLE[i][0])))
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 16)
+		grid.add_theme_constant_override("v_separation", 3)
+		into.add_child(grid)
+		for pair in HELP_TABLE[i][1]:
+			var key := Label.new()
+			key.text = str(pair[0])
+			key.add_theme_font_override("font", Look.font(700))
+			key.add_theme_font_size_override("font_size", 16)
+			key.add_theme_color_override("font_color", Look.BRASS.lightened(0.45))
+			key.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			key.custom_minimum_size = Vector2(190.0, 0.0)
+			grid.add_child(key)
+			var what := Label.new()
+			what.text = str(pair[1])
+			what.add_theme_font_size_override("font_size", 16)
+			what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			what.custom_minimum_size = Vector2(330.0, 0.0)
+			grid.add_child(what)
+		var gap := Control.new()
+		gap.custom_minimum_size = Vector2(0.0, 10.0)
+		into.add_child(gap)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	box.add_child(row)
+	var shut := Button.new()
+	shut.text = "  Close (F1)  "
+	shut.focus_mode = Control.FOCUS_NONE
+	shut.pressed.connect(toggle_help)
+	row.add_child(shut)
 
 
 func toggle_help() -> void:
 	help.visible = not help.visible
+	if help.visible:
+		help.move_to_front()
 
 
 # --------------------------------------------------------- opening screen ----
 
+func _hint() -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", 15)
+	l.add_theme_color_override("font_color", Look.FAINT)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+## A row of buttons of which one is down. Returns the buttons; `chosen(i)` runs on a press.
+func _choice(into: Container, names: Array, chosen: Callable) -> Array:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	into.add_child(row)
+	var group := ButtonGroup.new()
+	var out: Array = []
+	for i in names.size():
+		var b := Button.new()
+		b.text = "  %s  " % names[i]
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = i == 0
+		b.pressed.connect(func(): chosen.call(i))
+		row.add_child(b)
+		out.append(b)
+	return out
+
+
 func _build_start() -> void:
 	start = _screen()
-	var box := _centred(start, 760.0)
-	var title := Label.new()
-	title.text = str(game.scenario["title"])
-	title.add_theme_font_size_override("font_size", 38)
-	box.add_child(title)
-	var ask := Label.new()
-	ask.text = "Whose place will you take?"
-	box.add_child(ask)
+	start.color = Color(0.04, 0.036, 0.03, 0.80)
+	# The pickers of the earlier builds hold the choices (the tests set them); the buttons below drive them.
 	seat_pick = OptionButton.new()
 	seat_list = game.seats()
 	for s in seat_list:
 		seat_pick.add_item(str(s["label"]))
-	seat_pick.item_selected.connect(func(_i): _brief())
-	box.add_child(seat_pick)
 	pause_pick = OptionButton.new()
 	for rule in PAUSE_RULES:
 		pause_pick.add_item(str(rule[1]))
-	box.add_child(pause_pick)
-	fog_box = CheckBox.new()
-	fog_box.text = "Reported view: the enemy is shown only where your troops can see him (T shows everything)"
-	fog_box.button_pressed = true
-	box.add_child(fog_box)
-	staff_box = CheckBox.new()
-	staff_box.text = "Staffs: a commander given an order sets his own line, reserve and guns, and thinks again as reports reach him"
-	staff_box.button_pressed = true
-	box.add_child(staff_box)
 	enemy_pick = OptionButton.new()
-	enemy_pick.add_item("The enemy thinks for himself: his commanders decide from what is reported to them (new)")
-	enemy_pick.add_item("The enemy follows the record: he does what he did on the day, whatever you do")
-	box.add_child(enemy_pick)
+	enemy_pick.add_item("The enemy thinks for himself")
+	enemy_pick.add_item("The enemy follows the record")
+	for held in [seat_pick, pause_pick, enemy_pick]:
+		held.visible = false
+		start.add_child(held)
+
+	var box := _centred(start, 1240.0)
+	box.add_theme_constant_override("separation", 10)
+	box.add_child(Look.kicker("The Austro-Prussian War   ·   Bohemia   ·   3 July 1866"))
+	var title := Label.new()
+	title.text = "Königgrätz"
+	title.add_theme_font_override("font", Look.font(500, 1))
+	title.add_theme_font_size_override("font_size", 60)
+	box.add_child(title)
+	var under := Label.new()
+	under.text = "The battle of Sadowa, fought as a Kriegsspiel: you command by written orders, and your generals carry them out in their own way."
+	under.add_theme_color_override("font_color", Look.FAINT)
+	box.add_child(under)
+	box.add_child(HSeparator.new())
+
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 26)
+	box.add_child(columns)
+
+	# Left: whose place to take.
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(400.0, 0.0)
+	left.add_theme_constant_override("separation", 8)
+	columns.add_child(left)
+	left.add_child(Look.kicker("Whose place will you take?"))
+	side_buttons = _choice(left, ["Prussia", "Austria and Saxony"], func(i): _show_camp("prussia" if i == 0 else "austria"))
+	for b in side_buttons:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 20)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(400.0, 452.0)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left.add_child(scroll)
+	seat_box = VBoxContainer.new()
+	seat_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seat_box.add_theme_constant_override("separation", 3)
+	scroll.add_child(seat_box)
+	var seats_group := ButtonGroup.new()
+	for i in seat_list.size():
+		var s: Dictionary = seat_list[i]
+		var b := Button.new()
+		b.text = "%s\n%s" % [s["who"], s["what"]]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.toggle_mode = true
+		b.button_group = seats_group
+		b.button_pressed = i == 0
+		b.add_theme_font_size_override("font_size", 17)
+		b.add_theme_constant_override("line_spacing", -3)
+		b.set_meta("camp", s["camp"])
+		b.pressed.connect(func():
+			seat_pick.select(i)
+			_brief())
+		seat_box.add_child(b)
+		seat_buttons.append(b)
+
+	columns.add_child(VSeparator.new())
+
+	# Right: the situation, and the rules of the day.
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 8)
+	columns.add_child(right)
+	right.add_child(Look.kicker("The situation at 8 o'clock"))
 	briefing = Label.new()
 	briefing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	briefing.custom_minimum_size = Vector2(720.0, 230.0)
-	box.add_child(briefing)
+	briefing.custom_minimum_size = Vector2(740.0, 236.0)
+	briefing.add_theme_constant_override("line_spacing", 1)
+	right.add_child(briefing)
+	right.add_child(HSeparator.new())
+	right.add_child(Look.kicker("The enemy"))
+	enemy_hint = _hint()
+	enemy_buttons = _choice(right, [ENEMY_CHOICES[0][0], ENEMY_CHOICES[1][0]], func(i):
+		enemy_pick.select(i)
+		_brief())
+	right.add_child(enemy_hint)
+	right.add_child(Look.kicker("The clock"))
+	pause_hint = _hint()
+	pause_buttons = _choice(right, PAUSE_SHORT, func(i):
+		pause_pick.select(i)
+		_brief())
+	right.add_child(pause_hint)
+	right.add_child(Look.kicker("What you see, and who thinks"))
+	fog_box = CheckBox.new()
+	fog_box.text = "Reported view: the enemy is shown only where your troops can see him"
+	fog_box.tooltip_text = "Off, or with T during the battle, everything on the field is shown, with the umpire's notes."
+	fog_box.button_pressed = true
+	right.add_child(fog_box)
+	staff_box = CheckBox.new()
+	staff_box.text = "Staffs: a commander given an order sets his own line, reserve and guns, and thinks again"
+	staff_box.tooltip_text = "Off, a formation given an order moves as one body and does nothing you did not write."
+	staff_box.button_pressed = true
+	right.add_child(staff_box)
+
+	box.add_child(HSeparator.new())
 	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation", 10)
 	box.add_child(row)
 	var table := Button.new()
-	table.text = "Test table (no battle: move counters freely)"
-	table.pressed.connect(func(): start.visible = false)
+	table.text = "  Test table  "
+	table.tooltip_text = "No battle: both armies laid out, to be looked over and moved by hand (U)."
+	table.pressed.connect(func():
+		start.visible = false
+		game._update_hud())
 	row.add_child(table)
+	var leave := Button.new()
+	leave.text = "  Quit  "
+	leave.pressed.connect(func(): game.get_tree().quit())
+	row.add_child(leave)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(gap)
 	var begin := Button.new()
-	begin.text = "   Begin the battle   "
-	begin.add_theme_font_size_override("font_size", 22)
+	begin.text = "     Begin the battle     "
+	begin.add_theme_font_size_override("font_size", 24)
+	Look.primary(begin)
 	begin.pressed.connect(_begin)
 	row.add_child(begin)
+	_show_camp("prussia")
+	_brief()
+
+
+## List the seats of one side.
+func _show_camp(camp: String) -> void:
+	shown_camp = camp
+	var first := -1
+	var held := false
+	for i in seat_buttons.size():
+		var mine: bool = str(seat_buttons[i].get_meta("camp")) == camp
+		seat_buttons[i].visible = mine
+		if mine and first < 0:
+			first = i
+		if mine and i == seat_pick.selected:
+			held = true
+	if not held and first >= 0:
+		seat_pick.select(first)
 	_brief()
 
 
 func show_start() -> void:
 	start.visible = true
+	start.move_to_front()
+	game._update_hud()
 
 
 func _brief() -> void:
-	if seat_list.is_empty():
+	if seat_list.is_empty() or briefing == null:
 		return
 	var s: Dictionary = seat_list[seat_pick.selected]
+	# The buttons follow the choices, whoever made them.
+	for i in seat_buttons.size():
+		seat_buttons[i].set_pressed_no_signal(i == seat_pick.selected)
+	if str(s["camp"]) != shown_camp:
+		shown_camp = str(s["camp"])
+		for b in seat_buttons:
+			b.visible = str(b.get_meta("camp")) == shown_camp
+	for i in side_buttons.size():
+		side_buttons[i].set_pressed_no_signal((i == 0) == (shown_camp == "prussia"))
+	for i in enemy_buttons.size():
+		enemy_buttons[i].set_pressed_no_signal(i == enemy_pick.selected)
+	for i in pause_buttons.size():
+		pause_buttons[i].set_pressed_no_signal(i == pause_pick.selected)
+	if enemy_hint != null:
+		enemy_hint.text = str(ENEMY_CHOICES[enemy_pick.selected][1])
+	if pause_hint != null:
+		pause_hint.text = str(PAUSE_RULES[pause_pick.selected][1]).get_slice(": ", 1).capitalize().substr(0, 1) \
+			+ str(PAUSE_RULES[pause_pick.selected][1]).get_slice(": ", 1).substr(1) + "."
 	var hq = s["hq"]
 	var prussian: bool = str(hq.info["side"]) == "prussia"
 	var text := "It is 8 o'clock on the morning of 3 July 1866, in Bohemia. "
@@ -228,11 +509,9 @@ func _brief() -> void:
 	else:
 		text += "You command your own formation only. Orders from above will reach you as the day goes on; the rest " \
 			+ "of the army acts on its own orders. "
-	text += "Formations of your own side that are not yours do what they did on the day. The enemy thinks for himself, " \
-		+ "or follows the record, as you choose below.\n\n" \
-		+ "You command by writing orders in your own words. A courier carries each one, and the commander who gets " \
+	text += "\n\nYou command by writing orders in your own words. A courier carries each one, and the commander who gets " \
 		+ "it may obey, use his judgement, ask, delay or misread it, according to his character. " \
-		+ "The battle ends at half past six in the evening, or when you press F10."
+		+ "The battle ends at half past six in the evening, or when you choose to end it."
 	briefing.text = text
 
 
@@ -247,25 +526,30 @@ func _begin() -> void:
 
 func _build_result() -> void:
 	result_screen = _screen()
-	var box := _centred(result_screen, 900.0)
+	result_screen.color = Color(0.04, 0.036, 0.03, 0.74)
+	var box := _centred(result_screen, 980.0)
+	box.add_child(Look.kicker("The evening of 3 July 1866   ·   the umpire's account"))
 	result_text = RichTextLabel.new()
 	result_text.bbcode_enabled = true
-	result_text.custom_minimum_size = Vector2(860.0, 640.0)
+	result_text.custom_minimum_size = Vector2(940.0, 640.0)
 	result_text.focus_mode = Control.FOCUS_NONE
 	box.add_child(result_text)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END
 	box.add_child(row)
 	var look := Button.new()
-	look.text = "Look over the field (F10 comes back here)"
-	look.pressed.connect(func(): result_screen.visible = false)
+	look.text = "  Look over the field (F10 comes back here)  "
+	look.pressed.connect(func():
+		result_screen.visible = false
+		game._update_hud())
 	row.add_child(look)
 	var again := Button.new()
-	again.text = "Play again"
+	again.text = "  Play again  "
+	Look.primary(again)
 	again.pressed.connect(func(): game.get_tree().reload_current_scene())
 	row.add_child(again)
 	var leave := Button.new()
-	leave.text = "Quit"
+	leave.text = "  Quit  "
 	leave.pressed.connect(func(): game.get_tree().quit())
 	row.add_child(leave)
 
@@ -279,12 +563,14 @@ static func _plain(text: String) -> String:
 
 
 func result_bbcode(r: Dictionary) -> String:
-	var t := "[font_size=28]%s[/font_size]\n" % _plain(str(game.scenario["title"]))
-	t += "%s  You were %s.\n\n" % [_plain(str(r["reason"])), _plain(str(r["seat"]))]
-	t += "[font_size=20]%s[/font_size]\n\n" % _plain(str(r["verdict"]))
+	var brass := Look.BRASS.lightened(0.35).to_html(false)
+	var faint := Look.FAINT.to_html(false)
+	var t := "[font_size=34]%s[/font_size]\n" % _plain(str(game.scenario["title"]))
+	t += "[color=#%s]%s  You were %s.[/color]\n\n" % [faint, _plain(str(r["reason"])), _plain(str(r["seat"]))]
+	t += "[font_size=22][color=#%s]%s[/color][/font_size]\n\n" % [brass, _plain(str(r["verdict"]))]
 	t += "[table=7]"
 	for head in ["", "Men", "Lost", "On the day", "Unwounded prisoners", "On the day", "Guns lost (on the day)"]:
-		t += "[cell][b]%s  [/b][/cell]" % head
+		t += "[cell padding=0,2,18,6][color=#%s]%s[/color][/cell]" % [faint, head]
 	for s in r["sides"]:
 		var row: Dictionary = r["sides"][s]
 		var past: Dictionary = r["past"].get(s, {})
@@ -302,12 +588,12 @@ func result_bbcode(r: Dictionary) -> String:
 		"empty": PackedStringArray()}
 	for p in r["places"]:
 		held[p["holder"]].append(str(p["name"]))
-	t += "[b]The ground at the end[/b]\n"
+	t += "[color=#%s][b]THE GROUND AT THE END[/b][/color]\n" % brass
 	for pair in [["prussia", "Held by Prussian infantry"], ["austria", "Held by the Austrians and Saxons"],
 			["contested", "Still fought over"], ["empty", "Held by nobody"]]:
 		if held[pair[0]].size() > 0:
 			t += "%s: %s.\n" % [pair[1], _plain(", ".join(held[pair[0]]))]
-	t += "\n[b]Your orders, as the umpire saw them[/b]\n"
+	t += "\n[color=#%s][b]YOUR ORDERS, AS THE UMPIRE SAW THEM[/b][/color]\n" % brass
 	t += "What you were not told at the time: couriers lost, how each order was understood, and what was done about it.\n\n"
 	if r["orders"].is_empty():
 		t += "You sent no orders.\n"
@@ -320,3 +606,5 @@ func show_result() -> void:
 	result_text.text = result_bbcode(game.result())
 	result_text.scroll_to_line(0)
 	result_screen.visible = true
+	result_screen.move_to_front()
+	game._update_hud()

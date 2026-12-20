@@ -48,6 +48,7 @@ and prints any script errors:
 `res://tests/orders_play.gd` stages each rule for carrying orders out (steps, limits, misreads, questions, counter-orders, recall).
 `res://tests/reactions_checks.gd` does the same for local initiative (alarm, counter-charge, support).
 `res://tests/command_checks.gd` plays three mornings with the army commanders and commander-in-chief the computer plays (Moltke attacking, Benedek defending, and the enemy following the record as before).
+`res://tests/ui_checks.gd` begins a battle from three seats and presses every button on the panels.
 `res://tests/staff_checks.gd` does the same for the staffs of the player's subordinates (line, reserve and guns set to a task; the reserve put in; a flank met; a strong objective weighed; a spent command broken off).
 
 ### Testing against history
@@ -122,6 +123,35 @@ Press F5 and the opening screen asks whose place you will take:
 
 "Test table" on the opening screen skips the battle and leaves the counters to be moved by hand (U), as
 before. `res://tests/battle_play.gd` plays the whole day headless from three seats and prints each result.
+
+### The screen
+
+Everything can be done with the mouse; the keys are short cuts (F1 lists them).
+
+- **Along the top:** who you are, the weather, the clock, a button that runs or stops it, and four
+  speeds (true rate, and 10, 60 or 300 times it). On the right, View (3D or map table, the ground
+  style, the relief, figures, the weather), the true view, and the keys. Menu ends the battle or
+  starts again.
+- **Your command** (left): your formations as a list that opens level by level, an army down to its
+  brigades. Each line has a dot for how it stands (green steady, amber shaken, red broken), a
+  cross if it is in action or an arrow if it is marching, and its strength. A click selects the
+  formation as a whole; a double click goes there. A question mark is a commander waiting for
+  your answer.
+- **The card** (bottom left) is the selected formation: commander, strength, state in words, what it
+  is doing, and a row of buttons for who the order goes to (the brigade, its division, corps or
+  army: what Tab steps through). Write an order opens the order form. The enemy gets a kind and a
+  rough strength only. In the true view the umpire's figures follow in small type.
+- **The small map** (bottom) is the whole field with every body you know of and the part on the
+  screen; click or drag on it to look there.
+- **Dispatches** (bottom right): reports as they reach you, with the hour each arrived.
+- **The order form** opens on the right: who it goes to and how long the ride is, your words, the
+  chief of staff's read-back, and Send by courier (Ctrl+Enter).
+- F2 puts every panel away for a clear view of the field and brings them back.
+
+The window opens maximised, and the panels keep their proportions on any screen size (they are
+laid out for 1600 by 900 and scaled). The panels are built in `scripts/hud.gd` and
+`scripts/battle_ui.gd`, their look in `scripts/look.gd`; `res://tests/ui_checks.gd` presses every
+button from three seats. They show only what the rules already let the player know, and change no rule.
 
 ### How orders work
 
