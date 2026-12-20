@@ -7,6 +7,10 @@ extends SceneTree
 
 var seats := ["Moltke", "Benedek", "Prince August"]
 var hours := 10.5
+var enemy := "thinks"
+var armies := false
+var order := "Attack Chlum so that the enemy centre is broken."
+var own_order := true
 var frame := 0
 
 
@@ -17,6 +21,14 @@ func _initialize() -> void:
 			seats = [kv[1]]
 		elif kv[0] == "--hours":
 			hours = float(kv[1])
+		elif kv[0] == "--armies":
+			armies = true                               # one order to each army: "--armies" or "--armies=Hold Chlum."
+			if kv.size() > 1:
+				order = kv[1]
+		elif kv[0] == "--enemy":
+			enemy = kv[1]                               # "thinks" (the default) or "record"
+		elif kv[0] == "--no-order":
+			own_order = false                           # the player gives no order: his troops stand
 
 
 func _process(_delta: float) -> bool:
@@ -44,6 +56,7 @@ func _play(who: String) -> void:
 	ui._brief()
 	print("\n================ ", ui.seat_list[pick]["label"])
 	print(ui.briefing.text)
+	ui.enemy_pick.select(0 if enemy == "thinks" else 1)
 	ui._begin()
 	var hidden := 0
 	var foes := 0
@@ -52,9 +65,20 @@ func _play(who: String) -> void:
 			foes += 1
 			hidden += 0 if c.visible else 1
 	print("Enemy counters hidden at the start: %d of %d" % [hidden, foes])
+	# --armies: the same order to each of his armies (or, for an army commander, his whole command).
+	var done := {}
+	for c in game.counters:
+		if armies and c.kind == "infantry" and game.commands(c) and not done.has(str(c.path[0])):
+			done[str(c.path[0])] = true
+			game._select(c)
+			game.scope = c.path.size()
+			game._refresh_group()
+			game._open_order_panel(order)
+			print(game.order_title.text)
+			game._send_order()
 	# One order to the first formation of his own that is not his headquarters.
 	for c in game.counters:
-		if c.kind == "infantry" and game.commands(c):
+		if own_order and not armies and c.kind == "infantry" and game.commands(c):
 			game._select(c)
 			game.scope = 1
 			game._refresh_group()
@@ -101,6 +125,10 @@ func _play(who: String) -> void:
 	print("Decisions taken by the staffs of the player's subordinates: ", game.staff.log.size())
 	for i in mini(12, game.staff.log.size()):
 		print("  %s  %s: %s" % [game._clock(game.staff.log[i]["at"]), game.staff.log[i]["hq"], game.staff.log[i]["text"]])
+	if game.high != null:
+		print("Decisions of the commanders the computer plays: ", game.high.log.size())
+		for i in mini(60, game.high.log.size()):
+			print("  %s  %s: %s" % [game._clock(game.high.log[i]["at"]), game.high.log[i]["hq"], game.high.log[i]["text"]])
 	print("Reports that reached the player: ", game.report_lines().size())
 	var text: String = ui.result_bbcode(game.result())
 	var strip := RegEx.create_from_string("\\[/?[a-z_]+(=[^\\]]*)?\\]")

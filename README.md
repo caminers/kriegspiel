@@ -47,6 +47,7 @@ and prints any script errors:
 `res://tests/orders_checks.gd` reads the example orders from the design and prints each read-back.
 `res://tests/orders_play.gd` stages each rule for carrying orders out (steps, limits, misreads, questions, counter-orders, recall).
 `res://tests/reactions_checks.gd` does the same for local initiative (alarm, counter-charge, support).
+`res://tests/command_checks.gd` plays three mornings with the army commanders and commander-in-chief the computer plays (Moltke attacking, Benedek defending, and the enemy following the record as before).
 `res://tests/staff_checks.gd` does the same for the staffs of the player's subordinates (line, reserve and guns set to a task; the reserve put in; a flank met; a strong objective weighed; a spent command broken off).
 
 ### Testing against history
@@ -73,6 +74,18 @@ Press F5 and the opening screen asks whose place you will take:
   does what it did on the day: the timed script the history test plays (`tests/history/koniggratz_1866.json`,
   run by `scripts/history_script.gd`). It does not yet react to what you do beyond the local initiative
   every commander has. Your own troops move only on your orders.
+- **A thinking enemy** (the first choice on the opening screen; the other is the record, as before). The
+  enemy's commander-in-chief and his army commanders decide for themselves (`scripts/high_command.gd`), and
+  so do your own army commanders when you play Moltke or Benedek and write an order to an army. Each knows
+  only what his own troops have reported, once a rider could have brought it. The attacker sends every
+  formation at the objective from the side it stands on, keeps the furthest in reserve, and a careful or
+  skilful chief holds his centre back until the flank is up. The defender names what stands behind the key
+  of the position as his reserve, sends it to meet an enemy nobody faces, counter-attacks the key when it
+  is lost, and retreats when that has failed, the road home is threatened or nothing formed is left. Their
+  orders are written in words and ride by courier like yours; they can be queried, delayed, misread or
+  lost. A plan once made is kept until an event changes it. The umpire's notes (lines beginning COMMAND)
+  give every decision and its reason. Every number in it is a first guess, and none of it runs in the
+  history test, which is unchanged.
 - **Staffs** (on by default, a tick box on the opening screen). A commander of yours who is given an order
   does the staff work himself (`scripts/staff.gd`): he puts his infantry in line on the objective, keeps
   a reserve by his character and his army's habit, sites his batteries on ground that sees the objective

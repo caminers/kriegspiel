@@ -86,6 +86,8 @@ func _issue(e: Dictionary) -> void:
 	for c in game.counters:
 		if not c.active or not _matches(c, e):
 			continue
+		if game.high != null and game.high.runs(c):
+			continue                                    # his commander-in-chief thinks for himself in this game
 		if game.commands(c):
 			players.append(c)
 		else:

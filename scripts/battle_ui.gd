@@ -36,6 +36,7 @@ var seat_pick: OptionButton
 var pause_pick: OptionButton
 var fog_box: CheckBox
 var staff_box: CheckBox
+var enemy_pick: OptionButton
 var briefing: Label
 var seat_list: Array = []
 var reports: RichTextLabel
@@ -177,6 +178,10 @@ func _build_start() -> void:
 	staff_box.text = "Staffs: a commander given an order sets his own line, reserve and guns, and thinks again as reports reach him"
 	staff_box.button_pressed = true
 	box.add_child(staff_box)
+	enemy_pick = OptionButton.new()
+	enemy_pick.add_item("The enemy thinks for himself: his commanders decide from what is reported to them (new)")
+	enemy_pick.add_item("The enemy follows the record: he does what he did on the day, whatever you do")
+	box.add_child(enemy_pick)
 	briefing = Label.new()
 	briefing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	briefing.custom_minimum_size = Vector2(720.0, 230.0)
@@ -222,7 +227,8 @@ func _brief() -> void:
 	else:
 		text += "You command your own formation only. Orders from above will reach you as the day goes on; the rest " \
 			+ "of the army acts on its own orders. "
-	text += "The enemy, and every formation that is not yours, does what it did on the day.\n\n" \
+	text += "Formations of your own side that are not yours do what they did on the day. The enemy thinks for himself, " \
+		+ "or follows the record, as you choose below.\n\n" \
 		+ "You command by writing orders in your own words. A courier carries each one, and the commander who gets " \
 		+ "it may obey, use his judgement, ask, delay or misread it, according to his character. " \
 		+ "The battle ends at half past six in the evening, or when you press F10."
@@ -232,7 +238,7 @@ func _brief() -> void:
 func _begin() -> void:
 	start.visible = false
 	game.begin_battle({
-		"hq": seat_list[seat_pick.selected]["hq"], "fog": fog_box.button_pressed, "staff": staff_box.button_pressed,
+		"hq": seat_list[seat_pick.selected]["hq"], "fog": fog_box.button_pressed, "staff": staff_box.button_pressed, "enemy": "thinks" if enemy_pick.selected == 0 else "record",
 		"pause": PAUSE_RULES[pause_pick.selected][0]})
 
 

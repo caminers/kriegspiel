@@ -15077,5 +15077,15 @@
    17.98,
    16.36
   ]
+ },
+ "missions": {
+  "prussia": {
+   "posture": "attack",
+   "key": "Chlum"
+  },
+  "austria": {
+   "posture": "defend",
+   "key": "Chlum"
+  }
  }
 }

@@ -739,6 +739,9 @@ def main():
     S["seed"] = 1866
     S["works"] = WORKS
     S["retreat"] = RETREAT
+    # What each commander-in-chief is there to do, for the commanders the computer plays
+    # (scripts/high_command.gd): attack or defend, and the key of the position.
+    S["missions"] = {"prussia": {"posture": "attack", "key": "Chlum"}, "austria": {"posture": "defend", "key": "Chlum"}}
     # 3 July: the corn stood uncut and "very high" over the open ground (Hohenlohe, Letters on
     # Artillery, pp. 23-24, 67; Prussian staff history pp. 107, 245 for other fields of the war).
     S["standing_corn"] = True
