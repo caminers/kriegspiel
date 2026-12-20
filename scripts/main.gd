@@ -31,6 +31,9 @@ const CAM_DISTANCE := 600.0
 const ZOOM_MIN_3D := 1.5        # the 3D view may come down to a few hundred metres from the ground
 const ZOOM_MIN := 6.0
 const ZOOM_MAX := 340.0
+const SEEN_IN_RAIN := 60.0         # the country fades out about 6 km beyond the point looked at in the rain
+const RAIN_ENDS := 17.0            # o'clock: "late in the afternoon" (a guess at the hour)
+const RAIN_THINS_OVER := 2.0       # hours over which it thins before it ends (a guess)
 const FIGURES_BELOW := 26.0     # closer than this the 3D view shows troops as figures; further off, as counters
 const LATITUDE := 50.3          # of the field, for the height of the sun
 const DECLINATION := 23.0       # of the sun on 3 July
@@ -68,6 +71,9 @@ var perspective := true         # the 3D view; false = the isometric map table o
 var figures_wanted := true      # in the 3D view, troops stand as figures (G turns them back into counters)
 var scenery: Scenery
 var sun: DirectionalLight3D
+var sky_mat: ProceduralSkyMaterial
+var rain: GPUParticles3D
+var weather_shown := true        # the day as it was (rain and thick air); K shows the field in fair weather
 var env: Environment
 var hud: Label
 
@@ -151,7 +157,7 @@ func _ready() -> void:
 
 func _build_world() -> void:
 	env = Environment.new()
-	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat = ProceduralSkyMaterial.new()
 	sky_mat.sky_top_color = Color(0.36, 0.50, 0.70)
 	sky_mat.sky_horizon_color = Color(0.74, 0.80, 0.84)
 	sky_mat.ground_bottom_color = Color(0.62, 0.68, 0.70)
@@ -320,10 +326,13 @@ func _apply_view() -> void:
 		sun.directional_shadow_max_distance = clampf(distance * 3.5, 30.0, 500.0)
 		env.fog_enabled = not map_style
 		env.fog_mode = Environment.FOG_MODE_DEPTH
-		env.fog_depth_begin = distance * 1.2
-		env.fog_depth_end = distance * 1.2 + 420.0
-		env.fog_depth_curve = 0.7
-		env.fog_density = 0.85
+		# In the day's rain the country fades out a few kilometres beyond the point looked at.
+		var thick := _weather() if weather_shown else 0.0
+		env.fog_depth_begin = distance * lerpf(1.2, 0.9, thick)
+		env.fog_depth_end = distance * 1.2 + lerpf(420.0, SEEN_IN_RAIN, thick)
+		env.fog_depth_curve = lerpf(0.7, 1.0, thick)
+		env.fog_density = lerpf(0.85, 1.0, thick)
+		_place_rain(distance, thick)
 	else:
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 		cam.position = back * CAM_DISTANCE
@@ -333,6 +342,8 @@ func _apply_view() -> void:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 		sun.directional_shadow_max_distance = cam.far
 		env.fog_enabled = false
+		if rain != null:
+			rain.emitting = false
 	_keep_above()
 
 
@@ -360,6 +371,62 @@ func _light_the_field() -> void:
 	var low := clampf(1.0 - to_sun.y / 0.5, 0.0, 1.0)                     # warmer and weaker near the horizon
 	sun.light_color = Color(1.0, 0.96, 0.88).lerp(Color(1.0, 0.80, 0.58), low)
 	sun.light_energy = lerpf(0.8, 0.6, low)
+	# Under the rain clouds: a grey sky, flat light, faint shadows.
+	var grey := _weather() if weather_shown else 0.0
+	sun.light_color = sun.light_color.lerp(Color(0.86, 0.88, 0.90), grey)
+	sun.light_energy *= lerpf(1.0, 0.45, grey)
+	sun.shadow_opacity = lerpf(1.0, 0.3, grey)
+	env.ambient_light_color = Color(0.86, 0.92, 1.0).lerp(Color(0.80, 0.82, 0.84), grey)
+	env.ambient_light_energy = lerpf(0.32, 0.50, grey)
+	var haze := Color(0.74, 0.80, 0.84).lerp(Color(0.66, 0.68, 0.69), grey)
+	sky_mat.sky_top_color = Color(0.36, 0.50, 0.70).lerp(Color(0.50, 0.53, 0.56), grey)
+	sky_mat.sky_horizon_color = haze
+	sky_mat.ground_horizon_color = haze
+	sky_mat.ground_bottom_color = Color(0.62, 0.68, 0.70).lerp(haze, grey)
+	env.fog_light_color = haze
+
+
+## How much of the day's weather hangs over the field at this hour, 0 fair to 1 rain and thick
+## air. A drizzle from dawn that "lasted until late in the afternoon" (Hozier); the hours it
+## thinned over are a guess (README, placeholders).
+func _weather() -> float:
+	var hour := game_seconds / 3600.0
+	return clampf((RAIN_ENDS - hour) / RAIN_THINS_OVER, 0.0, 1.0)
+
+
+## The rain falls in front of the eye, wherever the camera stands.
+func _place_rain(distance: float, thick: float) -> void:
+	if rain == null:
+		rain = GPUParticles3D.new()
+		rain.amount = 900
+		rain.lifetime = 0.7
+		rain.local_coords = true
+		rain.visibility_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4))
+		var fall := ParticleProcessMaterial.new()
+		fall.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		fall.emission_box_extents = Vector3(0.16, 0.10, 0.10)
+		fall.spread = 2.0
+		fall.initial_velocity_min = 0.22
+		fall.initial_velocity_max = 0.28
+		fall.gravity = Vector3.ZERO
+		rain.process_material = fall
+		var drop := QuadMesh.new()
+		drop.size = Vector2(0.0003, 0.005)
+		var wet := StandardMaterial3D.new()
+		wet.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		wet.albedo_color = Color(0.88, 0.90, 0.93, 0.20)
+		wet.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		wet.billboard_keep_scale = true
+		drop.material = wet
+		rain.draw_pass_1 = drop
+		cam.add_child(rain)
+	rain.emitting = thick > 0.05 and terrain.style != 2
+	rain.amount_ratio = clampf(thick, 0.05, 1.0)
+	rain.position = Vector3(0.0, 0.04 * distance, -0.22 * distance)
+	rain.scale = Vector3.ONE * distance
+	# straight down in the world, whichever way the camera is tilted
+	(rain.process_material as ParticleProcessMaterial).direction = cam.global_transform.basis.inverse() * Vector3.DOWN
 
 
 func _build_hud() -> void:
@@ -582,6 +649,10 @@ func _on_key(key: Key) -> void:
 			_apply_view()
 		KEY_G:
 			figures_wanted = not figures_wanted
+			_apply_view()
+		KEY_K:
+			weather_shown = not weather_shown
+			_light_the_field()
 			_apply_view()
 		KEY_V:
 			exaggeration_index = (exaggeration_index + 1) % EXAGGERATIONS.size()
