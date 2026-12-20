@@ -84,7 +84,12 @@ Press F5 and the opening screen asks whose place you will take:
   is lost, and retreats when that has failed, the road home is threatened or nothing formed is left. Their
   orders are written in words and ride by courier like yours; they can be queried, delayed, misread or
   lost. A plan once made is kept until an event changes it. The umpire's notes (lines beginning COMMAND)
-  give every decision and its reason. Every number in it is a first guess, and none of it runs in the
+  give every decision and its reason. Nobody is thrown head-on at a stronger enemy: a division that finds
+  more than it can beat on its objective, or across its road, goes round an open flank if it can, and
+  otherwise halts with its guns in action and asks for support until its neighbours are up; only a bold
+  man who counts the fight about even goes straight in. A skilful chief holds the formations nearest the
+  enemy in front of him until those with furthest to come are up, and then all attack together. Every
+  number in it is a first guess, and none of it runs in the
   history test, which is unchanged.
 - **Staffs** (on by default, a tick box on the opening screen). A commander of yours who is given an order
   does the staff work himself (`scripts/staff.gd`): he puts his infantry in line on the objective, keeps

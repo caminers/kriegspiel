@@ -229,11 +229,12 @@ func _process(_delta: float) -> bool:
 	check(with_role(st, "guard").is_empty() and with_role(st, "line").size() == 2, "nobody is turned aside")
 	check(reports(msg_from).contains("ask for instructions"), "he asks for instructions")
 
-	print("\nThe objective is found strongly held: three characters, three answers")
+	print("\nThe objective is found strongly held: three characters, and a fighter at two strengths of enemy")
 	for who in [
 			["a skilful man goes round the open flank", {"skill": 8, "aggression": 5, "caution": 5}, "flank"],
 			["a careful man halts and asks for support", {"skill": 4, "aggression": 4, "caution": 8, "traits": []}, "support"],
-			["a fighter goes straight in", {"skill": 4, "aggression": 8, "caution": 3}, "at once"]]:
+			["a fighter who finds twice his strength also halts and asks for support", {"skill": 4, "aggression": 8, "caution": 3}, "support"],
+			["a fighter who counts the fight about even goes straight in", {"skill": 4, "aggression": 8, "caution": 3}, "at once", "one brigade"]]:
 		fresh()
 		b13 = unit("13th Brigade")
 		b14 = unit("14th Brigade")
@@ -245,8 +246,11 @@ func _process(_delta: float) -> bool:
 		o = write(b13, "Attack Maslowed so that the enemy's right is turned.", 3, who[1])
 		obey(o)
 		st = state(o)
+		if who.size() >= 4:
+			game.staff.pictures[str(o["key"])].clear()  # he knows of the one brigade and no more
 		sight(o, saffran)
-		sight(o, wurt)
+		if who.size() < 4:
+			sight(o, wurt)
 		msg_from = game.messages.size()
 		from = game.staff.log.size()
 		game.staff._think(st)
