@@ -72,7 +72,8 @@ func setup(p_unit, p_terrain: Terrain) -> void:
 
 func _figure_kind() -> String:
 	if unit.kind == "artillery":
-		return "gun"
+		# limbered up and driving: on the march, or drawing off under rifle fire
+		return "limbered" if (unit.limbered or (unit.has_order and not unit.blocked and not unit.firing)) else "gun"
 	return "horseman" if unit.kind in ["cavalry", "hq"] else "soldier"
 
 
@@ -98,6 +99,9 @@ func place() -> void:
 
 ## Called when the unit's state changes: strength, shape, firing.
 func refresh() -> void:
+	var model := _mesh(_figure_kind())
+	if figures.multimesh.mesh != model:
+		figures.multimesh.mesh = model
 	_lay_out()
 	place()
 	var firing_small: bool = unit.firing and unit.kind == "infantry" and unit.men > 0
@@ -193,6 +197,8 @@ func _bodies() -> Array:
 	var out: Array = []
 	if unit.kind == "artillery":
 		# guns in line at their intervals, a wider gap between batteries
+		if f_m < d_m * 0.8:                         # on the road: gun behind gun
+			return [{"at": Vector2.ZERO, "size": Vector2(4.0, d_m * 0.9), "share": 1.0, "ranks": 999}]
 		var per_battery := 8 if unit.info["side"] == "austria" else 6
 		var batteries := maxi(1, int(ceil(unit.guns / float(per_battery))))
 		var slot := f_m / batteries
@@ -498,6 +504,8 @@ static func _mesh(kind: String) -> ArrayMesh:
 				_horseman(st)
 			"gun":
 				_gun(st)
+			"limbered":
+				_limbered(st)
 			"flag":
 				_flag(st)
 		st.generate_normals()
@@ -543,6 +551,38 @@ static func _horseman(st: SurfaceTool) -> void:
 	_box(st, Vector3(0, 1.95, 0.05), Vector3(0.44, 0.75, 0.3), Color.WHITE, true)                     # rider's coat
 	_box(st, Vector3(0, 2.44, 0.05), Vector3(0.22, 0.22, 0.22), Color(0.84, 0.66, 0.54))
 	_box(st, Vector3(0, 2.62, 0.05), Vector3(0.26, 0.16, 0.26), Color(0.12, 0.12, 0.13))
+
+
+static func _horse(st: SurfaceTool, at: Vector3, ridden: bool) -> void:
+	var hide := Color(0.36, 0.25, 0.17)
+	_box(st, at + Vector3(0, 1.25, 0), Vector3(0.55, 0.6, 1.7), hide)
+	_box(st, at + Vector3(0, 0.48, -0.65), Vector3(0.4, 0.96, 0.22), hide.darkened(0.2))
+	_box(st, at + Vector3(0, 0.48, 0.68), Vector3(0.4, 0.96, 0.24), hide.darkened(0.2))
+	_box(st, at + Vector3(0, 1.75, -0.95), Vector3(0.3, 0.8, 0.36), hide, false, 0.45)
+	_box(st, at + Vector3(0, 2.1, -1.38), Vector3(0.24, 0.26, 0.5), hide.darkened(0.1))
+	if ridden:
+		_box(st, at + Vector3(0, 1.95, 0.05), Vector3(0.44, 0.75, 0.3), Color.WHITE, true)
+		_box(st, at + Vector3(0, 2.44, 0.05), Vector3(0.22, 0.22, 0.22), Color(0.84, 0.66, 0.54))
+		_box(st, at + Vector3(0, 2.62, 0.05), Vector3(0.26, 0.16, 0.26), Color(0.12, 0.12, 0.13))
+
+
+## A gun on the move: three pairs of horses with a driver on each near horse, the limber, and
+## the gun hooked on behind with its muzzle to the rear.
+static func _limbered(st: SurfaceTool) -> void:
+	var wood := Color(0.34, 0.36, 0.30)
+	for pair in 3:
+		_horse(st, Vector3(-0.45, 0, -7.6 + pair * 2.4), true)
+		_horse(st, Vector3(0.45, 0, -7.6 + pair * 2.4), false)
+	_box(st, Vector3(0, 0.95, -0.9), Vector3(1.1, 0.5, 0.8), wood)                                    # limber chest
+	_box(st, Vector3(0, 0.75, -0.9), Vector3(1.5, 0.12, 0.12), wood)
+	_box(st, Vector3(0, 0.8, -2.2), Vector3(0.1, 0.1, 2.0), wood)                                     # pole
+	for z in [-0.9, 1.9]:
+		for side in [-1.0, 1.0]:
+			_box(st, Vector3(0.78 * side, 0.7, z), Vector3(0.1, 1.4, 1.0), wood)
+			_box(st, Vector3(0.78 * side, 0.7, z), Vector3(0.1, 1.0, 1.4), wood)
+	_box(st, Vector3(0, 0.75, 1.9), Vector3(1.5, 0.12, 0.12), wood)
+	_box(st, Vector3(0, 0.85, 0.6), Vector3(0.24, 0.2, 2.2), wood)                                    # trail, up on the limber hook
+	_box(st, Vector3(0, 1.0, 2.5), Vector3(0.22, 0.22, 1.9), Color(0.42, 0.36, 0.22))                 # barrel, muzzle to the rear
 
 
 static func _gun(st: SurfaceTool) -> void:

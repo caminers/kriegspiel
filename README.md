@@ -355,7 +355,7 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   ground) and the map table of the earlier builds (flat-on isometric).
 - M changes the ground: landscape, landscape with contour lines, or the topographic map.
 - In the 3D view, closer than about 2.5 km of ground on the screen, troops stand as figures
-  in formation with their smoke; further off they are counters. G turns the figures off and on.
+  in formation with their smoke; further off they are counters. G turns the figures off and on. K turns the day's rain and thick air off and on.
 
 ### Layout
 
@@ -389,7 +389,12 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   the scenario puts them, but the single houses, the church in every village, the orchards,
   the trees along the brooks and the pattern of strip fields are generic stand-ins from a
   seeded generator. The fortress is a plain ring of ramparts, not its true trace. The sun
-  stands where it stood at each hour of 3 July, but the day's rain and mist are not shown.
+  stands where it stood at each hour of 3 July. The day's weather is shown (K turns it off):
+  grey sky, flat light, a drizzle and thick air that fades the country out about 6 km beyond
+  the point looked at. The record gives rain from dawn "until late in the afternoon" (Hozier,
+  *Seven Weeks' War*) and fog and rain that "prevented any extensive view" in the morning
+  (Prussian Staff History); that it thins from 15:00 and ends at 17:00, and the 6 km, are
+  guesses. It is a picture only: the rules still see 5 km all day.
   Counters seen from far off are still flat signs that show through hills and trees.
 - Figures are tokens, not a count or a uniform plate: one foot figure stands for 15 men, one
   horseman for 8, one gun model for a gun; they stand four times life size so that they can be
@@ -400,7 +405,7 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   `research/how-troops-stood-1866.md` sets out,. Foot is drawn by what it is doing: closed
   columns away from the enemy, shaken out at the regulation's distances within 900 m of him
   (a guess), round the edge of a village, along a wood's edge or a parapet. The deployed
-  depth is drawn in full and so runs out behind the footprint the rules use. Smoke shows who is firing, not
+  depth is drawn in full and so runs out behind the footprint the rules use. Guns on the move are drawn limbered behind a six-horse team (teams and limbers are not counted in the rules). Smoke shows who is firing, not
   how much, and hides nothing in the rules.
 - The map is 28 by 24 km of real ground: heights are the Czech laser-scanned ground model
   (DMR 5G, sampled every 25 m) and the 37 villages stand at their surveyed places. The frame
