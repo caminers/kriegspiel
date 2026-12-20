@@ -395,7 +395,14 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   *Seven Weeks' War*) and fog and rain that "prevented any extensive view" in the morning
   (Prussian Staff History); that it thins from 15:00 and ends at 17:00, and the 6 km, are
   guesses. It is a picture only: the rules still see 5 km all day.
-  Counters seen from far off are still flat signs that show through hills and trees.
+  Counters seen from far off are blocks standing on the ground (hills hide them): the top
+  carries the standard sign (crossed belts for foot, one belt for horse, a shot for guns, a
+  staff for headquarters) and, in a strip along the front edge, the size mark (I, II, III, X,
+  XX, XXX, XXXX). A unit in too thin a line for that flies its sign on an upright card. The
+  scenario gives guns no size mark, so theirs is read from the number of guns (up to 8 one
+  battery I, up to 32 a group II, more III), which is a convention of this game. The blocks
+  have bevelled edges and are lit by the sun of the hour, so they shade and throw shadows like
+  the trees and houses; on the flat map table they keep their plain colours.
 - Figures are tokens, not a count or a uniform plate: one foot figure stands for 15 men, one
   horseman for 8, one gun model for a gun; they stand four times life size so that they can be
   seen; coats are the side's counter colour (Saxons green), not researched dress; a brigade

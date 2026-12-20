@@ -11,6 +11,14 @@ const Terrain := preload("res://scripts/terrain.gd")
 const Troops := preload("res://scripts/troops.gd")
 
 const LIFT := 0.15
+## Seen from far off a unit is a block standing on the board: a slab this thick (map units,
+## by the unit's size), its top carrying the unit's sign, its sides shaded, a shadow beside it.
+const BLOCK_MIN := 0.22
+const BLOCK_MAX := 0.8
+const BLOCK_SHARE := 0.2          # thickness as a share of the block's shorter side
+const BEVEL_SHARE := 0.5          # the bevel as a share of the block's thickness
+const BAND_SHARE := 0.28          # the strip along the front edge that carries the size mark
+const BAND_MIN_DEPTH := 0.9       # blocks shallower than this (90 m) have no room for the strip
 const LINE_W := 0.16
 const MIN_FRONTAGE := 0.4
 const MIN_DEPTH := 0.2
@@ -112,6 +120,11 @@ var _built_bearing := 0.0
 static var as_figures := false
 var troops: Troops
 
+var block: MeshInstance3D         # the solid body of the block, lit by the sun and casting a shadow
+var _bv := PackedVector3Array()
+var _bn := PackedVector3Array()
+var _bc := PackedColorArray()
+var _raise := 0.0                # height of the block's top face while its sign is drawn
 var _v := PackedVector3Array()
 var _c := PackedColorArray()
 
@@ -137,6 +150,14 @@ func setup(p_terrain: Terrain, unit: Dictionary, sides: Dictionary) -> void:
 	mat.no_depth_test = true
 	mat.render_priority = 1
 	material_override = mat
+	block = MeshInstance3D.new()
+	var wood := StandardMaterial3D.new()
+	wood.vertex_color_use_as_albedo = true
+	wood.roughness = 0.75
+	wood.cull_mode = BaseMaterial3D.CULL_DISABLED
+	block.material_override = wood
+	block.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(block)
 	label = Label3D.new()
 	label.text = ("%s  %s" % [unit["echelon"], unit["name"]]).strip_edges()
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -342,10 +363,36 @@ func rebuild() -> void:
 		_line(0.0, 0.0, t.x, t.y, 0.02 if as_figures else 0.08, route)
 		_disc(t.x, t.y, 0.1 if as_figures else 0.25, route)
 	var mat: StandardMaterial3D = material_override
-	mat.no_depth_test = not as_figures
-	var body := fill
-	body.a = 0.22 if as_figures else 0.88
-	_patch(-hf, -hd, hf, hd, body, 0.0)
+	# Blocks stand on the ground and are hidden by it like anything else; the faint footprint
+	# under figures keeps its own depth test as before.
+	mat.no_depth_test = false
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_raise = 0.0
+	_bv = PackedVector3Array()
+	_bn = PackedVector3Array()
+	_bc = PackedColorArray()
+	var band := 0.0                                 # depth of the size-mark strip
+	if as_figures:
+		var body := fill
+		body.a = 0.22
+		_patch(-hf, -hd, hf, hd, body, 0.0)
+	else:
+		# The body is a solid lit by the sun: walls, a bevel round the top, and the top face.
+		# The sign is inked on the face, inside the bevel.
+		var thick := block_height()
+		var bevel := minf(thick * BEVEL_SHARE, minf(hf, hd) * 0.5)
+		if draw_depth() - bevel * 2.0 >= BAND_MIN_DEPTH:
+			band = (draw_depth() - bevel * 2.0) * BAND_SHARE
+		_block_body(hf, hd, thick, bevel, band)
+		hf -= bevel
+		hd -= bevel
+		_raise = thick
+		if band > 0.0:
+			_size_mark(hf, hd - band * 0.5, band)
+	block.visible = not as_figures
+	# On the flat map table nothing else is lit, so the blocks keep their plain colours there.
+	(block.material_override as StandardMaterial3D).shading_mode = (
+		BaseMaterial3D.SHADING_MODE_UNSHADED if terrain.style == 2 else BaseMaterial3D.SHADING_MODE_PER_PIXEL)
 	# Lines thin out on small counters so the symbol stays readable.
 	var lw := clampf(minf(frontage, draw_depth()) * 0.07, 0.025, LINE_W)
 	if as_figures:
@@ -359,14 +406,21 @@ func rebuild() -> void:
 	_line(hf, -hd, hf, hd, w, ink)
 	_line(hf, hd, -hf, hd, w * 2.2, ink)          # heavier front edge shows the facing
 	_line(-hf, hd, -hf, -hd, w, ink)
+	# The unit's sign fills the box behind the strip: crossed belts for foot, one belt for
+	# horse, a shot for guns (the standard military symbols; headquarters carry a staff).
+	var box_top := hd - band
+	if band > 0.0 and not as_figures:
+		_line(-hf, box_top, hf, box_top, lw * 0.7, ink)
 	match kind if not as_figures else "":
 		"infantry":
-			_line(-hf, -hd, hf, hd, lw, INK)
-			_line(-hf, hd, hf, -hd, lw, INK)
+			_line(-hf, -hd, hf, box_top, lw, INK)
+			_line(-hf, box_top, hf, -hd, lw, INK)
 		"cavalry":
-			_line(-hf, -hd, hf, hd, lw, INK)
+			_line(-hf, -hd, hf, box_top, lw, INK)
 		"artillery":
-			_disc(0.0, 0.0, minf(hf, hd) * 0.45, INK)
+			_disc(0.0, (box_top - hd) * 0.5, minf(hf, (box_top + hd) * 0.5) * 0.42, INK)
+	if band == 0.0 and not as_figures and kind != "hq":
+		_sign_card(block_height())                  # a line too thin to carry its sign flies it on a card
 	_combat_markers(hf, hd)
 	if troops != null:
 		troops.visible = as_figures
@@ -381,6 +435,7 @@ func rebuild() -> void:
 	match kind:
 		"hq":
 			_line(-hf, -hd, -hf, -hd * 4.0, lw, INK)          # headquarters staff
+	_raise = 0.0
 	if selected:
 		var hs := handle_size
 		_patch(hf - hs, -hs, hf + hs, hs, HANDLE, 0.02)
@@ -392,8 +447,18 @@ func rebuild() -> void:
 	arrays[Mesh.ARRAY_VERTEX] = _v
 	arrays[Mesh.ARRAY_COLOR] = _c
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if _v.size() > 0:
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh = m
+	var solid := ArrayMesh.new()
+	if _bv.size() > 0:
+		var body_arrays := []
+		body_arrays.resize(Mesh.ARRAY_MAX)
+		body_arrays[Mesh.ARRAY_VERTEX] = _bv
+		body_arrays[Mesh.ARRAY_NORMAL] = _bn
+		body_arrays[Mesh.ARRAY_COLOR] = _bc
+		solid.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, body_arrays)
+	block.mesh = solid
 	var top := terrain.point(center.x, center.y, 0.0)
 	label.position = top + Vector3(0.0, maxf(frontage, draw_depth()) * 0.35 + 0.6, 0.0)
 
@@ -439,7 +504,177 @@ func _flash(u: float, v: float, size: float) -> void:
 
 func _at(u: float, v: float, lift: float) -> Vector3:
 	var p := from_uv(u, v)
-	return terrain.point(p.x, p.y, (0.04 if as_figures else LIFT) + lift * (0.3 if as_figures else 1.0))
+	return terrain.point(p.x, p.y, (0.04 if as_figures else LIFT) + _raise + lift * (0.3 if as_figures else 1.0))
+
+
+func block_height() -> float:
+	return clampf(minf(frontage, draw_depth()) * BLOCK_SHARE, BLOCK_MIN, BLOCK_MAX)
+
+
+## The size mark of the unit: I a battery or company, II a battalion (or a group of
+## batteries), III a regiment, X a brigade, XX a division, XXX a corps, XXXX an army.
+func size_mark() -> String:
+	var mark := str(info.get("echelon", ""))
+	if mark == "" and kind == "artillery":
+		# the scenario gives guns no mark: one battery, a group of batteries, or a reserve of several groups
+		mark = "I" if guns <= 8 else ("II" if guns <= 32 else "III")
+	return mark
+
+
+func _size_mark(hf: float, v: float, band: float) -> void:
+	var mark := size_mark()
+	if mark == "":
+		return
+	var h := band * 0.62
+	var step := h * (0.95 if mark.begins_with("X") else 0.5)
+	var wide := step * mark.length()
+	if wide > hf * 1.7:
+		h *= hf * 1.7 / wide
+		step *= hf * 1.7 / wide
+	var w := clampf(h * 0.16, 0.012, LINE_W * 0.8)
+	for i in mark.length():
+		var u := (float(i) - (mark.length() - 1) * 0.5) * step
+		if mark[i] == "X":
+			_line(u - h * 0.36, v - h * 0.5, u + h * 0.36, v + h * 0.5, w, INK, 0.05)
+			_line(u - h * 0.36, v + h * 0.5, u + h * 0.36, v - h * 0.5, w, INK, 0.05)
+		else:
+			_line(u, v - h * 0.5, u, v + h * 0.5, w, INK, 0.05)
+
+
+## A unit standing in a thin line (guns, horse, a deployed battalion) has no room on its top for
+## a sign, so the sign stands over its middle on an upright card: frame, sign, size mark above.
+func _sign_card(thick: float) -> void:
+	var wide := clampf(frontage * 0.3, 1.1, 2.6)
+	var tall := wide * 2.0 / 3.0
+	var post := tall * 0.45
+	var base := terrain.point(center.x, center.y, LIFT + thick)
+	var r2 := right()
+	var across := Vector3(r2.x, 0.0, r2.y)
+	var f2 := forward()
+	var face := Vector3(f2.x, 0.0, f2.y)
+	var paper := fill.lightened(0.25) if fill.get_luminance() < 0.6 else fill
+	paper.a = 1.0
+	var lw := wide * 0.045
+	# the post, then the card, then the ink a hair in front of each face
+	_card_line(base, across, face * 0.0, 0.0, 0.0, 0.0, post, lw, INK)
+	_quad(base + across * (-wide * 0.5) + Vector3.UP * post, base + across * (wide * 0.5) + Vector3.UP * post,
+		base + across * (wide * 0.5) + Vector3.UP * (post + tall), base + across * (-wide * 0.5) + Vector3.UP * (post + tall), paper)
+	for side in [-1.0, 1.0]:
+		var off: Vector3 = face * (0.012 * side)
+		var x := wide * 0.5
+		var y0 := post
+		var y1 := post + tall
+		for edge in [[-x, y0, x, y0], [x, y0, x, y1], [x, y1, -x, y1], [-x, y1, -x, y0]]:
+			_card_line(base, across, off, edge[0], edge[1], edge[2], edge[3], lw, INK)
+		match kind:
+			"infantry":
+				_card_line(base, across, off, -x, y0, x, y1, lw, INK)
+				_card_line(base, across, off, -x, y1, x, y0, lw, INK)
+			"cavalry":
+				_card_line(base, across, off, -x, y0, x, y1, lw, INK)
+			"artillery":
+				var mid := base + off + Vector3.UP * (post + tall * 0.5)
+				var rad := tall * 0.2
+				for i in 14:
+					var a0 := TAU * i / 14.0
+					var a1 := TAU * (i + 1) / 14.0
+					_tri(mid, mid + across * cos(a0) * rad + Vector3.UP * sin(a0) * rad, mid + across * cos(a1) * rad + Vector3.UP * sin(a1) * rad, INK)
+		var mark := size_mark()
+		var h := tall * 0.28
+		var step := h * (0.95 if mark.begins_with("X") else 0.5)
+		var yc := y1 + h * 0.85
+		for i in mark.length():
+			var u := (float(i) - (mark.length() - 1) * 0.5) * step
+			if mark[i] == "X":
+				_card_line(base, across, off, u - h * 0.36, yc - h * 0.5, u + h * 0.36, yc + h * 0.5, lw * 0.9, INK)
+				_card_line(base, across, off, u - h * 0.36, yc + h * 0.5, u + h * 0.36, yc - h * 0.5, lw * 0.9, INK)
+			else:
+				_card_line(base, across, off, u, yc - h * 0.5, u, yc + h * 0.5, lw * 0.9, INK)
+
+
+## A stroke on the upright card: from (x0, y0) to (x1, y1), x across the card and y up it.
+func _card_line(base: Vector3, across: Vector3, off: Vector3, x0: float, y0: float, x1: float, y1: float, width: float, col: Color) -> void:
+	var a := Vector2(x0, y0)
+	var b := Vector2(x1, y1)
+	var dir := (b - a).normalized()
+	a -= dir * width * 0.5
+	b += dir * width * 0.5
+	var n := Vector2(-dir.y, dir.x) * width * 0.5
+	var pts: Array = []
+	for q in [a - n, b - n, b + n, a + n]:
+		pts.append(base + off + across * q.x + Vector3.UP * q.y)
+	_quad(pts[0], pts[1], pts[2], pts[3], col)
+
+
+## The solid body of the block: four walls, a bevel round the top edge, and the top face with
+## its lighter strip for the size mark. Real geometry with normals, so the sun shades it by the
+## hour and it throws a shadow on the ground.
+func _block_body(hf: float, hd: float, thick: float, bevel: float, band: float) -> void:
+	var wall := fill.darkened(0.12)
+	wall.a = 1.0
+	var edge := fill.lightened(0.18)                # the bevel catches the light
+	edge.a = 1.0
+	var corners := [Vector2(-hf, -hd), Vector2(hf, -hd), Vector2(hf, hd), Vector2(-hf, hd)]
+	var inner := [Vector2(-hf + bevel, -hd + bevel), Vector2(hf - bevel, -hd + bevel),
+		Vector2(hf - bevel, hd - bevel), Vector2(-hf + bevel, hd - bevel)]
+	for i in 4:
+		var a: Vector2 = corners[i]
+		var b: Vector2 = corners[(i + 1) % 4]
+		var ai: Vector2 = inner[i]
+		var bi: Vector2 = inner[(i + 1) % 4]
+		var out2 := (from_uv((a.x + b.x) * 0.5, (a.y + b.y) * 0.5) - center).normalized()
+		var out := Vector3(out2.x, 0.0, out2.y)
+		var n := clampi(int(ceil(a.distance_to(b) / 0.5)), 1, 60)
+		for k in n:
+			var p: Vector2 = a.lerp(b, float(k) / n)
+			var q: Vector2 = a.lerp(b, float(k + 1) / n)
+			var pi: Vector2 = ai.lerp(bi, float(k) / n)
+			var qi: Vector2 = ai.lerp(bi, float(k + 1) / n)
+			_solid(_on(p, -LIFT), _on(q, -LIFT), _on(q, thick - bevel), _on(p, thick - bevel), wall, out)
+			_solid(_on(p, thick - bevel), _on(q, thick - bevel), _on(qi, thick), _on(pi, thick), edge, out + Vector3.UP)
+	var face := fill
+	face.a = 1.0
+	var strip := fill.lightened(0.45) if fill.get_luminance() < 0.6 else fill.darkened(0.14)
+	strip.a = 1.0
+	_solid_patch(-hf + bevel, -hd + bevel, hf - bevel, hd - bevel - band, thick, face)
+	if band > 0.0:
+		_solid_patch(-hf + bevel, hd - bevel - band, hf - bevel, hd - bevel, thick, strip)
+
+
+## A point of the block: (u, v) in the unit's frame, h above the counter's resting height.
+func _on(uv: Vector2, h: float) -> Vector3:
+	var p := from_uv(uv.x, uv.y)
+	return terrain.point(p.x, p.y, LIFT + h)
+
+
+## A flat four-cornered face of the block, wound and given a normal so that it faces `towards`.
+func _solid(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, towards: Vector3) -> void:
+	var normal := (a - c).cross(a - b)
+	if normal.length() < 0.000001:
+		return
+	normal = normal.normalized()
+	var pts := [a, b, c, a, c, d]
+	if normal.dot(towards) < 0.0:
+		normal = -normal
+		pts = [a, c, b, a, d, c]
+	for p in pts:
+		_bv.append(p)
+		_bn.append(normal)
+		_bc.append(col)
+
+
+func _solid_patch(u0: float, v0: float, u1: float, v1: float, h: float, col: Color) -> void:
+	if u1 <= u0 or v1 <= v0:
+		return
+	var nu := clampi(int(ceil((u1 - u0) / 0.5)), 1, 60)
+	var nv := clampi(int(ceil((v1 - v0) / 0.5)), 1, 60)
+	for i in nu:
+		for j in nv:
+			var ua: float = lerpf(u0, u1, float(i) / nu)
+			var ub: float = lerpf(u0, u1, float(i + 1) / nu)
+			var va: float = lerpf(v0, v1, float(j) / nv)
+			var vb: float = lerpf(v0, v1, float(j + 1) / nv)
+			_solid(_on(Vector2(ua, va), h), _on(Vector2(ub, va), h), _on(Vector2(ub, vb), h), _on(Vector2(ua, vb), h), col, Vector3.UP)
 
 
 func _tri(a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
@@ -458,8 +693,8 @@ func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
 
 ## Filled rectangle in local coordinates, subdivided so it follows the ground.
 func _patch(u0: float, v0: float, u1: float, v1: float, col: Color, lift: float) -> void:
-	var nu := clampi(int(ceil((u1 - u0) / 1.0)), 1, 40)
-	var nv := clampi(int(ceil((v1 - v0) / 1.0)), 1, 40)
+	var nu := clampi(int(ceil((u1 - u0) / 0.5)), 1, 60)
+	var nv := clampi(int(ceil((v1 - v0) / 0.5)), 1, 60)
 	for i in nu:
 		for j in nv:
 			var ua: float = lerpf(u0, u1, float(i) / nu)
