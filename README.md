@@ -446,6 +446,10 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   and no loading drill. Artwork dropped into `assets/figures/` under the names in
   `docs/figure-art-pipeline.md` replaces them file by file; that road has been tried with an
   untextured template only.
+- A march shows as a broad arrow on the ground from the unit to its objective, red for an
+  attack and green otherwise (this game's colours). Troops moving over dry ground trail dust
+  (none while the ground is wet, so on this day only toward evening or with K off); how wet
+  stops it is a guess, and the dust has not been checked on screen.
 - Grass and corn are grown from the colour of the ground picture, whose fields are a seeded
   pattern, so which field bears corn is not surveyed; they also grow in village streets. The
   furrows, the wet sheen and the mist lying in the low ground while it rains are pictures

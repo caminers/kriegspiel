@@ -16,6 +16,8 @@ const MAX_FIGURES := 420
 const FIGURE_SIZE := 4.0            # times life size
 const SEEN_WITHIN := 90.0           # figures further than 9 km from the camera are not drawn
 const SMOKE_COLOUR := Color(0.93, 0.93, 0.90)
+const DUST_COLOUR := Color(0.74, 0.66, 0.50)
+const DUST_BELOW := 0.35          # no dust once the ground is this wet (a guess)
 
 ## Regulation distances in a Prussian brigade deployed to fight, in metres from the skirmish
 ## chain back (Exerzir-Reglement: 150 paces chain to supports, 100 to the company columns, 150 to
@@ -50,6 +52,7 @@ var flag: MeshInstance3D
 var smoke: GPUParticles3D
 var bank: GPUParticles3D          # the smoke that has left the muzzles and lies along the front
 var flash: GPUParticles3D
+var dust: GPUParticles3D          # raised by feet, hooves and wheels on dry ground
 var _layout_key := ""
 var _posture := ""
 var _checked_at := Vector2.INF
@@ -121,6 +124,7 @@ func place() -> void:
 		Vector3(unit.center.x, 0.0, unit.center.y))
 	var head: Vector2 = unit.from_uv(0.0, deep * 0.5 + 0.06)
 	flag.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(head.x, 0.0, head.y))
+	_raise_dust(yaw, deep)
 	for p in [smoke, bank, flash]:
 		if p != null:
 			var front: Vector2 = unit.from_uv(0.0, deep * 0.5 + 0.08)
@@ -429,21 +433,69 @@ func _spots(count: int, order: int) -> PackedVector2Array:
 	return out
 
 
+# -------------------------------------------------------------------- dust ----
+
+## Troops on the move over dry ground trail dust, horse and guns more than foot. On 3 July the
+## ground was wet until evening, so this shows late in the day or with the weather turned off.
+func _raise_dust(yaw: float, deep: float) -> void:
+	var moving: bool = unit.has_order and not unit.blocked and unit.men + unit.guns > 0 and hang < DUST_BELOW
+	if dust == null:
+		if not moving:
+			return
+		if _puff == null:
+			_make_puff()
+		dust = _particles(_smoke_mat, 40, 9.0)
+		var dm: ParticleProcessMaterial = dust.process_material
+		dm.direction = Vector3.UP
+		dm.spread = 50.0
+		dm.initial_velocity_min = 0.004
+		dm.initial_velocity_max = 0.015
+		dm.scale_min = 0.25
+		dm.scale_max = 0.6
+		var grow := Curve.new()
+		grow.add_point(Vector2(0.0, 0.3))
+		grow.add_point(Vector2(1.0, 1.0))
+		var grow_tex := CurveTexture.new()
+		grow_tex.curve = grow
+		dm.scale_curve = grow_tex
+		var fade := Gradient.new()
+		fade.set_color(0, Color(DUST_COLOUR, 0.0))
+		fade.add_point(0.15, Color(DUST_COLOUR, 0.22))
+		fade.set_color(fade.get_point_count() - 1, Color(DUST_COLOUR, 0.0))
+		var fade_tex := GradientTexture1D.new()
+		fade_tex.gradient = fade
+		dm.color_ramp = fade_tex
+	dust.emitting = moving
+	if not moving:
+		return
+	var dm2: ParticleProcessMaterial = dust.process_material
+	dm2.emission_box_extents = Vector3(unit.frontage * 0.45, 0.01, deep * 0.45)
+	dm2.gravity = wind * 0.6 + Vector3(0.0, 0.003, 0.0)
+	dust.amount_ratio = clampf(unit.frontage * deep / 4.0, 0.2, 1.0) * (1.0 if unit.kind != "infantry" else 0.6)
+	dust.transform = Transform3D(Basis(Vector3.UP, yaw), terrain.point(unit.center.x, unit.center.y, 0.02 * terrain.object_scale()))
+
+
 # ------------------------------------------------------------------- smoke ----
 
-func _make_smoke() -> void:
-	if _puff == null:
-		var grad := Gradient.new()
-		grad.set_color(0, Color(1, 1, 1, 1))
-		grad.set_color(1, Color(1, 1, 1, 0))
-		grad.add_point(0.45, Color(1, 1, 1, 0.55))
-		var tex := GradientTexture2D.new()
-		tex.gradient = grad
-		tex.fill = GradientTexture2D.FILL_RADIAL
-		tex.fill_from = Vector2(0.5, 0.5)
-		tex.fill_to = Vector2(1.0, 0.5)
-		tex.width = 64
-		tex.height = 64
+func _make_puff() -> void:
+	if true:
+		# A puff with body: a soft ball broken up by cloud noise, lighter above than below, so
+		# many of them together billow where plain discs only blur.
+		var noise := FastNoiseLite.new()
+		noise.seed = 1866
+		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		noise.fractal_octaves = 4
+		noise.frequency = 0.035
+		var n := 96
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		for y in n:
+			for x in n:
+				var d := Vector2(x + 0.5 - n * 0.5, y + 0.5 - n * 0.5).length() / (n * 0.5)
+				var cloud := 0.5 + 0.5 * noise.get_noise_2d(x, y)
+				var a := clampf((1.0 - d - cloud * 0.45) * 2.6, 0.0, 1.0)
+				var light := clampf(0.80 + 0.20 * (1.0 - float(y) / n) + (cloud - 0.5) * 0.25, 0.0, 1.0)
+				img.set_pixel(x, y, Color(light, light, light, a * a * (3.0 - 2.0 * a)))
+		var tex := ImageTexture.create_from_image(img)
 		_puff = tex
 		_smoke_mat = StandardMaterial3D.new()
 		_smoke_mat.albedo_texture = _puff
@@ -454,7 +506,12 @@ func _make_smoke() -> void:
 		_smoke_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_flash_mat = _smoke_mat.duplicate()
 		_flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	smoke = _particles(_smoke_mat, 90, 14.0)
+
+
+func _make_smoke() -> void:
+	if _puff == null:
+		_make_puff()
+	smoke = _particles(_smoke_mat, 120, 16.0)
 	var pm: ParticleProcessMaterial = smoke.process_material
 	pm.direction = Vector3(0.0, 0.25, -1.0)          # thrown forward from the muzzles, then it hangs and drifts
 	pm.spread = 20.0
@@ -463,8 +520,8 @@ func _make_smoke() -> void:
 	pm.gravity = Vector3(0.012, 0.012, 0.004)        # a light air carrying it off and up
 	pm.damping_min = 0.02
 	pm.damping_max = 0.05
-	pm.scale_min = 0.15
-	pm.scale_max = 0.35
+	pm.scale_min = 0.22
+	pm.scale_max = 0.5
 	var grow := Curve.new()
 	grow.add_point(Vector2(0.0, 0.35))
 	grow.add_point(Vector2(1.0, 1.0))
@@ -473,7 +530,8 @@ func _make_smoke() -> void:
 	pm.scale_curve = grow_tex
 	var fade := Gradient.new()
 	fade.set_color(0, Color(SMOKE_COLOUR, 0.0))
-	fade.add_point(0.08, Color(SMOKE_COLOUR, 0.32))
+	fade.add_point(0.06, Color(SMOKE_COLOUR, 0.55))
+	fade.add_point(0.5, Color(SMOKE_COLOUR, 0.30))
 	fade.set_color(fade.get_point_count() - 1, Color(SMOKE_COLOUR, 0.0))
 	var fade_tex := GradientTexture1D.new()
 	fade_tex.gradient = fade
@@ -492,8 +550,8 @@ func _make_smoke() -> void:
 	bm.scale_curve = grow_tex
 	var lie := Gradient.new()
 	lie.set_color(0, Color(SMOKE_COLOUR, 0.0))
-	lie.add_point(0.15, Color(SMOKE_COLOUR, 0.13))
-	lie.add_point(0.6, Color(SMOKE_COLOUR, 0.10))
+	lie.add_point(0.15, Color(SMOKE_COLOUR, 0.20))
+	lie.add_point(0.6, Color(SMOKE_COLOUR, 0.14))
 	lie.set_color(lie.get_point_count() - 1, Color(SMOKE_COLOUR, 0.0))
 	var lie_tex := GradientTexture1D.new()
 	lie_tex.gradient = lie
