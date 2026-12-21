@@ -50,9 +50,9 @@ void vertex() {
 	vec3 world = vec3(at.x, 0.0, at.y) + ax * local.x + az * local.z + vec3(sway, 0.0, sway * 0.4);
 	world.y = (ground_m(at) - base_m) * k + local.y;
 	VERTEX = (VIEW_MATRIX * vec4(world, 1.0)).xyz;
-	vec3 tip = mix(land * vec3(1.08, 1.12, 0.85), land * vec3(1.12, 1.08, 0.88), tilled);
+	vec3 tip = mix(land * vec3(0.98, 1.06, 0.86), land * vec3(1.04, 1.04, 0.86), tilled);
 	vec3 col = mix(land, tip, up) * (0.9 + 0.2 * COLOR.r);
-	COLOR.rgb = mix(col, col * col * 1.15 + col * 0.42, wet * 0.5);
+	COLOR.rgb = col * mix(1.0, 0.90, wet);
 }
 
 void fragment() {
