@@ -58,12 +58,12 @@ del d, pts
 
 # crops of early July: ripening rye and wheat, greener oats and barley, clover, roots, fallow
 CROPS = np.array([
-    [196, 172, 96], [206, 184, 110], [186, 166, 92],      # rye, wheat (standing, turning gold)
-    [168, 170, 98], [158, 168, 96],                       # oats, barley (still greenish)
-    [104, 138, 72], [112, 146, 80],                       # clover, fodder
-    [92, 122, 70],                                        # potatoes, beet
-    [142, 116, 86], [150, 126, 96],                       # fallow, ploughed
-    [176, 166, 112],                                      # hay cut and lying
+    [204, 170, 78], [214, 184, 92], [192, 160, 72],       # rye, wheat (standing, turning gold)
+    [168, 172, 88], [150, 166, 82],                       # oats, barley (still greenish)
+    [88, 132, 60], [100, 142, 66],                        # clover, fodder
+    [78, 114, 58],                                        # potatoes, beet
+    [136, 106, 76], [148, 120, 88],                       # fallow, ploughed
+    [182, 170, 104],                                      # hay cut and lying
 ], np.float32)
 h = (block.astype(np.int64) * 7919 + strip * 104729) & 0x7FFFFFFF
 crop = (h * 2654435761 >> 7) % len(CROPS)
@@ -71,13 +71,14 @@ tone = 0.96 + 0.08 * (((h * 40503) >> 5) % 97).astype(np.float32) / 96.0
 MEAN = np.array([138, 134, 84], np.float32)             # seen from a height the strips run together
 # each block leans to one crop, and its strips differ a little among themselves
 lean = CROPS[(block.astype(np.int64) * 2654435761 >> 9) % len(CROPS)]
-img = ((CROPS[crop] * 0.8 * 0.18 + lean * 0.8 * 0.16 + MEAN * 0.66) * tone[:, None]).reshape(th, tw, 3)
+# Seen close, each strip shows its own crop; the mean keeps the whole from looking like a quilt.
+img = ((CROPS[crop] * 0.86 * 0.46 + lean * 0.86 * 0.26 + MEAN * 0.28) * tone[:, None]).reshape(th, tw, 3)
 del lean
 del h, crop, tone, strip, block
 
 # balks and field tracks between the blocks; soft unevenness over everything
-balk = np.clip(1.0 - edge / 0.012, 0, 1)[..., None]
-img = img * (1 - 0.35 * balk) + np.array([120, 130, 84], np.float32) * 0.35 * balk
+balk = np.clip(1.0 - edge / 0.014, 0, 1)[..., None]
+img = img * (1 - 0.6 * balk) + np.array([96, 112, 66], np.float32) * 0.6 * balk
 img *= (0.90 + 0.20 * smooth_noise(1.6, 11))[..., None]
 img *= (0.96 + 0.08 * smooth_noise(0.12, 12))[..., None]
 del balk, edge
@@ -120,6 +121,6 @@ for pl in S["places"]:
     blend(near * 0.8, (108, 126, 76))
     blend(np.clip(1.0 - q, 0, 1) * smooth_noise(0.05, 31 + n) * 0.9, (150, 136, 108))
 
-im = Image.fromarray(np.clip(img, 0, 255).astype("uint8"), "RGB").filter(ImageFilter.GaussianBlur(0.9))
+im = Image.fromarray(np.clip(img, 0, 255).astype("uint8"), "RGB").filter(ImageFilter.GaussianBlur(0.6))
 im.save(os.path.join(ROOT, "assets", "ground.jpg"), quality=88)
 print("ground", im.size)

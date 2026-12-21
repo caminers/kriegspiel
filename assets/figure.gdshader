@@ -11,6 +11,8 @@ uniform float base_m = 200.0;
 uniform float k = 0.05;
 uniform float size = 1.0;            // how much larger than life the figures stand
 uniform float tall = 1.0;            // extra height with the relief exaggeration
+uniform sampler2D art_tex : source_color, filter_linear_mipmap;   // the painted skin of a figure made as artwork
+uniform bool has_art = false;
 uniform vec4 coat : source_color = vec4(0.0);   // if alpha is set, the coat colour for every figure
 
 float sample_m(ivec2 t) {
@@ -45,7 +47,7 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
-	ALBEDO = COLOR.rgb;
+	ALBEDO = has_art ? texture(art_tex, UV).rgb : COLOR.rgb;
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.1;
 }

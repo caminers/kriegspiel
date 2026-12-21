@@ -4,6 +4,7 @@ extends Node3D
 ## data/koniggratz.json so the scenario stays plain data.
 
 const Troops := preload("res://scripts/troops.gd")
+const Grass := preload("res://scripts/grass.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const Counter := preload("res://scripts/counter.gd")
 const Command := preload("res://scripts/command.gd")
@@ -37,6 +38,7 @@ const ZOOM_MIN := 6.0
 const ZOOM_MAX := 340.0
 const SEEN_IN_RAIN := 60.0         # the country fades out about 6 km beyond the point looked at in the rain
 const RAIN_ENDS := 17.0            # o'clock: "late in the afternoon" (a guess at the hour)
+const RAIN_SLANT := 12.0          # a drop falling about 8 m/s in the light air of Troops.wind (a guess)
 const RAIN_THINS_OVER := 2.0       # hours over which it thins before it ends (a guess)
 const FIGURES_BELOW := 26.0     # closer than this the 3D view shows troops as figures; further off, as counters
 const LATITUDE := 50.3          # of the field, for the height of the sun
@@ -78,6 +80,8 @@ var scenery: Scenery
 var sun: DirectionalLight3D
 var sky_mat: ProceduralSkyMaterial
 var rain: GPUParticles3D
+var grass: Grass
+var corn: Grass                 # the standing crop over whole fields, coarser and further out
 var weather_shown := true        # the day as it was (rain and thick air); K shows the field in fair weather
 var env: Environment
 var hud: Label
@@ -212,6 +216,19 @@ func _build_world() -> void:
 	scenery = Scenery.new()
 	add_child(scenery)
 	scenery.setup(terrain, scenario)
+	grass = Grass.new()
+	add_child(grass)
+	grass.setup(terrain, _load_texture(GROUND))
+	corn = Grass.new()
+	corn.side = 190
+	corn.shown_below = 16.0
+	corn.reach = 2.4
+	corn.least = 8.0
+	corn.most = 26.0
+	corn.tuft = 9.0
+	corn.corn_only = true
+	add_child(corn)
+	corn.setup(terrain, _load_texture(GROUND))
 	combat = Combat.new(scenario, terrain)
 	staff = Staff.new(self)
 	Troops.combat = combat
@@ -360,6 +377,11 @@ func _apply_view() -> void:
 		env.fog_enabled = false
 		if rain != null:
 			rain.emitting = false
+	if grass != null:
+		grass.follow(Vector2(rig.position.x, rig.position.z), cam.size, perspective and not map_style,
+			_weather() if weather_shown else 0.0)
+		corn.follow(Vector2(rig.position.x, rig.position.z), cam.size, perspective and not map_style,
+			_weather() if weather_shown else 0.0)
 	_keep_above()
 
 
@@ -389,6 +411,7 @@ func _light_the_field() -> void:
 	sun.light_energy = lerpf(0.8, 0.6, low)
 	# Under the rain clouds: a grey sky, flat light, faint shadows.
 	var grey := _weather() if weather_shown else 0.0
+	Troops.hang = grey
 	sun.light_color = sun.light_color.lerp(Color(0.86, 0.88, 0.90), grey)
 	sun.light_energy *= lerpf(1.0, 0.45, grey)
 	sun.shadow_opacity = lerpf(1.0, 0.3, grey)
@@ -400,6 +423,9 @@ func _light_the_field() -> void:
 	sky_mat.ground_horizon_color = haze
 	sky_mat.ground_bottom_color = Color(0.62, 0.68, 0.70).lerp(haze, grey)
 	env.fog_light_color = haze
+	if terrain != null and terrain.material != null:
+		terrain.material.set_shader_parameter("wet", grey)
+		terrain.material.set_shader_parameter("haze", haze)
 
 
 ## How much of the day's weather hangs over the field at this hour, 0 fair to 1 rain and thick
@@ -432,8 +458,8 @@ func _place_rain(distance: float, thick: float) -> void:
 		wet.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		wet.albedo_color = Color(0.88, 0.90, 0.93, 0.20)
-		wet.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		wet.billboard_keep_scale = true
+		wet.cull_mode = BaseMaterial3D.CULL_DISABLED
+		rain.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
 		drop.material = wet
 		rain.draw_pass_1 = drop
 		cam.add_child(rain)
@@ -441,8 +467,9 @@ func _place_rain(distance: float, thick: float) -> void:
 	rain.amount_ratio = clampf(thick, 0.05, 1.0)
 	rain.position = Vector3(0.0, 0.04 * distance, -0.22 * distance)
 	rain.scale = Vector3.ONE * distance
-	# straight down in the world, whichever way the camera is tilted
-	(rain.process_material as ParticleProcessMaterial).direction = cam.global_transform.basis.inverse() * Vector3.DOWN
+	# down in the world and slanted a little on the wind, whichever way the camera is tilted
+	var slant := (Vector3.DOWN + Troops.wind * RAIN_SLANT).normalized()
+	(rain.process_material as ParticleProcessMaterial).direction = cam.global_transform.basis.inverse() * slant
 
 
 func _build_hud() -> void:
@@ -682,6 +709,8 @@ func _on_key(key: Key) -> void:
 			terrain.exaggeration = EXAGGERATIONS[exaggeration_index]
 			terrain.rebuild()
 			scenery.rebuild()
+			grass.set_exaggeration()
+			corn.set_exaggeration()
 			for c in counters:
 				if c.troops != null:
 					c.troops.set_exaggeration()
@@ -965,6 +994,7 @@ func _scale_labels() -> void:
 	for c in counters:
 		var limit := BATTALION_LABELS_BELOW if c.parent_counter != null else BRIGADE_LABELS_BELOW
 		c.label.visible = cam.size < limit
+		c.hang_banner()
 	_place_corps_labels()
 	for l in get_tree().get_nodes_in_group("place_labels"):
 		l.visible = cam.size < 200.0
@@ -984,7 +1014,27 @@ func _clock(seconds: float) -> String:
 	return "%02d:%02d" % [(t / 3600) % 24, (t / 60) % 60]
 
 
+## What a unit's banner says under its name: its state in words, as the player would be told
+## it. Numbers only in the true view. Of the enemy only what can be seen: moving, fighting, halted.
+func _banner_words(c: Counter) -> String:
+	if c.kind == "hq":
+		return ""
+	var doing := "on the move" if c.has_order and not c.blocked else ("in action" if c.firing or c.in_melee else "halted")
+	var own := _command_side(c.info["side"]) == player_side
+	var words := doing.capitalize() if not own else "%s, %s" % [Combat.STATE_NAMES[c.morale_state], doing]
+	if own and c.disordered:
+		words += ", disordered"
+	if true_view:
+		words += "  (%s)" % (("%d guns" % c.guns) if c.kind == "artillery" else ("%s men" % num(c.men)))
+	return words
+
+
 func _update_hud() -> void:
+	for c in counters:
+		var words := _banner_words(c)
+		if words != c.banner_words:
+			c.banner_words = words
+			c.hang_banner()
 	var lines := PackedStringArray()
 	lines.append(scenario["title"])
 	var state := "PAUSED (Space to run)" if paused else "running x%d" % int(TIME_RATES[rate_index])

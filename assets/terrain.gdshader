@@ -11,6 +11,8 @@ uniform float base_m = 200.0;
 uniform float k = 0.05;                       // world units of height per metre (the exaggeration)
 uniform float map_mix = 0.0;                  // 0 = landscape, 1 = topographic map
 uniform float contours = 0.0;                 // 1 = contour lines over the landscape
+uniform float wet = 0.0;                      // 0 dry to 1 soaked: the day's rain on the ground
+uniform vec3 haze : source_color = vec3(0.66, 0.68, 0.69);   // the colour of the thick air
 
 varying vec2 world_xz;
 varying float metres;
@@ -61,11 +63,29 @@ void fragment() {
 	float near = clamp(1.0 - fwidth(world_xz.x) * 14.0, 0.0, 1.0);
 	float grain = noise(world_xz * 34.0) * 0.6 + noise(world_xz * 110.0) * 0.4;
 	land *= 1.0 + (grain - 0.5) * 0.22 * near;
+	// Seen closer still, a field is its rows and a meadow its tufts. Tilled ground (the paler,
+	// yellower fields of the picture) is drawn in furrows, each block of fields running its
+	// own way; grass gets a finer mottle.
+	float close = clamp(1.0 - fwidth(world_xz.x) * 60.0, 0.0, 1.0);
+	float rows_seen = clamp(1.0 - fwidth(world_xz.x) * 260.0, 0.0, 1.0);   // furrows only where a pixel is well under a furrow
+	float tilled = smoothstep(0.02, 0.12, land.r - land.b * 1.05) * smoothstep(0.30, 0.42, land.r);
+	vec2 block = floor(world_xz / 3.0);
+	float turn = hash(block) * 3.14159;
+	float rows = sin(dot(world_xz, vec2(cos(turn), sin(turn))) * 260.0) * 0.5 + 0.5;
+	land *= 1.0 - tilled * rows_seen * (0.14 * rows);
+	float tufts = noise(world_xz * 420.0) * 0.5 + noise(world_xz * 900.0) * 0.5;
+	land *= 1.0 + (tufts - 0.5) * 0.30 * close * (1.0 - tilled * 0.5);
+	land = mix(land, land * vec3(0.90, 1.04, 0.86), (1.0 - tilled) * close * 0.5 * noise(world_xz * 55.0));
+	// Rain: wet earth is darker and a little richer, and thick air lies in the low ground.
+	land = mix(land, land * land * 1.15 + land * 0.42, wet * 0.55);
+	float hollow = clamp((262.0 - metres) / 45.0, 0.0, 1.0);
+	land = mix(land, haze, wet * hollow * 0.30 * (1.0 - map_mix));
 	float lines = max(contour(10.0, 1.0) * 0.45, contour(50.0, 1.8) * 0.75) * contours;
 	land = mix(land, vec3(0.30, 0.19, 0.10), lines);
 	// the map has its own hill shading drawn in, so it is shown as printed, not lit again
 	ALBEDO = land * (1.0 - map_mix);
 	EMISSION = texture(topo_tex, uv).rgb * map_mix;
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.0;
+	// wet ground takes a dull sheen from the sky
+	ROUGHNESS = mix(1.0, 0.55, wet * (1.0 - map_mix));
+	SPECULAR = mix(0.0, 0.35, wet * (1.0 - map_mix));
 }
