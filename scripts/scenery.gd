@@ -100,6 +100,41 @@ func _house(st: SurfaceTool, c: Vector3, lx: float, lz: float, wall: float, ridg
 	_face(st, [Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x1, y2, c.z), Vector3(x1, y1, z0), Vector3(x1, y0, z0)], walls)
 	_face(st, [Vector3(x0, y1, z1), Vector3(x0, y2, c.z), Vector3(x1, y2, c.z), Vector3(x1, y1, z1)], roof)
 	_face(st, [Vector3(x1, y1, z0), Vector3(x1, y2, c.z), Vector3(x0, y2, c.z), Vector3(x0, y1, z0)], roof.darkened(0.12))
+	# What makes a box a house: a darker plinth, windows and a door on the long sides, eaves
+	# that overhang, a chimney. Painted on as small faces just proud of the wall.
+	var out := 0.0012
+	var glass := Color(0.20, 0.22, 0.26)
+	var wood := Color(0.36, 0.26, 0.17)
+	var bays := maxi(2, int(lx / 0.035))
+	for sgn in [1.0, -1.0]:
+		var z: float = (z1 + out) if sgn > 0.0 else (z0 - out)
+		var foot: Array = [Vector3(x0, y0, z), Vector3(x0, c.y + wall * 0.14, z), Vector3(x1, c.y + wall * 0.14, z), Vector3(x1, y0, z)]
+		if sgn < 0.0:
+			foot.reverse()
+		_face(st, foot, walls.darkened(0.25))
+		for b in bays:
+			var mx := lerpf(x0, x1, (b + 0.5) / bays)
+			var is_door: bool = sgn > 0.0 and b == bays / 2
+			var hw := lx / bays * (0.20 if not is_door else 0.24)
+			var lo := c.y + (wall * 0.40 if not is_door else 0.0)
+			var hi := c.y + wall * 0.80
+			var q: Array = [Vector3(mx - hw, lo, z), Vector3(mx - hw, hi, z), Vector3(mx + hw, hi, z), Vector3(mx + hw, lo, z)]
+			if sgn < 0.0:
+				q.reverse()
+			_face(st, q, wood if is_door else glass)
+	var over := lz * 0.09
+	_face(st, [Vector3(x0, y1 - 0.004, z1 + over), Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(x1, y1 - 0.004, z1 + over)], roof)
+	_face(st, [Vector3(x1, y1 - 0.004, z0 - over), Vector3(x1, y1, z0), Vector3(x0, y1, z0), Vector3(x0, y1 - 0.004, z0 - over)], roof.darkened(0.12))
+	var cx := lerpf(x0, x1, 0.3)
+	var ch := 0.006
+	var ct := y2 + 0.012
+	var cb := y1 + ridge * 0.6
+	var brick := Color(0.50, 0.34, 0.28)
+	_face(st, [Vector3(cx - ch, cb, c.z + ch), Vector3(cx - ch, ct, c.z + ch), Vector3(cx + ch, ct, c.z + ch), Vector3(cx + ch, cb, c.z + ch)], brick)
+	_face(st, [Vector3(cx + ch, cb, c.z - ch), Vector3(cx + ch, ct, c.z - ch), Vector3(cx - ch, ct, c.z - ch), Vector3(cx - ch, cb, c.z - ch)], brick.darkened(0.2))
+	_face(st, [Vector3(cx - ch, cb, c.z - ch), Vector3(cx - ch, ct, c.z - ch), Vector3(cx - ch, ct, c.z + ch), Vector3(cx - ch, cb, c.z + ch)], brick.darkened(0.1))
+	_face(st, [Vector3(cx + ch, cb, c.z + ch), Vector3(cx + ch, ct, c.z + ch), Vector3(cx + ch, ct, c.z - ch), Vector3(cx + ch, cb, c.z - ch)], brick.darkened(0.1))
+	_face(st, [Vector3(cx - ch, ct, c.z + ch), Vector3(cx - ch, ct, c.z - ch), Vector3(cx + ch, ct, c.z - ch), Vector3(cx + ch, ct, c.z + ch)], brick.darkened(0.3))
 
 
 func _house_mesh(roof: Color) -> ArrayMesh:
@@ -139,27 +174,37 @@ func _tree_mesh(fir: bool) -> ArrayMesh:
 		var p0 := Vector3(cos(a0), 0, sin(a0)) * 0.05
 		var p1 := Vector3(cos(a1), 0, sin(a1)) * 0.05
 		_face(st, [p0 + Vector3(0, -0.2, 0), p0 + Vector3(0, 0.4, 0), p1 + Vector3(0, 0.4, 0), p1 + Vector3(0, -0.2, 0)], bark)
-	var rings: Array = []                           # [height, radius, shade] from the foot of the crown to the top
-	if fir:
-		rings = [[0.18, 0.34, 0.62], [0.5, 0.2, 0.8], [1.0, 0.0, 1.0]]
-	else:
-		rings = [[0.22, 0.26, 0.55], [0.42, 0.5, 0.72], [0.72, 0.44, 0.92], [1.0, 0.0, 1.05]]
-	var sides := 6
 	var leaf := Color(0.42, 0.52, 0.28) if not fir else Color(0.30, 0.42, 0.27)
+	# [centre, radius, height] of each mass of foliage: a fir is tiers of cones, a broad-leaved
+	# tree a clump of rounded masses, so the crown has hollows and shade in it
+	var masses: Array = []
+	if fir:
+		masses = [[Vector3(0, 0.16, 0), 0.36, 0.40], [Vector3(0, 0.40, 0), 0.27, 0.36], [Vector3(0, 0.64, 0), 0.17, 0.36]]
+	else:
+		masses = [[Vector3(0, 0.26, 0), 0.34, 0.50], [Vector3(0.20, 0.32, 0.06), 0.26, 0.40], [Vector3(-0.17, 0.36, -0.12), 0.27, 0.42],
+			[Vector3(-0.04, 0.30, 0.21), 0.24, 0.38], [Vector3(0.03, 0.56, -0.02), 0.27, 0.44]]
+	var sides := 6
 	st.set_smooth_group(0)
-	for j in rings.size() - 1:
-		for i in sides:
-			var a0 := TAU * i / sides
-			var a1 := TAU * (i + 1) / sides
-			var lo: Array = rings[j]
-			var hi: Array = rings[j + 1]
-			var q := [
-				Vector3(cos(a0) * lo[1], lo[0], sin(a0) * lo[1]), Vector3(cos(a0) * hi[1], hi[0], sin(a0) * hi[1]),
-				Vector3(cos(a1) * hi[1], hi[0], sin(a1) * hi[1]), Vector3(cos(a1) * lo[1], lo[0], sin(a1) * lo[1])]
-			var shades := [lo[2], hi[2], hi[2], lo[2]]
-			for n in [0, 1, 2, 0, 2, 3]:
-				st.set_color(leaf * float(shades[n]))
-				st.add_vertex(q[n])
+	for m in masses:
+		var at: Vector3 = m[0]
+		var r: float = m[1]
+		var h: float = m[2]
+		var rings: Array = [[0.0, 0.55, 0.50], [0.35, 1.0, 0.70], [0.75, 0.72, 0.95], [1.0, 0.0, 1.08]]
+		if fir:
+			rings = [[0.0, 1.0, 0.60], [1.0, 0.0, 1.0]]
+		for j in rings.size() - 1:
+			for i in sides:
+				var a0 := TAU * i / sides
+				var a1 := TAU * (i + 1) / sides
+				var lo: Array = rings[j]
+				var hi: Array = rings[j + 1]
+				var q := [
+					at + Vector3(cos(a0) * lo[1] * r, lo[0] * h, sin(a0) * lo[1] * r), at + Vector3(cos(a0) * hi[1] * r, hi[0] * h, sin(a0) * hi[1] * r),
+					at + Vector3(cos(a1) * hi[1] * r, hi[0] * h, sin(a1) * hi[1] * r), at + Vector3(cos(a1) * lo[1] * r, lo[0] * h, sin(a1) * lo[1] * r)]
+				var shades := [lo[2], hi[2], hi[2], lo[2]]
+				for n in [0, 1, 2, 0, 2, 3]:
+					st.set_color(leaf * (float(shades[n]) * lerpf(0.82, 1.0, clampf(at.y + float(q[n].y - at.y), 0.0, 1.0))))
+					st.add_vertex(q[n])
 	return _commit(st)
 
 
