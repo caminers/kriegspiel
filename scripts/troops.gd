@@ -9,6 +9,8 @@ extends Node3D
 
 const Terrain := preload("res://scripts/terrain.gd")
 const SHADER := preload("res://assets/figure.gdshader")
+const FigureModels := preload("res://scripts/figure_models.gd")
+const STEP_MS := 420                # the time of one pace: the figures change step together
 const MEN_PER_FIGURE := {"infantry": 15.0, "cavalry": 8.0, "hq": 25.0}
 const MAX_FIGURES := 420
 const FIGURE_SIZE := 4.0            # times life size
@@ -34,6 +36,11 @@ static var _meshes := {}
 static var _materials := {}
 static var _puff: Texture2D
 static var _smoke_mat: StandardMaterial3D
+## The air the smoke drifts on, in world units a second, and how heavily it hangs (0 a dry
+## day, 1 the thick wet air of the morning of 3 July). Set by main from the weather. The
+## direction of the wind is a guess: the accounts read say the smoke hung, not where it went.
+static var wind := Vector3(0.016, 0.0, 0.006)
+static var hang := 0.0
 static var _flash_mat: StandardMaterial3D
 
 var unit = null                     # the counter this stands for
@@ -41,6 +48,7 @@ var terrain: Terrain
 var figures: MultiMeshInstance3D
 var flag: MeshInstance3D
 var smoke: GPUParticles3D
+var bank: GPUParticles3D          # the smoke that has left the muzzles and lies along the front
 var flash: GPUParticles3D
 var _layout_key := ""
 var _posture := ""
@@ -51,23 +59,44 @@ func setup(p_unit, p_terrain: Terrain) -> void:
 	unit = p_unit
 	terrain = p_terrain
 	figures = MultiMeshInstance3D.new()
-	figures.material_override = _material(Color(0, 0, 0, 0))
 	figures.visibility_range_end = SEEN_WITHIN
 	figures.multimesh = MultiMesh.new()
 	figures.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	figures.multimesh.use_colors = true
 	figures.multimesh.use_custom_data = true
-	figures.multimesh.mesh = _mesh(_figure_kind())
+	_wear()
 	figures.custom_aabb = AABB(Vector3(-1.5, -1.0, -6.0), Vector3(3.0, 30.0, 12.0))
 	add_child(figures)
 	flag = MeshInstance3D.new()
-	flag.mesh = _mesh("flag")
+	flag.mesh = FigureModels.model("flag", unit.info["side"], "stand")["mesh"]
 	var cloth: Color = unit.fill
 	cloth.a = 1.0
 	flag.material_override = _material(cloth)
 	flag.visibility_range_end = SEEN_WITHIN
 	flag.custom_aabb = AABB(Vector3(-1, -1, -1), Vector3(2, 30, 2))
 	add_child(flag)
+
+
+## The pose the unit's figures are in now: levelled rifles when firing, the two steps of the
+## march or the walk in turn while it moves, otherwise standing.
+func _pose() -> String:
+	var moving: bool = unit.has_order and not unit.blocked
+	if unit.kind == "infantry":
+		if unit.firing:
+			return "fire"
+		if moving:
+			return "march_a" if (Time.get_ticks_msec() / STEP_MS) % 2 == 0 else "march_b"
+	elif unit.kind in ["cavalry", "hq"] and moving:
+		return "walk_a" if (Time.get_ticks_msec() / STEP_MS) % 2 == 0 else "walk_b"
+	return "stand"
+
+
+## Gives the unit's figures the model for what they are and what they are doing.
+func _wear() -> void:
+	var m: Dictionary = FigureModels.model(_figure_kind(), unit.info["side"], _pose())
+	if figures.multimesh.mesh != m["mesh"]:
+		figures.multimesh.mesh = m["mesh"]
+		figures.material_override = _material(Color(0, 0, 0, 0), m["tex"])
 
 
 func _figure_kind() -> String:
@@ -81,6 +110,7 @@ func _figure_kind() -> String:
 
 ## Puts the body of figures where the unit stands. Cheap: called every time the unit moves.
 func place() -> void:
+	_wear()
 	if unit.center.distance_to(_checked_at) > RECHECK_AFTER:
 		_checked_at = unit.center
 		if _doing() != _posture:
@@ -91,7 +121,7 @@ func place() -> void:
 		Vector3(unit.center.x, 0.0, unit.center.y))
 	var head: Vector2 = unit.from_uv(0.0, deep * 0.5 + 0.06)
 	flag.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(head.x, 0.0, head.y))
-	for p in [smoke, flash]:
+	for p in [smoke, bank, flash]:
 		if p != null:
 			var front: Vector2 = unit.from_uv(0.0, deep * 0.5 + 0.08)
 			p.transform = Transform3D(Basis(Vector3.UP, yaw), terrain.point(front.x, front.y, 0.04 * terrain.object_scale()))
@@ -99,9 +129,7 @@ func place() -> void:
 
 ## Called when the unit's state changes: strength, shape, firing.
 func refresh() -> void:
-	var model := _mesh(_figure_kind())
-	if figures.multimesh.mesh != model:
-		figures.multimesh.mesh = model
+	_wear()
 	_lay_out()
 	place()
 	var firing_small: bool = unit.firing and unit.kind == "infantry" and unit.men > 0
@@ -114,6 +142,12 @@ func refresh() -> void:
 		var box: ParticleProcessMaterial = smoke.process_material
 		box.emission_box_extents = Vector3(unit.frontage * 0.5, 0.02, 0.04)
 		smoke.amount_ratio = clampf(unit.frontage / 8.0, 0.15, 1.0) * (1.0 if firing_guns else 0.7)
+		box.gravity = wind + Vector3(0.0, lerpf(0.012, 0.003, hang), 0.0)
+		bank.emitting = smoke.emitting
+		bank.amount_ratio = smoke.amount_ratio * lerpf(0.55, 1.0, hang)
+		var lying: ParticleProcessMaterial = bank.process_material
+		lying.emission_box_extents = Vector3(unit.frontage * 0.5, 0.02, 0.15)
+		lying.gravity = wind * 0.7 + Vector3(0.0, lerpf(0.004, 0.0006, hang), 0.0)
 		flash.emitting = firing_guns
 		(flash.process_material as ParticleProcessMaterial).emission_box_extents = Vector3(unit.frontage * 0.5, 0.01, 0.01)
 
@@ -444,6 +478,26 @@ func _make_smoke() -> void:
 	var fade_tex := GradientTexture1D.new()
 	fade_tex.gradient = fade
 	pm.color_ramp = fade_tex
+	# What the volleys leave behind: broad, thin, slow puffs that lie along the front for most of
+	# a minute and drift off on the air. In wet air they stay low (Hozier: the smoke of the guns
+	# "hanging heavily in the misty air").
+	bank = _particles(_smoke_mat, 46, 48.0)
+	var bm: ParticleProcessMaterial = bank.process_material
+	bm.direction = Vector3(0.0, 0.3, -1.0)
+	bm.spread = 40.0
+	bm.initial_velocity_min = 0.005
+	bm.initial_velocity_max = 0.02
+	bm.scale_min = 0.9
+	bm.scale_max = 1.7
+	bm.scale_curve = grow_tex
+	var lie := Gradient.new()
+	lie.set_color(0, Color(SMOKE_COLOUR, 0.0))
+	lie.add_point(0.15, Color(SMOKE_COLOUR, 0.13))
+	lie.add_point(0.6, Color(SMOKE_COLOUR, 0.10))
+	lie.set_color(lie.get_point_count() - 1, Color(SMOKE_COLOUR, 0.0))
+	var lie_tex := GradientTexture1D.new()
+	lie_tex.gradient = lie
+	bm.color_ramp = lie_tex
 	flash = _particles(_flash_mat, 6, 0.22, 0.07)
 	var fm: ParticleProcessMaterial = flash.process_material
 	fm.direction = Vector3(0.0, 0.0, -1.0)
@@ -478,8 +532,8 @@ func _particles(mat: Material, amount: int, life: float, quad_size: float = 1.0)
 
 # ------------------------------------------------------------------ meshes ----
 
-func _material(coat: Color) -> ShaderMaterial:
-	var key := coat.to_html()
+func _material(coat: Color, art: Texture2D = null) -> ShaderMaterial:
+	var key := coat.to_html() + ("" if art == null else str(art.get_rid().get_id()))
 	if not _materials.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = SHADER
@@ -489,117 +543,8 @@ func _material(coat: Color) -> ShaderMaterial:
 		m.set_shader_parameter("tall", terrain.object_scale())
 		m.set_shader_parameter("size", FIGURE_SIZE)
 		m.set_shader_parameter("coat", coat)
+		if art != null:
+			m.set_shader_parameter("art_tex", art)
+			m.set_shader_parameter("has_art", true)
 		_materials[key] = m
 	return _materials[key]
-
-
-static func _mesh(kind: String) -> ArrayMesh:
-	if not _meshes.has(kind):
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		match kind:
-			"soldier":
-				_soldier(st, Vector3.ZERO)
-			"horseman":
-				_horseman(st)
-			"gun":
-				_gun(st)
-			"limbered":
-				_limbered(st)
-			"flag":
-				_flag(st)
-		st.generate_normals()
-		_meshes[kind] = st.commit()
-	return _meshes[kind]
-
-
-## A box from its centre and size, in metres; the model faces -Z. Alpha 0 = takes the unit's colour.
-static func _box(st: SurfaceTool, c: Vector3, s: Vector3, colour: Color, cloth: bool = false, lean: float = 0.0) -> void:
-	var m := 0.01                                    # metres to map units
-	var col := colour
-	col.a = 0.0 if cloth else 1.0
-	st.set_color(col)
-	st.set_smooth_group(-1)
-	var h := s * 0.5
-	var corners: Array = []
-	for dy in [-1.0, 1.0]:
-		for dz in [-1.0, 1.0]:
-			for dx in [-1.0, 1.0]:
-				# lean tips the top of the box forward (a sloped musket, a horse's neck)
-				corners.append((c + Vector3(dx * h.x, dy * h.y, dz * h.z - lean * (dy * h.y))) * m)
-	for f in [[0, 1, 5, 4], [3, 2, 6, 7], [2, 0, 4, 6], [1, 3, 7, 5], [4, 5, 7, 6]]:      # four sides and the top
-		for n in [0, 1, 2, 0, 2, 3]:
-			st.add_vertex(corners[f[n]])
-
-
-static func _soldier(st: SurfaceTool, at: Vector3) -> void:
-	_box(st, at + Vector3(0, 0.42, 0), Vector3(0.36, 0.84, 0.26), Color(0.20, 0.20, 0.23))            # legs
-	_box(st, at + Vector3(0, 1.14, 0), Vector3(0.46, 0.62, 0.30), Color.WHITE, true)                  # coat
-	_box(st, at + Vector3(0, 1.56, 0), Vector3(0.22, 0.22, 0.22), Color(0.84, 0.66, 0.54))            # face
-	_box(st, at + Vector3(0, 1.74, 0), Vector3(0.26, 0.16, 0.26), Color(0.12, 0.12, 0.13))            # helmet or shako
-	_box(st, at + Vector3(0.27, 1.35, -0.05), Vector3(0.06, 1.5, 0.06), Color(0.30, 0.22, 0.15), false, 0.12)   # musket at the slope
-	_box(st, at + Vector3(0, 1.1, 0.2), Vector3(0.34, 0.36, 0.14), Color(0.28, 0.22, 0.16))           # pack
-
-
-static func _horseman(st: SurfaceTool) -> void:
-	var hide := Color(0.36, 0.25, 0.17)
-	_box(st, Vector3(0, 1.25, 0), Vector3(0.55, 0.6, 1.7), hide)                                      # body
-	_box(st, Vector3(0, 0.48, -0.65), Vector3(0.4, 0.96, 0.22), hide.darkened(0.2))                   # fore legs
-	_box(st, Vector3(0, 0.48, 0.68), Vector3(0.4, 0.96, 0.24), hide.darkened(0.2))                    # hind legs
-	_box(st, Vector3(0, 1.75, -0.95), Vector3(0.3, 0.8, 0.36), hide, false, 0.45)                     # neck
-	_box(st, Vector3(0, 2.1, -1.38), Vector3(0.24, 0.26, 0.5), hide.darkened(0.1))                    # head
-	_box(st, Vector3(0, 1.95, 0.05), Vector3(0.44, 0.75, 0.3), Color.WHITE, true)                     # rider's coat
-	_box(st, Vector3(0, 2.44, 0.05), Vector3(0.22, 0.22, 0.22), Color(0.84, 0.66, 0.54))
-	_box(st, Vector3(0, 2.62, 0.05), Vector3(0.26, 0.16, 0.26), Color(0.12, 0.12, 0.13))
-
-
-static func _horse(st: SurfaceTool, at: Vector3, ridden: bool) -> void:
-	var hide := Color(0.36, 0.25, 0.17)
-	_box(st, at + Vector3(0, 1.25, 0), Vector3(0.55, 0.6, 1.7), hide)
-	_box(st, at + Vector3(0, 0.48, -0.65), Vector3(0.4, 0.96, 0.22), hide.darkened(0.2))
-	_box(st, at + Vector3(0, 0.48, 0.68), Vector3(0.4, 0.96, 0.24), hide.darkened(0.2))
-	_box(st, at + Vector3(0, 1.75, -0.95), Vector3(0.3, 0.8, 0.36), hide, false, 0.45)
-	_box(st, at + Vector3(0, 2.1, -1.38), Vector3(0.24, 0.26, 0.5), hide.darkened(0.1))
-	if ridden:
-		_box(st, at + Vector3(0, 1.95, 0.05), Vector3(0.44, 0.75, 0.3), Color.WHITE, true)
-		_box(st, at + Vector3(0, 2.44, 0.05), Vector3(0.22, 0.22, 0.22), Color(0.84, 0.66, 0.54))
-		_box(st, at + Vector3(0, 2.62, 0.05), Vector3(0.26, 0.16, 0.26), Color(0.12, 0.12, 0.13))
-
-
-## A gun on the move: three pairs of horses with a driver on each near horse, the limber, and
-## the gun hooked on behind with its muzzle to the rear.
-static func _limbered(st: SurfaceTool) -> void:
-	var wood := Color(0.34, 0.36, 0.30)
-	for pair in 3:
-		_horse(st, Vector3(-0.45, 0, -7.6 + pair * 2.4), true)
-		_horse(st, Vector3(0.45, 0, -7.6 + pair * 2.4), false)
-	_box(st, Vector3(0, 0.95, -0.9), Vector3(1.1, 0.5, 0.8), wood)                                    # limber chest
-	_box(st, Vector3(0, 0.75, -0.9), Vector3(1.5, 0.12, 0.12), wood)
-	_box(st, Vector3(0, 0.8, -2.2), Vector3(0.1, 0.1, 2.0), wood)                                     # pole
-	for z in [-0.9, 1.9]:
-		for side in [-1.0, 1.0]:
-			_box(st, Vector3(0.78 * side, 0.7, z), Vector3(0.1, 1.4, 1.0), wood)
-			_box(st, Vector3(0.78 * side, 0.7, z), Vector3(0.1, 1.0, 1.4), wood)
-	_box(st, Vector3(0, 0.75, 1.9), Vector3(1.5, 0.12, 0.12), wood)
-	_box(st, Vector3(0, 0.85, 0.6), Vector3(0.24, 0.2, 2.2), wood)                                    # trail, up on the limber hook
-	_box(st, Vector3(0, 1.0, 2.5), Vector3(0.22, 0.22, 1.9), Color(0.42, 0.36, 0.22))                 # barrel, muzzle to the rear
-
-
-static func _gun(st: SurfaceTool) -> void:
-	var wood := Color(0.34, 0.36, 0.30)
-	_box(st, Vector3(0, 1.0, -0.5), Vector3(0.22, 0.22, 1.9), Color(0.42, 0.36, 0.22))                # barrel
-	_box(st, Vector3(0, 0.55, 0.9), Vector3(0.24, 0.2, 2.2), wood, false, -1.6)                       # trail
-	for side in [-1.0, 1.0]:
-		_box(st, Vector3(0.78 * side, 0.7, 0), Vector3(0.1, 1.4, 1.0), wood)                           # wheels, as slabs
-		_box(st, Vector3(0.78 * side, 0.7, 0), Vector3(0.1, 1.0, 1.4), wood)
-	_box(st, Vector3(0, 0.75, 0), Vector3(1.5, 0.12, 0.12), wood)                                     # axle
-	_soldier(st, Vector3(-1.5, 0, 0.9))
-	_soldier(st, Vector3(1.5, 0, 0.9))
-	_soldier(st, Vector3(-0.9, 0, 2.6))
-
-
-## A colour on its staff, twice the height of a man.
-static func _flag(st: SurfaceTool) -> void:
-	_box(st, Vector3(0, 2.2, 0), Vector3(0.08, 4.4, 0.08), Color(0.25, 0.2, 0.15))
-	_box(st, Vector3(0.75, 3.7, 0), Vector3(1.4, 1.3, 0.05), Color.WHITE, true)
-	_box(st, Vector3(0.75, 3.7, 0), Vector3(0.5, 0.5, 0.07), Color(0.08, 0.08, 0.08))                  # the device, as a dark square

@@ -386,6 +386,7 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
 - M changes the ground: landscape, landscape with contour lines, or the topographic map.
 - In the 3D view, closer than about 2.5 km of ground on the screen, troops stand as figures
   in formation with their smoke; further off they are counters. G turns the figures off and on. K turns the day's rain and thick air off and on.
+  Under about 600 m of ground on the screen, grass and standing corn grow round the point looked at.
 
 ### Layout
 
@@ -400,6 +401,11 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
                             (`assets/terrain.gdshader` lifts, lights and colours it).
 - `scripts/troops.gd`       a unit as figures in formation, its colour, powder smoke and gun
                             flashes (`assets/figure.gdshader`). Display only.
+- `scripts/figure_models.gd` the model of each figure in each pose: a placeholder built in code,
+                            or the artwork of the same name in `assets/figures/`
+                            (`docs/figure-art-pipeline.md`; `tools/export_figure_templates.gd`
+                            writes the placeholders out as `.glb` templates in `art-templates/`).
+- `scripts/grass.gd`        grass and corn near the point looked at (`assets/grass.gdshader`).
 - `scripts/look.gd`         colours and typeface of panels and text (EB Garamond, SIL Open
                             Font Licence, in `assets/fonts/`).
 - `scripts/scenery.gd`      trees, houses, churches, ramparts, emplacements, roads and water of
@@ -433,6 +439,23 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   battery I, up to 32 a group II, more III), which is a convention of this game. The blocks
   have bevelled edges and are lit by the sun of the hour, so they shade and throw shadows like
   the trees and houses; on the flat map table they keep their plain colours.
+- The figures are placeholders until the project's own artwork is in: blocky men, horses, guns
+  and limbers built in code, with a token of each army's dress (Prussian spiked helmet,
+  Austrian shako, Saxon cap) that is not a researched uniform. They step, and foot levels
+  its rifles when firing, by swapping between two or three fixed poses; there is no skeleton
+  and no loading drill. Artwork dropped into `assets/figures/` under the names in
+  `docs/figure-art-pipeline.md` replaces them file by file; that road has been tried with an
+  untextured template only.
+- Grass and corn are grown from the colour of the ground picture, whose fields are a seeded
+  pattern, so which field bears corn is not surveyed; they also grow in village streets. The
+  furrows, the wet sheen and the mist lying in the low ground while it rains are pictures
+  only. Smoke lies along a firing front for most of a minute and hangs lower in the wet air
+  (Hozier has the smoke "hanging heavily in the misty air"); the wind that carries it and
+  slants the rain blows from the west-north-west at about 1.7 m/s, which is a guess: no account read gives the
+  wind. Underwood along the wood edges, and the barns, hedged gardens and fruit trees behind
+  village houses, are generic stand-ins like the houses themselves; wood outlines are still
+  today's forests as ellipses, and no village follows its 1866 plan (that needs period map
+  sheets this build could not fetch).
 - Figures are tokens, not a count or a uniform plate: one foot figure stands for 15 men, one
   horseman for 8, one gun model for a gun; they stand four times life size so that they can be
   seen; coats are the side's counter colour (Saxons green), not researched dress; a brigade

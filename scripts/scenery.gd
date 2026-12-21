@@ -26,6 +26,7 @@ var _sets: Array = []           # MultiMeshes with the ground position of every 
 var _built: Array = []          # nodes whose meshes follow the ground and are rebuilt with it
 var _solid: StandardMaterial3D
 var _water: StandardMaterial3D
+var _bush: ArrayMesh
 
 
 func setup(p_terrain: Terrain, p_scenario: Dictionary) -> void:
@@ -162,6 +163,47 @@ func _tree_mesh(fir: bool) -> ArrayMesh:
 	return _commit(st)
 
 
+## A low rounded bush, one unit wide and high: the underwood at a wood's edge and the hedges
+## between gardens. A stand-in, like the trees.
+func _bush_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var leaf := Color(0.36, 0.46, 0.25)
+	var rings := [[-0.1, 0.42, 0.55], [0.35, 0.5, 0.75], [0.8, 0.3, 0.95], [1.0, 0.0, 1.05]]
+	var sides := 5
+	st.set_smooth_group(0)
+	for j in rings.size() - 1:
+		for i in sides:
+			var a0 := TAU * i / sides
+			var a1 := TAU * (i + 1) / sides
+			var lo: Array = rings[j]
+			var hi: Array = rings[j + 1]
+			var q := [
+				Vector3(cos(a0) * lo[1], lo[0], sin(a0) * lo[1]), Vector3(cos(a0) * hi[1], hi[0], sin(a0) * hi[1]),
+				Vector3(cos(a1) * hi[1], hi[0], sin(a1) * hi[1]), Vector3(cos(a1) * lo[1], lo[0], sin(a1) * lo[1])]
+			var shades := [lo[2], hi[2], hi[2], lo[2]]
+			for n in [0, 1, 2, 0, 2, 3]:
+				st.set_color(leaf * float(shades[n]))
+				st.add_vertex(q[n])
+	return _commit(st)
+
+
+## A length of garden hedge or paling: one unit long (x), thin, one unit high.
+func _hedge_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c := Color(0.33, 0.40, 0.23)
+	var t := 0.07
+	var a := Vector3(-0.5, -0.3, -t)
+	var b := Vector3(0.5, 1.0, t)
+	_face(st, [Vector3(a.x, a.y, b.z), Vector3(a.x, b.y, b.z), Vector3(b.x, b.y, b.z), Vector3(b.x, a.y, b.z)], c)
+	_face(st, [Vector3(b.x, a.y, a.z), Vector3(b.x, b.y, a.z), Vector3(a.x, b.y, a.z), Vector3(a.x, a.y, a.z)], c.darkened(0.15))
+	_face(st, [Vector3(a.x, b.y, b.z), Vector3(a.x, b.y, a.z), Vector3(b.x, b.y, a.z), Vector3(b.x, b.y, b.z)], c.lightened(0.12))
+	_face(st, [Vector3(a.x, a.y, a.z), Vector3(a.x, b.y, a.z), Vector3(a.x, b.y, b.z), Vector3(a.x, a.y, b.z)], c)
+	_face(st, [Vector3(b.x, a.y, b.z), Vector3(b.x, b.y, b.z), Vector3(b.x, b.y, a.z), Vector3(b.x, a.y, a.z)], c)
+	return _commit(st)
+
+
 func _add_set(mesh: Mesh, places: Array, shadows: bool = true) -> void:
 	if places.is_empty():
 		return
@@ -198,12 +240,14 @@ func _tree(at: Vector2, size: float = 1.0) -> Dictionary:
 
 func _plant_trees() -> void:
 	var broad := _tree_mesh(false)
+	_bush = _bush_mesh()
 	var fir := _tree_mesh(true)
 	for wood in scenario["woods"]:
 		var mid := Vector2(float(wood["at"][0]), float(wood["at"][1]))            # km
 		var rad := Vector2(float(wood["radius_km"][0]), float(wood["radius_km"][1]))
 		var leafy: Array = []
 		var dark: Array = []
+		var under: Array = []
 		var step := TREE_SPACING / 10.0                                         # km
 		var y := mid.y - rad.y * 1.2
 		while y < mid.y + rad.y * 1.2:
@@ -212,8 +256,17 @@ func _plant_trees() -> void:
 				var p := Vector2(x + rng.randf_range(-0.4, 0.4) * step, y + rng.randf_range(-0.4, 0.4) * step)
 				var q := ((p - mid) / rad).length_squared()
 				# the same wavy edge as the wood drawn on the map (tools/make_map.py)
-				if q < 1.0 + 0.15 * sin(9.0 * p.x + 7.0 * p.y):
-					var t := _tree(_km([p.x, p.y]))
+				var rim := 1.0 + 0.15 * sin(9.0 * p.x + 7.0 * p.y)
+				# underwood and young growth where the light gets in, along the edge and a little outside it
+				if q > rim * 0.86 and q < rim * 1.07:
+					for n in 2:
+						var o := Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5)) * step
+						under.append({"at": _km([p.x + o.x, p.y + o.y]), "yaw": rng.randf() * TAU,
+							"wide": rng.randf_range(0.035, 0.07), "high": rng.randf_range(0.02, 0.05),
+							"tint": Color(rng.randf_range(0.85, 1.1), rng.randf_range(0.9, 1.1), 0.95)})
+				if q < rim:
+					# old timber in the heart of a wood, lower trees toward its edge
+					var t := _tree(_km([p.x, p.y]), lerpf(1.15, 0.8, clampf(q / rim, 0.0, 1.0)))
 					# firs stand in patches
 					if sin(p.x * 23.0) + sin(p.y * 19.0 + p.x * 7.0) > 0.9:
 						dark.append(t)
@@ -223,6 +276,7 @@ func _plant_trees() -> void:
 			y += step
 		_add_set(broad, leafy)
 		_add_set(fir, dark)
+		_add_set(_bush, under, false)
 	# stand-ins: willows and alders along the brooks, fruit trees round the villages
 	var loose: Array = []
 	for stream in scenario["relief"]["streams"]:
@@ -251,6 +305,9 @@ func _build_villages() -> void:
 	var tiled: Array = []
 	var thatched: Array = []
 	var churches: Array = []
+	var sheds: Array = []
+	var hedges: Array = []
+	var fruit: Array = []
 	for place in scenario["places"]:
 		var size: int = SIZE[place["kind"]]
 		var mid := _km(place["at"])
@@ -274,7 +331,23 @@ func _build_villages() -> void:
 			var b := rng.randf_range(0.88, 1.06)
 			var house := {"at": at, "yaw": street + (PI * 0.5 if rng.randf() < 0.35 else 0.0) + rng.randf_range(-0.15, 0.15),
 				"wide": rng.randf_range(1.2, 1.9), "high": rng.randf_range(1.0, 1.4), "tint": Color(b, b, b)}
-			# towns were tiled; in the villages most roofs were still thatch or shingle
+			# Behind each village house its yard: a barn or shed, a hedged garden, a fruit tree or
+			# two. Stand-ins for the look of a Bohemian village, not any village's plan.
+			if place["kind"] == "village" or rng.randf() < 0.4:
+				var along := Vector2(cos(house["yaw"]), -sin(house["yaw"]))
+				var back := along.orthogonal() * (1.0 if rng.randf() < 0.5 else -1.0)
+				if rng.randf() < 0.6:
+					sheds.append({"at": at + back * 0.11 + along * rng.randf_range(-0.05, 0.05), "yaw": house["yaw"] + PI * 0.5,
+						"wide": rng.randf_range(0.8, 1.2), "high": rng.randf_range(0.7, 0.95), "tint": Color(0.82, 0.78, 0.72)})
+				var deep := rng.randf_range(0.16, 0.26)
+				var half := rng.randf_range(0.07, 0.11)
+				var high := rng.randf_range(0.012, 0.02)
+				for side in [-1.0, 1.0]:
+					hedges.append({"at": at + along * half * side + back * (0.08 + deep * 0.5), "yaw": house["yaw"] + PI * 0.5,
+						"wide": deep, "high": high})
+				hedges.append({"at": at + back * (0.08 + deep), "yaw": house["yaw"], "wide": half * 2.0, "high": high})
+				for n in rng.randi_range(1, 3):
+					fruit.append(_tree(at + back * rng.randf_range(0.12, 0.06 + deep) + along * rng.randf_range(-half, half) * 0.8, 0.45))
 			if rng.randf() < (0.75 if place["kind"] != "village" else 0.3):
 				tiled.append(house)
 			else:
@@ -282,6 +355,9 @@ func _build_villages() -> void:
 	_add_set(_house_mesh(Color(0.58, 0.27, 0.19)), tiled)
 	_add_set(_house_mesh(Color(0.45, 0.39, 0.29)), thatched)
 	_add_set(_church_mesh(), churches)
+	_add_set(_house_mesh(Color(0.40, 0.34, 0.26)), sheds)
+	_add_set(_hedge_mesh(), hedges, false)
+	_add_set(_tree_mesh(false), fruit)
 
 
 # ----------------------------------------------- roads, water, earthworks ----
