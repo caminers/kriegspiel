@@ -57,6 +57,8 @@ var parent_counter = null         # the brigade this battalion belongs to, if an
 var sub_counters: Array = []
 var handle_size := 0.6
 var label: Label3D
+var plate: MeshInstance3D        # the banner's cloth behind the label, in the side's colour
+var banner_words := ""            # second line of the banner: the unit's state in words (set by main)
 var has_order := false
 # --- fighting state, set up and changed by combat.gd ---
 var uid := 0
@@ -171,6 +173,17 @@ func setup(p_terrain: Terrain, unit: Dictionary, sides: Dictionary) -> void:
 	label.outline_modulate = Color(0, 0, 0, 0.9)
 	label.add_to_group("map_labels")
 	add_child(label)
+	plate = MeshInstance3D.new()
+	plate.mesh = QuadMesh.new()
+	var cloth := StandardMaterial3D.new()
+	cloth.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cloth.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cloth.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	cloth.no_depth_test = true
+	cloth.render_priority = 1
+	plate.material_override = cloth
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(plate)
 	if terrain.material != null:
 		troops = Troops.new()
 		add_child(troops)
@@ -461,6 +474,27 @@ func rebuild() -> void:
 	block.mesh = solid
 	var top := terrain.point(center.x, center.y, 0.0)
 	label.position = top + Vector3(0.0, maxf(frontage, draw_depth()) * 0.35 + 0.6, 0.0)
+	hang_banner()
+
+
+## The banner: the unit's name and, under it, its state in words, on cloth of its side's colour.
+## Called when the label moves, changes size or changes words.
+func hang_banner() -> void:
+	var title := ("%s  %s" % [info["echelon"], info["name"]]).strip_edges()
+	var text := title if banner_words == "" else "%s\n%s" % [title, banner_words]
+	if label.text != text:
+		label.text = text
+	plate.visible = label.visible
+	if not plate.visible:
+		return
+	var lines := 1 if banner_words == "" else 2
+	var longest := maxi(title.length(), banner_words.length())
+	var px := label.pixel_size
+	var size := Vector2((longest * 0.50 + 1.6) * label.font_size * px, (lines * 1.30 + 0.4) * label.font_size * px)
+	(plate.mesh as QuadMesh).size = size
+	plate.position = label.position
+	var cloth: StandardMaterial3D = plate.material_override
+	cloth.albedo_color = Color(fill.darkened(0.45), 0.80)
 
 
 ## Placeholder signs that the unit is fighting, until there are proper graphics:

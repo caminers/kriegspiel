@@ -81,6 +81,7 @@ var sun: DirectionalLight3D
 var sky_mat: ProceduralSkyMaterial
 var rain: GPUParticles3D
 var grass: Grass
+var corn: Grass                 # the standing crop over whole fields, coarser and further out
 var weather_shown := true        # the day as it was (rain and thick air); K shows the field in fair weather
 var env: Environment
 var hud: Label
@@ -218,6 +219,16 @@ func _build_world() -> void:
 	grass = Grass.new()
 	add_child(grass)
 	grass.setup(terrain, _load_texture(GROUND))
+	corn = Grass.new()
+	corn.side = 190
+	corn.shown_below = 16.0
+	corn.reach = 2.4
+	corn.least = 8.0
+	corn.most = 26.0
+	corn.tuft = 9.0
+	corn.corn_only = true
+	add_child(corn)
+	corn.setup(terrain, _load_texture(GROUND))
 	combat = Combat.new(scenario, terrain)
 	staff = Staff.new(self)
 	Troops.combat = combat
@@ -368,6 +379,8 @@ func _apply_view() -> void:
 			rain.emitting = false
 	if grass != null:
 		grass.follow(Vector2(rig.position.x, rig.position.z), cam.size, perspective and not map_style,
+			_weather() if weather_shown else 0.0)
+		corn.follow(Vector2(rig.position.x, rig.position.z), cam.size, perspective and not map_style,
 			_weather() if weather_shown else 0.0)
 	_keep_above()
 
@@ -697,6 +710,7 @@ func _on_key(key: Key) -> void:
 			terrain.rebuild()
 			scenery.rebuild()
 			grass.set_exaggeration()
+			corn.set_exaggeration()
 			for c in counters:
 				if c.troops != null:
 					c.troops.set_exaggeration()
@@ -980,6 +994,7 @@ func _scale_labels() -> void:
 	for c in counters:
 		var limit := BATTALION_LABELS_BELOW if c.parent_counter != null else BRIGADE_LABELS_BELOW
 		c.label.visible = cam.size < limit
+		c.hang_banner()
 	_place_corps_labels()
 	for l in get_tree().get_nodes_in_group("place_labels"):
 		l.visible = cam.size < 200.0
@@ -999,7 +1014,27 @@ func _clock(seconds: float) -> String:
 	return "%02d:%02d" % [(t / 3600) % 24, (t / 60) % 60]
 
 
+## What a unit's banner says under its name: its state in words, as the player would be told
+## it. Numbers only in the true view. Of the enemy only what can be seen: moving, fighting, halted.
+func _banner_words(c: Counter) -> String:
+	if c.kind == "hq":
+		return ""
+	var doing := "on the move" if c.has_order and not c.blocked else ("in action" if c.firing or c.in_melee else "halted")
+	var own := _command_side(c.info["side"]) == player_side
+	var words := doing.capitalize() if not own else "%s, %s" % [Combat.STATE_NAMES[c.morale_state], doing]
+	if own and c.disordered:
+		words += ", disordered"
+	if true_view:
+		words += "  (%s)" % (("%d guns" % c.guns) if c.kind == "artillery" else ("%s men" % num(c.men)))
+	return words
+
+
 func _update_hud() -> void:
+	for c in counters:
+		var words := _banner_words(c)
+		if words != c.banner_words:
+			c.banner_words = words
+			c.hang_banner()
 	var lines := PackedStringArray()
 	lines.append(scenario["title"])
 	var state := "PAUSED (Space to run)" if paused else "running x%d" % int(TIME_RATES[rate_index])

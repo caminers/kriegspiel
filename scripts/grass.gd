@@ -6,9 +6,17 @@ extends MultiMeshInstance3D
 
 const Terrain := preload("res://scripts/terrain.gd")
 const SHADER := preload("res://assets/grass.gdshader")
-const SIDE := 150                   # tufts along a side of the square
-const SHOWN_BELOW := 6.0            # only when the view is under 600 m across
 const BLADES := 7
+
+## Two of these are made: the fine one close to (grass and corn), and a coarse one of corn
+## alone that carries the standing crop out over whole fields at middle distance.
+var side := 150                     # tufts along a side of the square
+var shown_below := 6.0              # only when the view is narrower than this
+var reach := 1.2                    # side of the square as a share of the view's width
+var least := 2.0
+var most := 5.0
+var tuft := 2.5                     # times life size
+var corn_only := false
 
 var terrain: Terrain
 var mat: ShaderMaterial
@@ -21,6 +29,8 @@ func setup(p_terrain: Terrain, ground: Texture2D) -> void:
 	for p in ["height_tex", "map_size", "cell", "base_m"]:
 		mat.set_shader_parameter(p, terrain.material.get_shader_parameter(p))
 	mat.set_shader_parameter("ground_tex", ground)
+	mat.set_shader_parameter("size", tuft)
+	mat.set_shader_parameter("corn_only", corn_only)
 	material_override = mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	custom_aabb = AABB(Vector3(-10, -50, -10), Vector3(300, 100, 260))
@@ -29,12 +39,12 @@ func setup(p_terrain: Terrain, ground: Texture2D) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = _tuft(rng)
-	mm.instance_count = SIDE * SIDE
-	for i in SIDE:
-		for j in SIDE:
-			var slot := Vector2(i + rng.randf(), j + rng.randf()) / SIDE
+	mm.instance_count = side * side
+	for i in side:
+		for j in side:
+			var slot := Vector2(i + rng.randf(), j + rng.randf()) / side
 			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.3))
-			mm.set_instance_transform(i * SIDE + j, Transform3D(b, Vector3(slot.x, 0.0, slot.y)))
+			mm.set_instance_transform(i * side + j, Transform3D(b, Vector3(slot.x, 0.0, slot.y)))
 	multimesh = mm
 	set_exaggeration()
 
@@ -67,9 +77,9 @@ func set_exaggeration() -> void:
 
 ## Called when the view changes: where it looks, how wide it is, whether grass is wanted.
 func follow(at: Vector2, view_size: float, wanted: bool, wet: float) -> void:
-	visible = wanted and view_size <= SHOWN_BELOW
+	visible = wanted and view_size <= shown_below
 	if not visible:
 		return
 	mat.set_shader_parameter("centre", at)
-	mat.set_shader_parameter("extent", clampf(view_size * 1.2, 2.0, 5.0))
+	mat.set_shader_parameter("extent", clampf(view_size * reach, least, most))
 	mat.set_shader_parameter("wet", wet)

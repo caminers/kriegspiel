@@ -18,6 +18,7 @@ uniform vec2 centre = vec2(0.0);     // the point looked at
 uniform float extent = 6.0;          // side of the square of tufts, world units
 uniform float wind = 1.0;
 uniform float wet = 0.0;
+uniform bool corn_only = false;      // the coarse layer: standing corn alone, out over whole fields
 
 float sample_m(ivec2 t) {
 	ivec2 top = textureSize(height_tex, 0) - ivec2(1);
@@ -42,6 +43,9 @@ void vertex() {
 	float inside = step(0.0, at.x) * step(at.x, map_size.x) * step(0.0, at.y) * step(at.y, map_size.y);
 	float edge = 1.0 - smoothstep(0.22, 0.5, length(at - centre) / extent);   // thin out toward the rim
 	float grow = mix(0.55, 1.45, tilled) * open * inside * edge;
+	if (corn_only) {
+		grow = 0.62 * smoothstep(0.45, 0.8, tilled) * open * inside * edge;   // broad and low: read as a layer, not as blades
+	}
 	vec3 ax = normalize(MODEL_MATRIX[0].xyz);
 	vec3 az = normalize(MODEL_MATRIX[2].xyz);
 	vec3 local = VERTEX * size * vec3(1.0, tall * grow, 1.0) * step(0.01, grow);

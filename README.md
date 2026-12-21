@@ -386,7 +386,7 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
 - M changes the ground: landscape, landscape with contour lines, or the topographic map.
 - In the 3D view, closer than about 2.5 km of ground on the screen, troops stand as figures
   in formation with their smoke; further off they are counters. G turns the figures off and on. K turns the day's rain and thick air off and on.
-  Under about 600 m of ground on the screen, grass and standing corn grow round the point looked at.
+  Under about 1.6 km of ground on the screen the corn stands across the fields, and under about 600 m grass and single stalks grow round the point looked at.
 
 ### Layout
 
@@ -450,6 +450,9 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   attack and green otherwise (this game's colours). Troops moving over dry ground trail dust
   (none while the ground is wet, so on this day only toward evening or with K off); how wet
   stops it is a guess, and the dust has not been checked on screen.
+- Each unit's label is a banner in its side's colour: its name and, under it, its state in
+  words (steady, shaken, on the move, in action; of the enemy only what can be seen). Strength
+  in numbers is added in the true view only.
 - Grass and corn are grown from the colour of the ground picture, whose fields are a seeded
   pattern, so which field bears corn is not surveyed; they also grow in village streets. The
   furrows, the wet sheen and the mist lying in the low ground while it rains are pictures
