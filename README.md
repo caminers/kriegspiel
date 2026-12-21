@@ -423,7 +423,7 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
 
 - The 3D view is scenery, not evidence. Woods, villages, works, roads and streams stand where
   the scenario puts them, but the single houses, the church in every village, the orchards,
-  the trees along the brooks and the pattern of strip fields are generic stand-ins from a
+  the trees along the brooks and the pattern of strip fields (each strip in its own crop of early July, painted by `tools/make_ground.py`) are generic stand-ins from a
   seeded generator. The fortress is a plain ring of ramparts, not its true trace. The sun
   stands where it stood at each hour of 3 July. The day's weather is shown (K turns it off):
   grey sky, flat light, a drizzle and thick air that fades the country out about 6 km beyond
