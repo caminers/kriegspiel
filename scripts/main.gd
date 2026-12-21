@@ -15,11 +15,13 @@ const Scenery := preload("res://scripts/scenery.gd")
 const Look := preload("res://scripts/look.gd")
 const Staff := preload("res://scripts/staff.gd")
 const HighCommand := preload("res://scripts/high_command.gd")
+const Hud := preload("res://scripts/hud.gd")
 
 const SCENARIO := "res://data/koniggratz.json"
 const HISTORY := "res://tests/history/koniggratz_1866.json"   # what everyone did on the day
 const KEY_PLACE := "Chlum"         # the place the day turned on, for the verdict
 const REPORT_LINES := 200
+const ORDER_WIDTH := 480.0         # of the order form, in pixels of the design size
 const GHOST_SECONDS := 3600.0      # how long the mark of an enemy last seen stays on the map
 const HEIGHTS := "res://data/height.bin"
 const TOPO := "res://assets/topo.png"
@@ -110,6 +112,8 @@ var pending_order := {}
 var ui_layer: CanvasLayer
 var order_panel: PanelContainer
 var order_title: Label
+var order_heading: Label
+var order_question: Label
 var order_text: TextEdit
 var order_readback: Label
 var order_freedom: OptionButton
@@ -138,6 +142,8 @@ var end_seconds := INF
 var end_reason := ""
 var ghosts := {}                # enemy counter -> the mark left where it was last seen
 var ui: BattleUI
+var panels: Hud = null              # the panels round the map: top bar, order of battle, selection, small map
+var topo_tex: Texture2D = null      # the map sheet, shown again on the small map
 var staff: Staff = null             # the staffs of the commanders who carry out orders (scripts/staff.gd)
 var high: HighCommand = null     # the army commanders and commander-in-chief the computer plays (scripts/high_command.gd)
 var _reporting = null            # the order whose sender is being written to just now
@@ -153,6 +159,7 @@ func _ready() -> void:
 	_build_hud()
 	_build_order_panel()
 	ui = BattleUI.new(self)
+	panels = Hud.new(self)
 	Look.apply(ui_layer)
 	_say("You command from %s. Click a formation, then press O (or right-click the map) to write it an order." % (
 		seat_hq[player_side].info["name"]))
@@ -200,7 +207,8 @@ func _build_world() -> void:
 	terrain = Terrain.new()
 	terrain.exaggeration = EXAGGERATIONS[exaggeration_index]
 	add_child(terrain)
-	terrain.setup(scenario["map"], HEIGHTS, _load_texture(GROUND), _load_texture(TOPO))
+	topo_tex = _load_texture(TOPO)
+	terrain.setup(scenario["map"], HEIGHTS, _load_texture(GROUND), topo_tex)
 	scenery = Scenery.new()
 	add_child(scenery)
 	scenery.setup(terrain, scenario)
@@ -440,9 +448,12 @@ func _place_rain(distance: float, thick: float) -> void:
 func _build_hud() -> void:
 	ui_layer = CanvasLayer.new()
 	add_child(ui_layer)
+	# The text block of the earlier builds. The panels (scripts/hud.gd) show all of it now; the
+	# label is kept, out of sight, because the tests read it.
 	var panel := PanelContainer.new()
 	panel.position = Vector2(12, 12)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.visible = false
 	ui_layer.add_child(panel)
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
@@ -456,6 +467,8 @@ func _build_hud() -> void:
 
 
 func _process(delta: float) -> void:
+	if panels != null:
+		panels.tick(delta)
 	var move := Vector3.ZERO
 	var typing := order_text != null and order_text.has_focus()
 	if typing:
@@ -716,6 +729,8 @@ func _on_key(key: Key) -> void:
 				_toggle_breakdown()
 		KEY_F1:
 			ui.toggle_help()
+		KEY_F2:
+			panels.toggle_all()
 		KEY_F10:
 			if battle_over:
 				ui.show_result()
@@ -993,6 +1008,352 @@ func _update_hud() -> void:
 	hud.text = "\n".join(lines)
 	if ui != null:
 		ui.show_reports()
+	if panels != null:
+		panels.refresh()
+
+
+## What the selection card shows of the selected formation: the same knowledge as _hud_brief,
+## in pieces the card can lay out. In the true view the umpire's lines follow as text.
+func selection_view() -> Dictionary:
+	var v := {"title": "", "mark": "", "chain": "", "commander": "", "men": -1, "men_start": 0, "strength": "",
+		"chips": [], "lines": PackedStringArray(), "levels": [], "can_order": false, "can_split": "",
+		"alert": "", "own": false, "to": "", "detail": PackedStringArray()}
+	if selected == null:
+		return v
+	var u: Dictionary = selected.info
+	var own := _command_side(u["side"]) == player_side
+	v["own"] = own
+	if not own and not (true_view or umpire_mode):
+		var lines := PackedStringArray()
+		_hud_brief(lines)
+		v["title"] = lines[0].trim_suffix(".")
+		lines.remove_at(0)
+		v["lines"] = lines
+		return v
+	v["title"] = str(u["name"])
+	v["mark"] = str(u["echelon"])
+	var chain := PackedStringArray()
+	for part in selected.path:
+		if str(part) != "":
+			chain.append(str(part))
+	v["chain"] = " / ".join(chain)
+	v["commander"] = str(u["commander"])
+	if selected.kind != "hq":
+		v["men"] = selected.men
+		v["men_start"] = selected.men_start
+		v["strength"] = "%s of %s men" % [num(selected.men), num(selected.men_start)]
+		if selected.guns > 0:
+			v["strength"] += ", %d guns" % selected.guns
+		var chips: Array = []
+		chips.append([Combat.STATE_NAMES[selected.morale_state], ["good", "warn", "bad", "bad"][selected.morale_state]])
+		if selected.disordered:
+			chips.append(["Disordered", "warn"])
+		var tired: int = combat.fatigue_state(selected)
+		chips.append([Combat.FATIGUE_NAMES[tired], ["good", "warn", "bad"][tired]])
+		var ammo: int = combat.ammo_of(selected)
+		chips.append([["Ammunition full", "Ammunition low", "Out of ammunition"][ammo], ["good", "warn", "bad"][ammo]])
+		if combat.brigade_of(selected).broken:
+			chips.append(["Brigade broken", "bad"])
+		v["chips"] = chips
+		var doing := "Halted"
+		if selected.in_melee:
+			doing = "Fighting hand to hand"
+		elif selected.firing:
+			doing = "In action, firing"
+		elif selected.has_order:
+			doing = "Marching, %.1f km to go" % (selected.distance_to_go() / 10.0)
+		v["lines"].append("%s near %s." % [doing, parser.near_name(selected.center)])
+	if true_view or umpire_mode:
+		var all := PackedStringArray()
+		_hud_detail(all)
+		for i in range(3 if v["commander"] != "" else 2, all.size()):
+			v["detail"].append(all[i].strip_edges())
+		if not own:
+			return v
+	if not commands(selected):
+		v["lines"].append("Not under your command.")
+		return v
+	if umpire_mode:
+		return v
+	v["levels"] = scope_levels()
+	var r := _recipient()
+	if scope > 0 and r.has("to") and not r.has("unit"):
+		_formation_card(v, r)
+	if r["key"] == seat_hq[player_side].info["hq_of"]:
+		v["lines"].append("This is your own command. Choose one of its formations to write it an order."
+			if str(v["commander"]).find("none of its own") < 0 else "Write to its divisions or brigades, each in turn.")
+		return v
+	var cmd: Dictionary = r["to"]
+	var band: Array = command.comfort_band(cmd)
+	v["to"] = "To %s. Comfortable with freedom %d to %d.%s" % [cmd["name"], band[0], band[1],
+		"" if cmd["traits"].is_empty() else "  " + ", ".join(PackedStringArray(cmd["traits"])) + "."]
+	v["can_order"] = not battle_over
+	if selected.parent_counter != null:
+		v["can_split"] = "Re-form the brigade (B)"
+	elif selected.info.get("battalions", []).size() > 0 and scope == 0:
+		v["can_split"] = "Show its battalions (B)"
+	if queries.has(r["key"]):
+		v["alert"] = "He is waiting for your answer. %s" % queries[r["key"]]["question"]
+	return v
+
+
+## A whole formation is selected: the card speaks of all of it, not of the one unit clicked.
+func _formation_card(v: Dictionary, r: Dictionary) -> void:
+	var prefix: Array = r["prefix"]
+	var names := PackedStringArray()
+	for part in prefix:
+		if str(part) != "":
+			names.append(str(part))
+	v["title"] = short_name(names[names.size() - 1])
+	v["chain"] = " / ".join(names.slice(0, names.size() - 1))
+	var hq: Counter = hq_by_key.get(str(r["key"]), null)
+	var own_head: bool = hq != null and str(r["key"]) == "|".join(PackedStringArray(names))
+	v["mark"] = str(hq.info["echelon"]) if own_head else ""
+	v["commander"] = str(r["to"]["name"]) if own_head else "none of its own; it is under %s" % r["to"]["name"]
+	names.remove_at(names.size() - 1)
+	var men := 0
+	var start := 0
+	var guns := 0
+	var bodies := 0
+	var shaken := 0
+	var broken := 0
+	var engaged := 0
+	var marching := 0
+	for c in group:
+		if c.kind == "hq":
+			continue
+		bodies += 1
+		men += c.men
+		start += c.men_start
+		guns += c.guns
+		if c.morale_state >= Combat.RETREATING:
+			broken += 1
+		elif c.morale_state == Combat.RETREATING - 1:
+			shaken += 1
+		if c.firing or c.in_melee:
+			engaged += 1
+		elif c.has_order:
+			marching += 1
+	v["men"] = men
+	v["men_start"] = start
+	v["strength"] = "%s of %s men" % [num(men), num(start)]
+	if guns > 0:
+		v["strength"] += ", %d guns" % guns
+	var chips: Array = []
+	if broken > 0:
+		chips.append(["%d of %d broken" % [broken, bodies], "bad"])
+	if shaken > 0:
+		chips.append(["%d shaken" % shaken, "warn"])
+	if broken == 0 and shaken == 0:
+		chips.append(["All steady", "good"])
+	if engaged > 0:
+		chips.append(["%d in action" % engaged, "warn"])
+	if marching > 0:
+		chips.append(["%d on the march" % marching, ""])
+	if engaged == 0 and marching == 0:
+		chips.append(["Halted", ""])
+	v["chips"] = chips
+	v["lines"] = PackedStringArray(["%d bodies of troops about %s." % [bodies, parser.near_name(group_centre())]])
+	v["detail"] = PackedStringArray()
+	v["can_split"] = ""
+
+
+## The levels of the chain of command an order to the selection can be addressed to, lowest
+## first: what Tab steps through, as buttons. [{"scope", "label"}]
+func scope_levels() -> Array:
+	var out: Array = []
+	if selected == null:
+		return out
+	var short := str(selected.info["name"])
+	out.append({"scope": 0, "label": short})
+	var keep := scope
+	var before: Array = []
+	var own_key := str(seat_hq[player_side].info["hq_of"])
+	for sc in range(1, selected.path.size() + 1):
+		scope = sc
+		var prefix := _group_prefix()
+		if prefix == before:
+			continue
+		before = prefix
+		if not _commands_prefix(prefix, str(selected.info["side"])):
+			continue
+		if str(_recipient_prefix(prefix, selected.info["side"])["key"]) == own_key:
+			continue
+		out.append({"scope": sc, "label": short_name(str(prefix.back()))})
+	scope = keep
+	if selected.kind == "hq":
+		out.remove_at(0)                            # a headquarters stands for its formation
+	return out
+
+
+func set_scope(to: int) -> void:
+	if selected == null or to == scope:
+		return
+	scope = to
+	_close_order_panel()
+	_refresh_group()
+	_update_hud()
+
+
+## "II Corps (Schmidt)" is "II Corps" where there is little room.
+static func short_name(full: String) -> String:
+	var at := full.find(" (")
+	return full if at < 0 else full.substr(0, at)
+
+
+## The player's command as a tree, for the order of battle panel: one row per formation and
+## per unit, in the order of the scenario. `open` says which rows show what is under them.
+## Strengths are those of the player's own troops, which he is always shown.
+func formation_tree(open: Dictionary) -> Array:
+	var nodes := {}
+	var roots: Array = []
+	var seat_depth := 0
+	if battle_on and not seat_all:
+		seat_depth = seat_prefix.size()
+		while seat_depth > 1 and str(seat_prefix[seat_depth - 1]) == "":
+			seat_depth -= 1
+	var chosen: Array = _group_prefix() if selected != null and scope > 0 else []
+	for c in counters:
+		if not c.active or c.kind == "hq" or _command_side(c.info["side"]) != player_side:
+			continue
+		if battle_on and not commands(c):
+			continue
+		var parent = null
+		var depth := 0
+		for i in c.path.size():
+			if str(c.path[i]) == "" or i < seat_depth:
+				continue
+			var prefix: Array = c.path.slice(0, i + 1)
+			var key := "%s#%s" % [c.info["side"], "|".join(PackedStringArray(prefix))]
+			if not nodes.has(key):
+				var full := str(c.path[i])
+				var who := ""
+				if full.contains(" ("):
+					who = full.substr(full.find(" (") + 2).trim_suffix(")")
+				nodes[key] = {"key": key, "prefix": prefix, "side": str(c.info["side"]), "depth": depth,
+					"label": short_name(full), "sub": who, "men": 0, "start": 0, "units": 0, "worst": 0,
+					"broken": 0, "engaged": false, "marching": false, "unit": null, "kids": [], "waiting": false,
+					"selected": prefix == chosen}
+				if parent == null:
+					roots.append(nodes[key])
+				else:
+					parent["kids"].append(nodes[key])
+			var n: Dictionary = nodes[key]
+			n["men"] += c.men
+			n["start"] += c.men_start
+			n["units"] += 1
+			n["worst"] = maxi(int(n["worst"]), c.morale_state)
+			if c.morale_state >= Combat.RETREATING:
+				n["broken"] += 1
+			n["engaged"] = n["engaged"] or c.firing or c.in_melee
+			n["marching"] = n["marching"] or c.has_order
+			parent = n
+			depth += 1
+		var leaf := {"key": "u%d" % c.uid, "prefix": c.path, "side": str(c.info["side"]), "depth": depth,
+			"label": str(c.info["name"]), "sub": str(c.info["commander"]), "men": c.men, "start": c.men_start,
+			"units": 1, "worst": c.morale_state, "broken": 1 if c.morale_state >= Combat.RETREATING else 0,
+			"engaged": c.firing or c.in_melee, "marching": c.has_order, "unit": c, "kids": [],
+			"waiting": queries.has("unit:%d" % c.get_instance_id()), "selected": c == selected and scope == 0}
+		if parent == null:
+			roots.append(leaf)
+		else:
+			parent["kids"].append(leaf)
+	var rows: Array = []
+	for n in roots:
+		_tree_rows(n, open, rows)
+	return rows
+
+
+func _tree_rows(n: Dictionary, open: Dictionary, rows: Array) -> void:
+	if n["unit"] == null and not queries.is_empty():
+		n["waiting"] = queries.has(str(command.commander_for(n["prefix"], n["side"])["key"]))
+	n["open"] = bool(open.get(n["key"], int(n["depth"]) == 0))
+	rows.append(n)
+	if n["open"]:
+		for k in n["kids"]:
+			_tree_rows(k, open, rows)
+
+
+## Select a formation as a whole (a row of the order of battle): the next order goes to its commander.
+func select_formation(prefix: Array, side: String) -> void:
+	var pick: Counter = null
+	for c in counters:
+		if c.active and c.visible and str(c.info["side"]) == side and _under(c, prefix):
+			if pick == null or (c.kind == "hq" and pick.kind != "hq"):
+				pick = c
+	if pick == null:
+		return
+	_close_order_panel()
+	_select(pick)
+	for sc in range(1, pick.path.size() + 1):
+		scope = sc
+		if _group_prefix() == prefix:
+			break
+	_refresh_group()
+	_update_hud()
+
+
+## The middle of everything the next order would go to.
+func group_centre() -> Vector2:
+	if group.is_empty():
+		return Vector2(rig.position.x, rig.position.z)
+	var mid := Vector2.ZERO
+	for c in group:
+		mid += c.center
+	return mid / float(group.size())
+
+
+## Bring a point of the field to the middle of the view.
+func look_at_point(p: Vector2) -> void:
+	rig.position = terrain.point(clampf(p.x, 0.0, terrain.size.x), clampf(p.y, 0.0, terrain.size.y))
+	_clamp_rig()
+
+
+## The ground the screen shows, as four corners (world x, z), for the small map.
+func view_corners() -> PackedVector2Array:
+	var size := get_viewport().get_visible_rect().size
+	var out := PackedVector2Array()
+	for at in [Vector2(0, 0), Vector2(size.x, 0), size, Vector2(0, size.y)]:
+		var origin := cam.project_ray_origin(at)
+		var dir := cam.project_ray_normal(at)
+		# Above the horizon, or a long way off, the corner is taken at a fixed distance instead.
+		var reach := 400.0
+		if dir.y < -0.02:
+			reach = minf(reach, (origin.y - rig.position.y) / -dir.y)
+		var hit := origin + dir * reach
+		out.append(Vector2(hit.x, hit.z))
+	return out
+
+
+## The report book as entries the panel can dress: [{"time", "text", "umpire"}].
+func report_entries() -> Array:
+	var shown: Array = []
+	for m in messages:
+		if float(m["visible_at"]) <= game_seconds:
+			shown.append({"time": _clock(m["visible_at"]), "text": str(m["text"]), "umpire": false})
+		elif true_view:
+			shown.append({"time": "", "text": str(m["text"]), "umpire": true})
+	return shown.slice(maxi(0, shown.size() - REPORT_LINES))
+
+
+## A word for the weather at this hour, for the top bar.
+func weather_word() -> String:
+	var w := _weather()
+	if w > 0.7:
+		return "Rain and thick air"
+	if w > 0.05:
+		return "The rain is thinning"
+	return "Clearing"
+
+
+## Run or stop the clock, as Space does.
+func toggle_pause() -> void:
+	_on_key(KEY_SPACE)
+
+
+func set_rate(index: int) -> void:
+	rate_index = clampi(index, 0, TIME_RATES.size() - 1)
+	_update_hud()
 
 
 ## What a commander knows of the selected formation without the umpire's book: the less the
@@ -1371,9 +1732,9 @@ func _open_order_panel(prefill: String) -> void:
 	order_text.text = prefill
 	order_freedom.select(0)
 	order_estimate.text = ""
-	var view := get_viewport().get_visible_rect().size
+	order_estimate.visible = false
 	order_panel.visible = true
-	order_panel.position = Vector2(maxf(12.0, view.x - order_panel.get_combined_minimum_size().x - 12.0), 12.0)
+	order_panel.move_to_front()
 	order_text.grab_focus()
 	order_text.set_caret_line(order_text.get_line_count() - 1)
 	order_text.set_caret_column(order_text.get_line(order_text.get_line_count() - 1).length())
@@ -1420,13 +1781,38 @@ func _reparse() -> void:
 	var cmd: Dictionary = r["to"]
 	var band: Array = command.comfort_band(cmd)
 	var dest: Counter = r["dest"]
-	order_title.text = "Order to %s, %s\nComfortable with freedom levels %d to %d.  %.1f km by courier from your headquarters." % [
-		cmd["name"], r["label"], band[0], band[1], seat.center.distance_to(dest.center) / 10.0]
+	var km := seat.center.distance_to(dest.center) / 10.0
+	order_heading.text = "To %s, %s" % [cmd["name"], short_name(str(r["label"]))]
+	order_title.text = "%.1f km from your headquarters: about %d minutes' ride.  Comfortable with freedom %d to %d." % [
+		km, int(ceil(km / 12.0 * 60.0)), band[0], band[1]]
+	order_question.visible = queries.has(r["key"])
 	if queries.has(r["key"]):
-		order_title.text += "\n%s  Answer with a clearer order, or write \"Confirmed\"." % queries[r["key"]]["question"]
-	order_readback.text = "Your chief of staff reads it back:\n" + str(p["readback"])
-	order_readback.add_theme_color_override("font_color", Color(1.0, 0.6, 0.5) if p["blocked"] else Color(0.85, 0.95, 0.85))
+		order_question.text = "%s  Answer with a clearer order, or write \"Confirmed\"." % queries[r["key"]]["question"]
+	order_readback.text = str(p["readback"])
+	order_readback.add_theme_color_override("font_color", Color(1.0, 0.62, 0.52) if p["blocked"] else Color(0.86, 0.94, 0.84))
 	order_send.disabled = p["blocked"]
+	_place_order_panel()
+
+
+## The order form stands at the right of the screen, under the top bar.
+func _place_order_panel() -> void:
+	var view := get_viewport().get_visible_rect().size
+	var need := order_panel.get_combined_minimum_size()
+	order_panel.size = need                         # no taller than what is in it now
+	order_panel.position = Vector2(maxf(12.0, view.x - need.x - 12.0), Hud.BAR_HEIGHT + 18.0)
+	if ui != null:
+		ui.make_room(true)
+	_settle_order_panel.call_deferred()
+
+
+## Wrapped text knows its height only once it has been laid out: fit the form again after that.
+func _settle_order_panel() -> void:
+	if not is_inside_tree() or not order_panel.visible:
+		return
+	var view := get_viewport().get_visible_rect().size
+	var need := order_panel.get_combined_minimum_size()
+	order_panel.size = need
+	order_panel.position = Vector2(maxf(12.0, view.x - need.x - 12.0), Hud.BAR_HEIGHT + 18.0)
 
 
 func _mark_point(at: Vector2) -> void:
@@ -1500,35 +1886,51 @@ func _add_picker(row: HBoxContainer, caption: String, items: Array) -> void:
 
 
 func _build_order_panel() -> void:
-	# A button on the map itself, so that writing an order does not depend on knowing a key.
+	# The button that opens it is on the selection card now (scripts/hud.gd); this one is kept,
+	# out of sight, for anything that still looks for it.
 	order_button = Button.new()
-	order_button.text = "  Write an order (O)  "
-	order_button.add_theme_font_size_override("font_size", 20)
-	order_button.focus_mode = Control.FOCUS_NONE
-	order_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
-	order_button.pressed.connect(func(): _open_order_panel(""))
+	order_button.visible = false
 	ui_layer.add_child(order_button)
 	order_panel = PanelContainer.new()
 	order_panel.visible = false
 	ui_layer.add_child(order_panel)
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 10)
+		margin.add_theme_constant_override("margin_" + side, 14)
 	order_panel.add_child(margin)
 	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(ORDER_WIDTH, 0.0)
+	box.add_theme_constant_override("separation", 7)
 	margin.add_child(box)
+	box.add_child(Look.kicker("An order, by courier"))
+	order_heading = Label.new()
+	order_heading.add_theme_font_override("font", Look.font(600))
+	order_heading.add_theme_font_size_override("font_size", 22)
+	order_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	order_heading.custom_minimum_size = Vector2(ORDER_WIDTH, 0.0)
+	box.add_child(order_heading)
 	order_title = Label.new()
+	order_title.add_theme_font_size_override("font_size", 15)
+	order_title.add_theme_color_override("font_color", Look.FAINT)
 	order_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	order_title.custom_minimum_size = Vector2(460.0, 0.0)
+	order_title.custom_minimum_size = Vector2(ORDER_WIDTH, 0.0)
 	box.add_child(order_title)
+	order_question = Label.new()
+	order_question.add_theme_color_override("font_color", Look.WARN.lightened(0.2))
+	order_question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	order_question.custom_minimum_size = Vector2(ORDER_WIDTH, 0.0)
+	order_question.visible = false
+	box.add_child(order_question)
 	order_text = TextEdit.new()
-	order_text.custom_minimum_size = Vector2(460.0, 96.0)
+	order_text.custom_minimum_size = Vector2(ORDER_WIDTH, 104.0)
 	order_text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	order_text.add_theme_font_size_override("font_size", 19)
 	order_text.placeholder_text = "Write the order in your own words, for example:\nAttack Chlum by way of Maslowed so that the enemy's right is turned."
 	order_text.text_changed.connect(_reparse)
 	box.add_child(order_text)
 	# The lists only save typing: each choice drops its words in at the cursor.
 	var pickers := HBoxContainer.new()
+	pickers.add_theme_constant_override("separation", 4)
 	box.add_child(pickers)
 	_add_picker(pickers, "Verbs...", ["Attack ", "Hold ", "March to ", "Support ", "Screen ", "Pin ",
 		"Withdraw to ", "Keep the rest in reserve at ", "Form up at ", "Report your situation."])
@@ -1536,13 +1938,27 @@ func _build_order_panel() -> void:
 		"by way of ", "the north edge of ", "the enemy to your front", "to your left", "to your right",
 		"Do not go beyond ", "as you see fit"])
 	_add_picker(pickers, "Intent...", ["so that ", "in order to ", "My intent is to "])
+	var tip := Label.new()
+	tip.text = "A click on the map writes the name of the place or unit under it; a right-click marks a point."
+	tip.add_theme_font_size_override("font_size", 14)
+	tip.add_theme_color_override("font_color", Look.FAINT)
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip.custom_minimum_size = Vector2(ORDER_WIDTH, 0.0)
+	box.add_child(tip)
+	box.add_child(Look.kicker("Your chief of staff reads it back"))
+	var read := PanelContainer.new()
+	read.add_theme_stylebox_override("panel", Look.inset_style())
+	box.add_child(read)
 	order_readback = Label.new()
+	order_readback.add_theme_font_size_override("font_size", 17)
 	order_readback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	order_readback.custom_minimum_size = Vector2(460.0, 0.0)
-	box.add_child(order_readback)
+	order_readback.custom_minimum_size = Vector2(ORDER_WIDTH - 18.0, 0.0)
+	read.add_child(order_readback)
 	order_copies = CheckBox.new()
 	order_copies.button_pressed = true
 	order_copies.focus_mode = Control.FOCUS_NONE
+	order_copies.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	order_copies.custom_minimum_size = Vector2(ORDER_WIDTH, 0.0)
 	order_copies.visible = false
 	box.add_child(order_copies)
 	order_freedom = OptionButton.new()
@@ -1550,28 +1966,44 @@ func _build_order_panel() -> void:
 	for i in range(1, 6):
 		order_freedom.add_item("Freedom: make it " + Command.LEVEL_NAMES[i])
 	order_freedom.focus_mode = Control.FOCUS_NONE
+	order_freedom.tooltip_text = "How much is left to him, from 1 (detailed steps) to 5 (a free hand). The staff reads it from how you write; this overrides them."
 	box.add_child(order_freedom)
 	order_estimate = Label.new()
+	order_estimate.add_theme_font_size_override("font_size", 16)
 	order_estimate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	order_estimate.custom_minimum_size = Vector2(460.0, 0.0)
+	order_estimate.custom_minimum_size = Vector2(ORDER_WIDTH, 0.0)
+	order_estimate.visible = false
 	box.add_child(order_estimate)
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
 	box.add_child(row)
 	var ask := Button.new()
-	ask.text = "Staff estimate of an attack"
+	ask.text = " Staff estimate "
+	ask.tooltip_text = "Ask your staff what an attack on the objective is likely to cost and achieve.\nThey count only the enemy in sight, and are only as good as they are."
 	ask.focus_mode = Control.FOCUS_NONE
 	ask.pressed.connect(_staff_estimate)
 	row.add_child(ask)
-	order_send = Button.new()
-	order_send.text = "Send by courier"
-	order_send.focus_mode = Control.FOCUS_NONE
-	order_send.pressed.connect(_send_order)
-	row.add_child(order_send)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(gap)
 	var cancel := Button.new()
-	cancel.text = "Cancel (Esc)"
+	cancel.text = " Cancel (Esc) "
 	cancel.focus_mode = Control.FOCUS_NONE
 	cancel.pressed.connect(_close_order_panel)
 	row.add_child(cancel)
+	order_send = Button.new()
+	order_send.text = "   Send by courier   "
+	order_send.add_theme_font_size_override("font_size", 19)
+	order_send.tooltip_text = "Ctrl+Enter sends it too"
+	order_send.focus_mode = Control.FOCUS_NONE
+	Look.primary(order_send)
+	order_send.pressed.connect(_send_order)
+	row.add_child(order_send)
+	order_text.gui_input.connect(func(event: InputEvent):
+		if event is InputEventKey and event.pressed and not event.echo and event.ctrl_pressed \
+				and (event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER):
+			order_text.accept_event()
+			_send_order())
 
 
 ## Ask the staff what an attack on the point clicked is likely to cost and achieve. The
@@ -1581,6 +2013,7 @@ func _staff_estimate() -> void:
 		return
 	if order_parse["main_target"] == null:
 		order_estimate.text = "Name an objective first, and the staff will estimate an attack on it."
+		order_estimate.visible = true
 		return
 	var seat: Counter = seat_hq[player_side]
 	var chief := command.commander_for(Array(str(seat.info["hq_of"]).split("|")), seat.info["side"])
@@ -1588,6 +2021,8 @@ func _staff_estimate() -> void:
 		_order_units(pending_order), order_parse["main_target"], counters, int(chief["staff"]),
 		"%s's staff" % chief["name"])
 	order_estimate.text = result["text"]
+	order_estimate.visible = true
+	_place_order_panel()
 	_say(result["text"])
 	if str(result["truth"]) != "":
 		_say(result["truth"], INF)
@@ -1598,6 +2033,8 @@ func _close_order_panel() -> void:
 	if order_panel != null:
 		order_panel.visible = false
 		order_text.release_focus()
+		if ui != null:
+			ui.make_room(false)
 
 
 ## The order as it will ride: the recipient, the words and the staff's reading of them.
@@ -2755,7 +3192,9 @@ func seats() -> Array:
 			var what := str(c.info["hq_of"]).get_slice("|", str(c.info["hq_of"]).get_slice_count("|") - 1)
 			if what.contains(" ("):
 				what = what.substr(0, what.find(" ("))
-			out.append({"hq": c, "top": top, "label": "%s: %s, %s%s" % [
+			out.append({"hq": c, "top": top, "camp": camp, "who": str(c.info["commander"]),
+				"what": "The whole army" if top else "%s, %s" % [what, scenario["sides"][c.info["side"]]["name"]],
+				"label": "%s: %s, %s%s" % [
 				scenario["sides"][c.info["side"]]["name"], c.info["commander"],
 				"the whole army" if top else what, "" if top else " (under orders from above)"]})
 	return out
@@ -2807,10 +3246,11 @@ func begin_battle(setup: Dictionary) -> void:
 	messages.clear()
 	_select(null)
 	var boss := superior()
-	_say("%s, 3 July 1866. You are %s. %s" % [_clock(game_seconds), seat.info["commander"],
+	_say("The morning of 3 July 1866. You are %s. %s" % [seat.info["commander"],
 		"Your formations wait for your orders." if boss.is_empty() else
 		"You answer to %s; his orders will reach you here. The rest of the army acts on its own orders." % boss["name"]])
-	_say("Click one of your formations, press Tab for the level you mean, then O to write its order. F1 lists the keys.")
+	_say("Select one of your formations, on the map or in the list of your command. Its card says who the order will go to; then write the order.%s" % (
+		" The clock is stopped: the button at the top, or Space, starts the day." if paused else ""))
 	# Start over the player's own troops.
 	var mid := Vector2.ZERO
 	var n := 0
