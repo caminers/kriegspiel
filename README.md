@@ -386,7 +386,7 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
 - M changes the ground: landscape, landscape with contour lines, or the topographic map.
 - In the 3D view, closer than about 2.5 km of ground on the screen, troops stand as figures
   in formation with their smoke; further off they are counters. G turns the figures off and on. K turns the day's rain and thick air off and on.
-  Under about 1.6 km of ground on the screen the corn stands across the fields, and under about 600 m grass and single stalks grow round the point looked at.
+  Under about 900 m of ground on the screen the corn stands across the fields, and under about 600 m grass and single stalks grow round the point looked at.
 
 ### Layout
 
@@ -453,6 +453,18 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
 - Each unit's label is a banner in its side's colour: its name and, under it, its state in
   words (steady, shaken, on the move, in action; of the enemy only what can be seen). Strength
   in numbers is added in the true view only.
+- The fields are a pattern, not a survey: irregular blocks of strips, blocky plots and a few
+  great fields, bent and laid along the slopes. The kinds follow Fanta et al. (Scientific
+  Reports 12, 2022) on old Czech field systems; the sizes are measured off the real plots of
+  1840 that Holas maps east of the Swiepwald (Archaeologia Polona 61, 2023, Fig. 3, CC BY 4.0).
+  How many of each kind, and strips lying along the slope, are guesses.
+- The Swiepwald is planted plot by plot from the same figure (`data/swiepwald_1866.json`, traced
+  by eye, placed to about 80 m): firs, mixed wood, tall and man-high broad-leaved wood, two
+  fellings with piled trunks, meadow. This is the picture only. The rules still see one ellipse
+  of wood, so parts that were open in 1866 fight as wood.
+- Light in the Forward+ renderer is raised by 1.75 and given a little more contrast and colour
+  (`FORWARD_GAIN` in `scripts/main.gd`). That comes from comparing one screenshot from a real
+  machine with the OpenGL picture; it has not been seen in Forward+ itself.
 - Grass and corn are grown from the colour of the ground picture, whose fields are a seeded
   pattern, so which field bears corn is not surveyed; they also grow in village streets. The
   furrows, the wet sheen and the mist lying in the low ground while it rains are pictures
