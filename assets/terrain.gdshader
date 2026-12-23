@@ -59,16 +59,17 @@ float contour(float step_m, float px) {
 void fragment() {
 	vec2 uv = world_xz / map_size;
 	vec3 land = texture(ground_tex, uv).rgb;
+	float tilled = smoothstep(0.004, 0.030, land.r - land.g);      // yellower than green
+	land = mix(vec3(dot(land, vec3(0.3, 0.6, 0.1))), land, 0.80) * mix(vec3(1.12, 1.20, 1.14), vec3(1.05, 1.07, 1.12), tilled);   // the picture's colours are a little strong under this light
 	// grain too fine for the picture: tufts and furrows a few metres across, seen only close to
 	float near = clamp(1.0 - fwidth(world_xz.x) * 14.0, 0.0, 1.0);
 	float grain = noise(world_xz * 34.0) * 0.6 + noise(world_xz * 110.0) * 0.4;
-	land *= 1.0 + (grain - 0.5) * 0.22 * near;
+	land *= 1.0 + (grain - 0.5) * mix(0.30, 0.60, tilled) * near;       // standing corn is rougher than a meadow
 	// Seen closer still, a field is its rows and a meadow its tufts. Tilled ground (the paler,
 	// yellower fields of the picture) is drawn in furrows, each block of fields running its
 	// own way; grass gets a finer mottle.
 	float close = clamp(1.0 - fwidth(world_xz.x) * 60.0, 0.0, 1.0);
 	float rows_seen = clamp(1.0 - fwidth(world_xz.x) * 260.0, 0.0, 1.0);   // furrows only where a pixel is well under a furrow
-	float tilled = smoothstep(0.02, 0.12, land.r - land.b * 1.05) * smoothstep(0.30, 0.42, land.r);
 	vec2 block = floor(world_xz / 3.0);
 	float turn = hash(block) * 3.14159;
 	float rows = sin(dot(world_xz, vec2(cos(turn), sin(turn))) * 260.0) * 0.5 + 0.5;

@@ -5,6 +5,7 @@ extends Node3D
 
 const Troops := preload("res://scripts/troops.gd")
 const Grass := preload("res://scripts/grass.gd")
+const Trees := preload("res://scripts/trees.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const Counter := preload("res://scripts/counter.gd")
 const Command := preload("res://scripts/command.gd")
@@ -85,7 +86,6 @@ var sun: DirectionalLight3D
 var sky_mat: ProceduralSkyMaterial
 var rain: GPUParticles3D
 var grass: Grass
-var corn: Grass                 # the standing crop over whole fields, coarser and further out
 var weather_shown := true        # the day as it was (rain and thick air); K shows the field in fair weather
 var env: Environment
 var light_gain := 1.0           # see FORWARD_GAIN
@@ -225,20 +225,10 @@ func _build_world() -> void:
 	terrain.setup(scenario["map"], HEIGHTS, _load_texture(GROUND), topo_tex)
 	scenery = Scenery.new()
 	add_child(scenery)
-	scenery.setup(terrain, scenario)
+	scenery.setup(terrain, scenario, _load_texture(Trees.LEAVES))
 	grass = Grass.new()
 	add_child(grass)
-	grass.setup(terrain, _load_texture(GROUND))
-	corn = Grass.new()
-	corn.side = 190
-	corn.shown_below = 9.0           # further out its tufts read as dots on the fields
-	corn.reach = 2.4
-	corn.least = 8.0
-	corn.most = 26.0
-	corn.tuft = 9.0
-	corn.corn_only = true
-	add_child(corn)
-	corn.setup(terrain, _load_texture(GROUND))
+	grass.setup(terrain, _load_texture(GROUND), scenery.bare_ground(Grass.BARE_PX))
 	combat = Combat.new(scenario, terrain)
 	staff = Staff.new(self)
 	Troops.combat = combat
@@ -387,12 +377,10 @@ func _apply_view() -> void:
 		env.fog_enabled = false
 		if rain != null:
 			rain.emitting = false
-	if grass != null:
-		grass.follow(Vector2(rig.position.x, rig.position.z), cam.size, perspective and not map_style,
-			_weather() if weather_shown else 0.0)
-		corn.follow(Vector2(rig.position.x, rig.position.z), cam.size, perspective and not map_style,
-			_weather() if weather_shown else 0.0)
 	_keep_above()
+	if grass != null:
+		grass.follow(Vector2(rig.position.x, rig.position.z), rig.position + rig.basis * cam.position, cam.size,
+			perspective and not map_style, _weather() if weather_shown else 0.0)
 
 
 ## The 3D camera never goes under the ground it is looking across.
@@ -723,7 +711,6 @@ func _on_key(key: Key) -> void:
 			terrain.rebuild()
 			scenery.rebuild()
 			grass.set_exaggeration()
-			corn.set_exaggeration()
 			for c in counters:
 				if c.troops != null:
 					c.troops.set_exaggeration()
