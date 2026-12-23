@@ -8,6 +8,7 @@ extends Node3D
 
 const Terrain := preload("res://scripts/terrain.gd")
 
+const SWIEPWALD := "res://data/swiepwald_1866.json"
 const TREE_SPACING := 0.16      # one tree every 16 m in a wood (thinner than life, enough to close the canopy)
 const TREE_HEIGHT := 0.18
 const TREE_WIDTH := 0.13
@@ -27,6 +28,7 @@ var _built: Array = []          # nodes whose meshes follow the ground and are r
 var _solid: StandardMaterial3D
 var _water: StandardMaterial3D
 var _bush: ArrayMesh
+var _plots: Array = []           # the Swiepwald's plots as Holas maps them: [{"kind", "outline"}], km
 
 
 func setup(p_terrain: Terrain, p_scenario: Dictionary) -> void:
@@ -163,6 +165,23 @@ func _church_mesh() -> ArrayMesh:
 	return _commit(st)
 
 
+## A few felled trunks lying together: "piles of felled wood" (Holas 2023, on the Swiepwald).
+func _logs_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for l in [[-0.22, 0.0], [0.0, 0.0], [0.22, 0.0], [-0.11, 0.16], [0.11, 0.16]]:
+		_house(st, Vector3(0.0, l[1], l[0]), 1.0, 0.18, 0.08, 0.08, Color(0.40, 0.31, 0.21), Color(0.48, 0.38, 0.26))
+	return _commit(st)
+
+
+## What the study maps at this place of the wood: a kind of plot, or "" where it says nothing.
+func _plot_at(p: Vector2) -> String:
+	for plot in _plots:
+		if Geometry2D.is_point_in_polygon(p, plot["outline"]):
+			return plot["kind"]
+	return ""
+
+
 ## A rounded crown on a short trunk (broad-leaved), or a cone (fir). One unit high and wide.
 func _tree_mesh(fir: bool) -> ArrayMesh:
 	var st := SurfaceTool.new()
@@ -286,6 +305,13 @@ func _tree(at: Vector2, size: float = 1.0) -> Dictionary:
 func _plant_trees() -> void:
 	var broad := _tree_mesh(false)
 	_bush = _bush_mesh()
+	var study: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SWIEPWALD))
+	for plot in study["plots"]:
+		var line := PackedVector2Array()
+		for c in plot["outline"]:
+			line.append(Vector2(c[0], c[1]))
+		_plots.append({"kind": plot["kind"], "outline": line})
+	var logs: Array = []
 	var fir := _tree_mesh(true)
 	for wood in scenario["woods"]:
 		var mid := Vector2(float(wood["at"][0]), float(wood["at"][1]))            # km
@@ -313,7 +339,41 @@ func _plant_trees() -> void:
 					# old timber in the heart of a wood, lower trees toward its edge
 					var t := _tree(_km([p.x, p.y]), lerpf(1.15, 0.8, clampf(q / rim, 0.0, 1.0)))
 					# firs stand in patches
-					if sin(p.x * 23.0) + sin(p.y * 19.0 + p.x * 7.0) > 0.9:
+					var fir_here := sin(p.x * 23.0) + sin(p.y * 19.0 + p.x * 7.0) > 0.9
+					if wood["name"] == study["wood"]:
+						# The kinds of tree Holas maps, plot by plot. Where he has meadow the rules still
+						# see wood, so it keeps scattered trees rather than looking open.
+						var kind := _plot_at(p)
+						var bush := {"at": t["at"], "yaw": t["yaw"], "wide": rng.randf_range(0.05, 0.09),
+							"high": rng.randf_range(0.03, 0.06), "tint": t["tint"]}
+						match kind:
+							"conifers":
+								fir_here = true
+							"tall_broadleaf":
+								fir_here = false
+							"mixed", "":
+								fir_here = rng.randf() < 0.45
+							"alder_bushes":
+								under.append(bush)
+								x += step
+								continue
+							"felled":
+								if rng.randf() < 0.22:
+									logs.append({"at": t["at"], "yaw": t["yaw"], "wide": rng.randf_range(0.07, 0.11), "high": 0.09})
+								else:
+									under.append(bush)
+								x += step
+								continue
+							"young_broadleaf":
+								fir_here = false
+								t["wide"] *= 0.55
+								t["high"] *= 0.36
+								under.append(bush)
+							"meadow":
+								if rng.randf() > 0.25:
+									x += step
+									continue
+					if fir_here:
 						dark.append(t)
 					else:
 						leafy.append(t)
@@ -322,6 +382,7 @@ func _plant_trees() -> void:
 		_add_set(broad, leafy)
 		_add_set(fir, dark)
 		_add_set(_bush, under, false)
+	_add_set(_logs_mesh(), logs)
 	# stand-ins: willows and alders along the brooks, fruit trees round the villages
 	var loose: Array = []
 	for stream in scenario["relief"]["streams"]:

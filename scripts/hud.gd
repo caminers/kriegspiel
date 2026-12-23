@@ -656,6 +656,9 @@ class Minimap extends Control:
 				event.position.y / size.y * game.terrain.size.y))
 			queue_redraw()
 
+	func _ready() -> void:
+		clip_contents = true              # the outline of the view stops at the map's edge
+
 	func _draw() -> void:
 		if game.topo_tex != null:
 			draw_texture_rect(game.topo_tex, Rect2(Vector2.ZERO, size), false, Color(0.82, 0.8, 0.74))

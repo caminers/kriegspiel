@@ -49,8 +49,12 @@ const START_VIEW_KM := Vector2(16.0, 11.5)   # between Sadowa and Chlum
 const START_SECONDS := 8.0 * 3600.0
 const TIME_RATES := [1.0, 10.0, 60.0, 300.0]
 ## Camera size (map units visible top to bottom) below which labels appear.
-const BRIGADE_LABELS_BELOW := 80.0
+const BRIGADE_LABELS_BELOW := 50.0   # further out the corps names stand alone
 const BATTALION_LABELS_BELOW := 30.0
+## The same lamps come out darker in the Forward+ renderer than in the OpenGL one: on Chris's
+## machine (screenshot, 22 December 2026, the rainy morning) the ground had under half the light
+## of the same view drawn in OpenGL. This makes most of that up; the rest is left as a dull day.
+const FORWARD_GAIN := 1.75
 const COURIER_SPEED := 12.0 * 10.0 / 3600.0   # mounted orderly, 12 km/h, in map units per second
 const RECALL_SPEED := 20.0 * 10.0 / 3600.0    # a picked rider on a good horse, 20 km/h
 const COUNTER_ORDER_WINDOW := 3600.0   # a change of orders within the hour costs time and order
@@ -84,6 +88,7 @@ var grass: Grass
 var corn: Grass                 # the standing crop over whole fields, coarser and further out
 var weather_shown := true        # the day as it was (rain and thick air); K shows the field in fair weather
 var env: Environment
+var light_gain := 1.0           # see FORWARD_GAIN
 var hud: Label
 
 var drag := ""                  # "", "move", "frontage", "depth", "rotate", "pan"
@@ -206,6 +211,11 @@ func _build_world() -> void:
 		env.ssao_enabled = true
 		env.ssao_radius = 0.5
 		env.ssao_intensity = 1.5
+		light_gain = FORWARD_GAIN
+		# a little more depth and colour, which that picture also lacked beside the OpenGL one
+		env.adjustment_enabled = true
+		env.adjustment_contrast = 1.05
+		env.adjustment_saturation = 1.15
 	add_child(sun)
 
 	terrain = Terrain.new()
@@ -221,7 +231,7 @@ func _build_world() -> void:
 	grass.setup(terrain, _load_texture(GROUND))
 	corn = Grass.new()
 	corn.side = 190
-	corn.shown_below = 16.0
+	corn.shown_below = 9.0           # further out its tufts read as dots on the fields
 	corn.reach = 2.4
 	corn.least = 8.0
 	corn.most = 26.0
@@ -364,7 +374,7 @@ func _apply_view() -> void:
 		env.fog_depth_begin = distance * lerpf(1.2, 0.9, thick)
 		env.fog_depth_end = distance * 1.2 + lerpf(420.0, SEEN_IN_RAIN, thick)
 		env.fog_depth_curve = lerpf(0.7, 1.0, thick)
-		env.fog_density = lerpf(0.85, 1.0, thick)
+		env.fog_density = lerpf(0.80, 0.92, thick)
 		_place_rain(distance, thick)
 	else:
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -407,8 +417,8 @@ func _light_the_field() -> void:
 	var to_sun := Vector3(east, maxf(up, 0.14), -north).normalized()      # never quite down, so the field stays lit
 	sun.basis = Basis.looking_at(-to_sun, Vector3.UP)
 	var low := clampf(1.0 - to_sun.y / 0.5, 0.0, 1.0)                     # warmer and weaker near the horizon
-	sun.light_color = Color(1.0, 0.96, 0.88).lerp(Color(1.0, 0.80, 0.58), low)
-	sun.light_energy = lerpf(0.8, 0.6, low)
+	sun.light_color = Color(1.0, 0.94, 0.82).lerp(Color(1.0, 0.76, 0.50), low)
+	sun.light_energy = lerpf(0.88, 0.74, low)
 	# Under the rain clouds: a grey sky, flat light, faint shadows.
 	var grey := _weather() if weather_shown else 0.0
 	Troops.hang = grey
@@ -416,9 +426,10 @@ func _light_the_field() -> void:
 	sun.light_energy *= lerpf(1.0, 0.45, grey)
 	sun.shadow_opacity = lerpf(1.0, 0.3, grey)
 	env.ambient_light_color = Color(0.86, 0.92, 1.0).lerp(Color(0.80, 0.82, 0.84), grey)
-	env.ambient_light_energy = lerpf(0.32, 0.50, grey)
-	var haze := Color(0.74, 0.80, 0.84).lerp(Color(0.66, 0.68, 0.69), grey)
-	sky_mat.sky_top_color = Color(0.36, 0.50, 0.70).lerp(Color(0.50, 0.53, 0.56), grey)
+	env.ambient_light_energy = lerpf(0.28, 0.46, grey) * light_gain
+	sun.light_energy *= light_gain
+	var haze := Color(0.74, 0.79, 0.82).lerp(Color(0.56, 0.59, 0.61), grey)
+	sky_mat.sky_top_color = Color(0.36, 0.50, 0.70).lerp(Color(0.40, 0.43, 0.47), grey)
 	sky_mat.sky_horizon_color = haze
 	sky_mat.ground_horizon_color = haze
 	sky_mat.ground_bottom_color = Color(0.62, 0.68, 0.70).lerp(haze, grey)
@@ -463,8 +474,10 @@ func _place_rain(distance: float, thick: float) -> void:
 		drop.material = wet
 		rain.draw_pass_1 = drop
 		cam.add_child(rain)
-	rain.emitting = thick > 0.05 and terrain.style != 2
-	rain.amount_ratio = clampf(thick, 0.05, 1.0)
+	# from high above the field single drops would be streaks a kilometre long: let them go
+	var close := clampf(1.0 - (cam.size - 14.0) / 30.0, 0.0, 1.0)
+	rain.emitting = thick * close > 0.05 and terrain.style != 2
+	rain.amount_ratio = clampf(thick * close, 0.05, 1.0)
 	rain.position = Vector3(0.0, 0.04 * distance, -0.22 * distance)
 	rain.scale = Vector3.ONE * distance
 	# down in the world and slanted a little on the wind, whichever way the camera is tilted
