@@ -1111,6 +1111,27 @@ func _process(_delta: float) -> bool:
 	var on_guns: float = cb.fire_per_minute(gt_a, gt_g, 1500.0)
 	var on_foot: float = cb.fire_per_minute(gt_a, gt_i, 1500.0)
 	_check(on_guns > 0.0 and on_guns < on_foot * 0.25, "at 1,500 m its shell does a battery in action under a quarter of the harm it does a brigade (%.2f against %.2f a minute)" % [on_guns, on_foot])
+	# Shell on a wood falls on everybody of that side in it.
+	var sw_o = _unit("6th Brigade", "prussia")
+	var sw_keep: Vector2 = sw_o.center
+	sw_o.halt(); sw_o.blocked = false; sw_o.morale_state = cb.STEADY
+	var sw_wood: Vector2 = cb.woods[0]["at"]
+	gt_i.center = sw_wood
+	sw_o.center = sw_wood + Vector2(1.0, 1.0)
+	gt_a.center = sw_wood + Vector2(18.0, 0.0)
+	var sw_all := [gt_a, gt_i, sw_o]
+	var sw_under: Array = cb.shell_falls_on(gt_a, gt_i, sw_all)
+	var sw_sum := 0.0
+	for entry in sw_under:
+		sw_sum += float(entry[1])
+	_check(cb.place_at(gt_i.center) != "" and cb.place_at(sw_o.center) == cb.place_at(gt_i.center) and sw_under.size() == 2 and is_equal_approx(sw_sum, 1.0),
+		"shell fired at a brigade in a wood falls on both brigades in the wood, by their numbers (%d bodies, shares add to %.2f)" % [sw_under.size(), sw_sum])
+	gt_a.center = sw_wood + Vector2(float(cb.CASE_SHOT_M) / 100.0 - 0.5 + gt_i.depth * 0.5, 0.0)
+	_check(cb.gap(gt_a, gt_i) * 100.0 <= cb.CASE_SHOT_M and cb.shell_falls_on(gt_a, gt_i, sw_all).size() == 1, "inside case-shot range the guns fire at the body in front of them alone")
+	gt_a.center = sw_wood + Vector2(18.0, 0.0)
+	sw_o.center = sw_wood + Vector2(60.0, 60.0)
+	_check(cb.place_at(sw_o.center) != cb.place_at(gt_i.center) and cb.shell_falls_on(gt_a, gt_i, sw_all).size() == 1, "a brigade outside the wood is not under that fire")
+	sw_o.center = sw_keep
 	gt_a.center = gt_keep[0]; gt_i.center = gt_keep[1]; gt_g.center = gt_keep[2]
 	cb.standing_corn = gt_corn
 	cb._los_cache.clear()
