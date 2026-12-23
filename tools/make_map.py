@@ -64,8 +64,10 @@ def blend(mask, colour, a):
 rng = np.random.default_rng(1866)
 stipple = rng.random(H.shape) < 0.10
 for wd in S["woods"]:
-    cx, cy = wd["at"]; rx, ry = wd["radius_km"]
-    inside = (((X - cx) / rx) ** 2 + ((Y - cy) / ry) ** 2) < 1 + 0.15 * np.sin(9 * X + 7 * Y)
+    m = Image.new("L", (tw, th), 0)
+    for ring in wd["outlines"]:
+        ImageDraw.Draw(m).polygon([(p[0] * PX, (H_KM - p[1]) * PX) for p in ring], fill=255)
+    inside = np.asarray(m) > 0
     blend(inside, (150, 186, 128), 0.75)
     blend(inside & stipple, (70, 120, 70), 0.8)
 del X, Y, stipple

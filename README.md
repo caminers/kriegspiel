@@ -395,6 +395,7 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
                             (needs openpyxl). Deployment anchors live at the top of this file.
 - `tools/make_map.py`       regenerates `data/height.bin` and `assets/topo.png` from the Czech survey's
                             public services (needs numpy, Pillow and the network; frame in `tools/map_frame.py`).
+- `tools/apply_survey.py`   puts the woods and roads of `data/survey_1852.json` into the scenario.
 - `tools/make_ground.py`    paints `assets/ground.jpg`, the colour of the ground in the 3D view
                             (needs numpy, scipy and Pillow; no network).
 - `scripts/terrain.gd`      the ground: height queries for the rules, and the drawn surface
@@ -460,8 +461,8 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   How many of each kind, and strips lying along the slope, are guesses.
 - The Swiepwald is planted plot by plot from the same figure (`data/swiepwald_1866.json`, traced
   by eye, placed to about 80 m): firs, mixed wood, tall and man-high broad-leaved wood, two
-  fellings with piled trunks, meadow. This is the picture only. The rules still see one ellipse
-  of wood, so parts that were open in 1866 fight as wood.
+  fellings with piled trunks, meadow. The kinds of tree are the picture only: the rules see
+  one sort of wood everywhere inside its outline, so a felling fights as wood.
 - Light in the Forward+ renderer is raised by 1.75 and given a little more contrast and colour
   (`FORWARD_GAIN` in `scripts/main.gd`). That comes from comparing one screenshot from a real
   machine with the OpenGL picture; it has not been seen in Forward+ itself.
@@ -472,9 +473,8 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   (Hozier has the smoke "hanging heavily in the misty air"); the wind that carries it and
   slants the rain blows from the west-north-west at about 1.7 m/s, which is a guess: no account read gives the
   wind. Underwood along the wood edges, and the barns, hedged gardens and fruit trees behind
-  village houses, are generic stand-ins like the houses themselves; wood outlines are still
-  today's forests as ellipses, and no village follows its 1866 plan (that needs period map
-  sheets this build could not fetch).
+  village houses, are generic stand-ins like the houses themselves, and no village
+  follows its 1866 plan.
 - Figures are tokens, not a count or a uniform plate: one foot figure stands for 15 men, one
   horseman for 8, one gun model for a gun; they stand four times life size so that they can be
   seen; coats are the side's counter colour (Saxons green), not researched dress; a brigade
@@ -490,9 +490,15 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   (DMR 5G, sampled every 25 m) and the 37 villages stand at their surveyed places. The frame
   is tied to real coordinates (`map.crs` and `map.origin_m` in the scenario). Still to do
   (`research/accurate-map-koniggratz-1866.md`, stages 2 to 4): modern earthworks such as
-  motorway embankments are still in the ground; woods are ellipses sized from today's forests
-  (eight of them, not yet checked against 1866 maps); roads are straight lines between villages; streams follow
-  today's courses; roads, streams and field cover have no effect on movement.
+  motorway embankments are still in the ground; streams follow today's courses, without the
+  bends and ponds the old survey shows; roads, streams and field cover have no effect on movement.
+- Woods (23, in the rules and the picture) and the main roads (picture only) are traced by eye
+  from the military survey of 1852-53 (`data/survey_1852.json`), which was laid on the map by its
+  villages to about 100 m. The survey is 13 years older than the battle; woods under about 5 ha,
+  orchards and field paths are left out, and nothing is drawn beyond the two sheets used.
+  With these woods 32 scripted battles give Austria 31,960 lost (35,984 on the old ellipses,
+  42,812 in history) and Prussia 9,783 (9,661; 9,172); no rule was tuned to it
+  (`tests/history/koniggratz_1866_surveyed_woods.md`).
 - Unit positions and the history test's objectives were sited on the earlier hand-built map
   and moved to the real ground with the villages round them (`tools/migrate_to_real_map.py`).
   March start times in the history test have not been re-timed for the true distances.

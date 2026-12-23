@@ -184,7 +184,7 @@ var terrain = null
 var map_size := Vector2.ZERO
 var visibility_m := 5000.0      # weather hook: mist, rain or smoke shorten this
 var villages: Array = []        # {"at": Vector2, "r": float}
-var woods: Array = []           # {"at": Vector2, "rx": float, "ry": float}
+var woods: Array = []           # {"at": Vector2, "bounds": Rect2, "outline": PackedVector2Array}, one for each piece of a wood
 var _village_men := {}           # "village index camp" -> infantry in it this pulse
 var works: Array = []           # {"at": Vector2, "r": float, "sides": Array}
 var retreat := {}               # army name (first step of a unit's path) -> Vector2 on its line of retreat
@@ -210,8 +210,14 @@ func _init(scenario: Dictionary, p_terrain) -> void:
 	for p in scenario["places"]:
 		villages.append({"at": _world(p["at"]), "r": radius.get(p["kind"], 2.5)})
 	for w in scenario["woods"]:
-		woods.append({
-			"at": _world(w["at"]), "rx": float(w["radius_km"][0]) * 10.0, "ry": float(w["radius_km"][1]) * 10.0})
+		for ring in w["outlines"]:
+			var outline := PackedVector2Array()
+			for c in ring:
+				outline.append(_world(c))
+			var bounds := Rect2(outline[0], Vector2.ZERO)
+			for c in outline:
+				bounds = bounds.expand(c)
+			woods.append({"at": _world(w["at"]), "bounds": bounds, "outline": outline})
 	for army in scenario.get("retreat", {}):
 		retreat[army] = _world(scenario["retreat"][army])
 	for w in scenario.get("works", []):
@@ -309,8 +315,7 @@ func nearest_enemy(a, counters: Array, include_routed: bool = true):
 
 func _in_wood(p: Vector2) -> bool:
 	for w in woods:
-		var d: Vector2 = p - w["at"]
-		if pow(d.x / float(w["rx"]), 2.0) + pow(d.y / float(w["ry"]), 2.0) <= 1.0:
+		if w["bounds"].has_point(p) and Geometry2D.is_point_in_polygon(p, w["outline"]):
 			return true
 	return false
 

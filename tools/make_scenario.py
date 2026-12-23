@@ -190,8 +190,8 @@ SPLIT = {
 # two works of one company each at Battery 3, breastworks 320 paces long at Battery 1, two
 # batteries in and beside work 3 and one in work 4 at 14:00. Not stated, and guessed: eight guns
 # for the other emplacements, a company (170 men) for rifle pits and flanking works, a company
-# to 160 paces of breastwork at Battery 1, the facings (1 to 3 north, 4 to 6 north-west and
-# west), and Battery 6's place (the Lipa wood is not on the game map).
+# to 160 paces of breastwork at Battery 1, and the facings (1 to 3 north, 4 to 6 north-west and
+# west). Battery 6 stands on the west edge of the Lipa wood as the survey of 1852-53 draws it.
 def _work(name, at, bearing, length_m, guns, men):
     return {"name": name, "at": at, "bearing": bearing, "length_m": length_m, "guns": guns, "men": men,
             "radius_km": round(length_m / 2000.0, 2), "sides": ["austria", "saxony"]}
@@ -203,7 +203,7 @@ WORKS = [
     _work("Battery 3", [18.14, 10.07], 0, 290, 16, 340),
     _work("Battery 4", [17.2, 10.46], 315, 200, 8, 340),
     _work("Battery 5", [16.7, 10.1], 290, 200, 8, 170),
-    _work("Battery 6", [16.55, 10.71], 290, 150, 8, 0),
+    _work("Battery 6", [16.43, 10.68], 290, 150, 8, 0),
     _work("Chlum north entrance", [17.31, 10.48], 0, 60, 0, 170),
 ]
 
