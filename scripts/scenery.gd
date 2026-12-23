@@ -9,6 +9,7 @@ extends Node3D
 const Terrain := preload("res://scripts/terrain.gd")
 
 const SWIEPWALD := "res://data/swiepwald_1866.json"
+const RIM := 0.02               # km either side of a wood's edge that carries underwood
 const TREE_SPACING := 0.16      # one tree every 16 m in a wood (thinner than life, enough to close the canopy)
 const TREE_HEIGHT := 0.18
 const TREE_WIDTH := 0.13
@@ -302,6 +303,17 @@ func _tree(at: Vector2, size: float = 1.0) -> Dictionary:
 		"high": TREE_HEIGHT * size * rng.randf_range(0.75, 1.2), "tint": Color(g * rng.randf_range(0.9, 1.08), g, g * 0.95)}
 
 
+## How far inside a wood a point lies, in km: below nothing outside it.
+func _depth_in(p: Vector2, rings: Array) -> float:
+	var edge := INF
+	var inside := false
+	for ring: PackedVector2Array in rings:
+		inside = inside or Geometry2D.is_point_in_polygon(p, ring)
+		for i in ring.size():
+			edge = minf(edge, p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p, ring[i], ring[(i + 1) % ring.size()])))
+	return sqrt(edge) if inside else -sqrt(edge)
+
+
 func _plant_trees() -> void:
 	var broad := _tree_mesh(false)
 	_bush = _bush_mesh()
@@ -314,30 +326,35 @@ func _plant_trees() -> void:
 	var logs: Array = []
 	var fir := _tree_mesh(true)
 	for wood in scenario["woods"]:
-		var mid := Vector2(float(wood["at"][0]), float(wood["at"][1]))            # km
-		var rad := Vector2(float(wood["radius_km"][0]), float(wood["radius_km"][1]))
+		var rings: Array = []                                                   # km
+		var bounds := Rect2(float(wood["at"][0]), float(wood["at"][1]), 0.0, 0.0)
+		for ring in wood["outlines"]:
+			var line := PackedVector2Array()
+			for c in ring:
+				line.append(Vector2(c[0], c[1]))
+				bounds = bounds.expand(line[-1])
+			rings.append(line)
+		bounds = bounds.grow(RIM)
 		var leafy: Array = []
 		var dark: Array = []
 		var under: Array = []
 		var step := TREE_SPACING / 10.0                                         # km
-		var y := mid.y - rad.y * 1.2
-		while y < mid.y + rad.y * 1.2:
-			var x := mid.x - rad.x * 1.2
-			while x < mid.x + rad.x * 1.2:
+		var y := bounds.position.y
+		while y < bounds.end.y:
+			var x := bounds.position.x
+			while x < bounds.end.x:
 				var p := Vector2(x + rng.randf_range(-0.4, 0.4) * step, y + rng.randf_range(-0.4, 0.4) * step)
-				var q := ((p - mid) / rad).length_squared()
-				# the same wavy edge as the wood drawn on the map (tools/make_map.py)
-				var rim := 1.0 + 0.15 * sin(9.0 * p.x + 7.0 * p.y)
+				var deep := _depth_in(p, rings)
 				# underwood and young growth where the light gets in, along the edge and a little outside it
-				if q > rim * 0.86 and q < rim * 1.07:
+				if absf(deep) < RIM:
 					for n in 2:
 						var o := Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5)) * step
 						under.append({"at": _km([p.x + o.x, p.y + o.y]), "yaw": rng.randf() * TAU,
 							"wide": rng.randf_range(0.035, 0.07), "high": rng.randf_range(0.02, 0.05),
 							"tint": Color(rng.randf_range(0.85, 1.1), rng.randf_range(0.9, 1.1), 0.95)})
-				if q < rim:
+				if deep > 0.0:
 					# old timber in the heart of a wood, lower trees toward its edge
-					var t := _tree(_km([p.x, p.y]), lerpf(1.15, 0.8, clampf(q / rim, 0.0, 1.0)))
+					var t := _tree(_km([p.x, p.y]), lerpf(0.8, 1.15, clampf(deep / 0.25, 0.0, 1.0)))
 					# firs stand in patches
 					var fir_here := sin(p.x * 23.0) + sin(p.y * 19.0 + p.x * 7.0) > 0.9
 					if wood["name"] == study["wood"]:

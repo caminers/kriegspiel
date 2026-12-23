@@ -3,7 +3,7 @@
  "source": "Traced by eye from Fig. 3 of M. Holas, 'Austro-Prussian War of 1866, Landscape Archaeology of the Battlefield of Sadowa-Königgrätz', Archaeologia Polona 61 (2023), 7-29, CC BY 4.0, which rests on the Stable Cadastre of 1840 and the plan of the Prussian 66th Regiment.",
  "placing": "Scale from the figure's bar; placed by the corners the figure shares with today's outline of the wood (ZABAGED, © ČÚZK). They agree to about 80 m.",
  "covers": "The eastern part only: the figure stops at about 16.51 km east. For the rest the text gives mixed high oak and fir without shrubs.",
- "use": "The picture only. The rules still take the whole wood as one ellipse (data/koniggratz.json, woods).",
+ "use": "The picture only. The rules take the wood by its outline in the survey of 1852-53 (data/survey_1852.json), meadow and clearings inside it included.",
  "plots": [
   {
    "kind": "conifers",

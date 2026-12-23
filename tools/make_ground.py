@@ -180,9 +180,10 @@ del to_stream, reach, meadow
 
 # ---- wood floor (the trees themselves are drawn by the engine) --------------
 for wd in S["woods"]:
-    cx, cy = wd["at"]; rx, ry = wd["radius_km"]
-    q = np.sqrt(((X - cx) / rx) ** 2 + ((Y - cy) / ry) ** 2) - 0.15 * np.sin(9 * X + 7 * Y) * 0.5
-    blend((1.0 - q) / 0.06 + 0.5, (54, 74, 44))
+    m = Image.new("L", (tw, th), 0)
+    for ring in wd["outlines"]:
+        ImageDraw.Draw(m).polygon([P(q) for q in ring], fill=255)
+    blend(np.asarray(m.filter(ImageFilter.GaussianBlur(3)), dtype=np.float32) / 255.0, (54, 74, 44))
 
 # The Swiepwald's own floor, plot by plot, where Holas maps it (data/swiepwald_1866.json).
 FLOOR = {"felled": (120, 104, 72), "meadow": (100, 130, 68), "young_broadleaf": (78, 100, 52), "alder_bushes": (84, 108, 58)}
