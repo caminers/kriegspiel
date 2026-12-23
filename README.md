@@ -496,9 +496,10 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   from the military survey of 1852-53 (`data/survey_1852.json`), which was laid on the map by its
   villages to about 100 m. The survey is 13 years older than the battle; woods under about 5 ha,
   orchards and field paths are left out, and nothing is drawn beyond the two sheets used.
-  With these woods 32 scripted battles give Austria 31,960 lost (35,984 on the old ellipses,
-  42,812 in history) and Prussia 9,783 (9,661; 9,172); no rule was tuned to it
-  (`tests/history/koniggratz_1866_surveyed_woods.md`).
+  On these woods, with six scripted orders re-sited to match them, 32 battles give Austria
+  37,628 lost (42,812 in history), Prussia 8,049 (9,172) and Saxony 2,558 (1,501); no rule was
+  tuned to it (`tests/history/koniggratz_1866_orders_on_surveyed_woods.md`). The Prussian First
+  Army loses less than half of what it did in history, the 7th Division about 60%.
 - Unit positions and the history test's objectives were sited on the earlier hand-built map
   and moved to the real ground with the villages round them (`tools/migrate_to_real_map.py`).
   March start times in the history test have not been re-timed for the true distances.
