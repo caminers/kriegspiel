@@ -123,3 +123,57 @@ Eight battles with tallies, hits by guns a battle:
 - The 1,000 m, from more cases.
 
 Results: `tests/history/koniggratz_1866_gun_targets.md`.
+
+## Corrected, 23 December 2026: the nearest enemy in sight
+
+The rule above sent a battery at the enemy's guns whenever no enemy stood inside 1,000 m. On
+the real ground with the gun line on the brow that left the wood of Sadowa (the Holawald on
+this map) almost unshelled: 1,200 to 1,500 m from the battery in front of Lipa, with Prussian
+batteries in sight further off. In 32 battles the 8th Division lost 345 men (record about 760),
+II Corps 167 (record 34 officers and 1,322 men), the First Army 2,367 (record 5,260).
+
+Read again, the record does not carry a preference for guns:
+
+- At the wood of Sadowa, with three rifled batteries of the 8th Division in action on the
+  ridge towards Cistowes, "all endeavours still failed to induce the enemy to turn his guns
+  on the Prussian batteries, and thereby lessen the very severe fire which his numerous
+  artillery kept up against the wood" (Prussian Staff History p. 201).
+- "The Prussian Artillery could only imperfectly succeed in drawing the fire of the Austrian
+  batteries off from the Infantry"; the battery in front of Lipa "poured an incessant shower
+  of shrapnels and shells, not only on the Sadowa wood, but also on the reserves which stood
+  behind it" (pp. 236-237). The infantry stood "for more than five hours in so destructive a
+  fire of artillery" (p. 241).
+- The Swiepwald case above (p. 191) is the same: guns 3,500 paces off could not take the fire
+  from infantry under the muzzles.
+- At Horenowes the battalion that drew every gun was nearer than the gun line (Hohenlohe
+  p. 62).
+- Where Hohenlohe's guns did take the fire "altogether from the infantry" (p. 68), that
+  infantry was the Guard's skirmishers in the high corn, whom the Austrian gunners "could not
+  see ... on account of the thick smoke" (p. 67). The game has that as its own rule
+  (`corn-and-smoke-1866.md`).
+- The duels at 4,000 paces (Lubno, Horenowes) were fought while nothing nearer was in sight.
+- Hohenlohe's order on the hill of Horenowes, to fire "only just enough to draw off the
+  enemy's fire from our advancing infantry" (p. 64), is what he meant to do; he does not say
+  that it worked, and calls the fire at that range useless.
+
+Every case fits one rule: **a battery fires at the nearest enemy it sees.** The steps for
+guns and the 1,000 m (`GUNS_TURN_M`, an estimate) are taken out of `combat.gd`; `_target_for`
+is the same for every arm again. Two checks replace the four.
+
+Thirty-two battles (`tests/history/koniggratz_1866_guns_at_the_nearest.md`):
+
+| | Record | Before | Nearest in sight |
+|---|---|---|---|
+| Prussia | 9,172 | 8,049 | 9,126 |
+| First Army | 5,260 | 2,367 | 3,012 |
+| 7th Division | 2,120 | 1,295 | 1,394 |
+| 8th Division | about 760 | 345 | 712 |
+| II Corps | 1,356 | 167 | 267 |
+| Second Army | 2,265 | 3,483 | 3,873 |
+| Elbe Army | 1,647 | 2,199 | 2,241 |
+| Austria | 42,812 | 37,628 | 37,903 |
+| Saxony | 1,501 | 2,558 | 2,635 |
+| Losses per Prussian loss | 4.8 | 5.0 | 4.5 |
+
+The 8th Division comes to its figure. II Corps does not: in the game the 4th Division stands
+behind the wood all day, where the record has it sent into the wood at noon.

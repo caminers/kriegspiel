@@ -54,7 +54,6 @@ const COVER_STEEL := 0.33       # share of the hand-to-hand bill charged to infa
 const GARRISON_BACK := 4.5      # a garrison driven out rallies 600 paces behind its village (Problus)
 const PARAPET_FIRE := 1.0       # share of the men a field work holds who fire: they line its parapet
 const SHELL_AT_BATTERY := 0.15    # effect of shell on a battery in action (was 1.2; an estimate from Hohenlohe's two cases)
-const GUNS_TURN_M := 1000.0      # guns leave the enemy's guns for any enemy inside this (cases from 500 to about 1,500 paces; an estimate)
 const WOOD_EDGE_FIRE := 0.55    # share of infantry halted in a wood that fires: just over half, the lowest of six cases
 const GARRISON_FIRE := 0.85     # share of a village garrison that fires: 11 companies of 13 at Problus
 const BREAK_BACK := 10.0        # a broken brigade's battalions go back 1 km at a time
@@ -426,36 +425,18 @@ func _target_for(a, fighters: Array):
 		if sees(a, entry[1]) and not hidden_in_corn(a, entry[1]):
 			first = entry[1]
 			break
-	if first == null or not _guns_choose(a, first):
-		return first
-	# Guns answer guns. In 1866 a battery came into action "against the enemy's artillery"
-	# and stayed on it, at any range it could reach: 4,000 paces at Lubno and at Horenowes
-	# (Prussian Staff History p. 245; Hohenlohe, Letters on Artillery, p. 61). The fire of
-	# Hohenlohe's batteries at 1,350 paces "had only one effect ... that of drawing upon
-	# ourselves the attention and the fire of the formidable line of the enemy's artillery,
-	# and of thus averting it altogether from the infantry" (p. 68). Guns turned on troops
-	# that came close: a battery in column and a battalion on the slope nearer than the gun
-	# line, masses at 900 paces (Hohenlohe pp. 62, 69), the edge of a wood at 500 paces
-	# (Saxon General Staff p. 226). So: an enemy inside GUNS_TURN_M is fired at first;
-	# failing that the nearest enemy battery in reach; failing that the nearest enemy.
+	# A battery fires at the nearest enemy it sees, like everybody else. The enemy's guns are
+	# its target while nothing nearer shows itself: the duels at 4,000 paces at Lubno and at
+	# Horenowes (Prussian Staff History p. 245; Hohenlohe, Letters on Artillery, p. 61). Once
+	# infantry stood nearer, guns further off could not take the fire from it: before the
+	# wood of Sadowa "all endeavours still failed to induce the enemy to turn his guns on the
+	# Prussian batteries, and thereby lessen the very severe fire which his numerous
+	# artillery kept up against the wood" (Staff History p. 201; also pp. 191, 236-237), and
+	# at Horenowes a battalion that came nearer than the Prussian gun line drew every gun
+	# (Hohenlohe p. 62). Where guns did draw the fire, the infantry in front of them was
+	# hidden in the corn (Hohenlohe pp. 67-68; `hidden_in_corn`).
 	# (research/what-guns-fired-at-1866.md)
-	if gap(a, first) * 100.0 <= GUNS_TURN_M:
-		return first
-	for entry in near:
-		var b = entry[1]
-		if b.kind == "artillery" and sees(a, b):
-			return b
 	return first
-
-
-## Does the unit pick its target as a battery does? Artillery and horse batteries always;
-## a brigade's battery when the brigade's rifles have nobody in reach.
-func _guns_choose(a, first) -> bool:
-	if a.guns <= 0:
-		return false
-	if a.kind != "infantry":
-		return true
-	return gap(a, first) * 100.0 > float(a.rating["long_m"])
 
 
 ## Guns in their own powder smoke do not see infantry in open order coming on through standing

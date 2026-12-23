@@ -1099,19 +1099,13 @@ func _process(_delta: float) -> bool:
 	gt_g.center = gt_at + Vector2(-19.0, 6.0); gt_g.bearing = 90.0
 	cb._los_cache.clear()
 	var gt_all := [gt_a, gt_i, gt_g]
-	_check(cb.gap(gt_a, gt_i) < cb.gap(gt_a, gt_g) and cb._target_for(gt_a, gt_all) == gt_g,
-		"a battery answers the enemy's guns (%d m) and leaves the infantry standing nearer (%d m)" % [roundi(cb.gap(gt_a, gt_g) * 100.0), roundi(cb.gap(gt_a, gt_i) * 100.0)])
-	gt_i.center = gt_at + Vector2(-8.0 - gt_i.depth * 0.5, 0.0)
-	cb._los_cache.clear()
-	_check(cb.gap(gt_a, gt_i) * 100.0 <= cb.GUNS_TURN_M and cb._target_for(gt_a, gt_all) == gt_i, "it turns on infantry that comes inside 1,000 m")
-	gt_i.center = gt_at + Vector2(-15.0, 0.0)
+	_check(cb.gap(gt_a, gt_i) < cb.gap(gt_a, gt_g) and cb._target_for(gt_a, gt_all) == gt_i,
+		"a battery fires at the infantry standing nearer (%d m) and the enemy's guns behind it (%d m) do not draw its fire" % [roundi(cb.gap(gt_a, gt_i) * 100.0), roundi(cb.gap(gt_a, gt_g) * 100.0)])
+	gt_i.center = gt_at + Vector2(-34.0, 0.0)
 	gt_g.center = gt_at + Vector2(-27.0, 6.0)
 	cb._los_cache.clear()
 	_check(cb.gap(gt_a, gt_g) * 100.0 > float(gt_a.gun_rating["effective_m"]) and cb._target_for(gt_a, gt_all) == gt_g,
-		"it answers guns beyond its effective range too (%d m)" % roundi(cb.gap(gt_a, gt_g) * 100.0))
-	gt_g.center = gt_at + Vector2(-60.0, 6.0)
-	cb._los_cache.clear()
-	_check(cb._target_for(gt_a, gt_all) == gt_i, "with no enemy guns in reach it fires at the nearest enemy")
+		"it answers the enemy's guns, beyond its effective range too, while they are the nearest enemy it sees (%d m)" % roundi(cb.gap(gt_a, gt_g) * 100.0))
 	gt_i.center = gt_at + Vector2(-15.0 - gt_i.depth * 0.5, 0.0)
 	gt_g.center = gt_at + Vector2(-15.0 - gt_g.depth * 0.5, 12.0)
 	var on_guns: float = cb.fire_per_minute(gt_a, gt_g, 1500.0)
