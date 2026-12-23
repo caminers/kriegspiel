@@ -7,11 +7,15 @@ extends Node3D
 ## are generic stand-ins scattered by a seeded generator, not the buildings of 1866.
 
 const Terrain := preload("res://scripts/terrain.gd")
+const Trees := preload("res://scripts/trees.gd")
 
 const SWIEPWALD := "res://data/swiepwald_1866.json"
 const RIM := 0.02               # km either side of a wood's edge that carries underwood
 const TREE_SPACING := 0.16      # one tree every 16 m in a wood (thinner than life, enough to close the canopy)
 const TREE_HEIGHT := 0.18
+const TREE_CHUNK := 6.0         # trees are drawn in squares of this side, each as fine as its distance asks
+const FINE_TREES := 10.0        # nearer the eye than this: every leaf card
+const LEAFY_TREES := 42.0       # nearer than this: fewer and larger cards; beyond it plain solid trees
 const TREE_WIDTH := 0.13
 const HOUSES_PER_SIZE := 8      # a village has size 5, a town 9, the fortress town 14
 const SIZE := {"village": 5, "town": 9, "fortress": 14}
@@ -28,11 +32,15 @@ var _sets: Array = []           # MultiMeshes with the ground position of every 
 var _built: Array = []          # nodes whose meshes follow the ground and are rebuilt with it
 var _solid: StandardMaterial3D
 var _water: StandardMaterial3D
-var _bush: ArrayMesh
+var _leafy: ShaderMaterial
+var _broad: Array = []          # three different trees, each as [fine, leafy, solid] meshes
+var _firs: Array = []
+var _bushes: Array = []
+var _bare: Array = []           # [ground position, radius] of the houses, where nothing grows
 var _plots: Array = []           # the Swiepwald's plots as Holas maps them: [{"kind", "outline"}], km
 
 
-func setup(p_terrain: Terrain, p_scenario: Dictionary) -> void:
+func setup(p_terrain: Terrain, p_scenario: Dictionary, leaves: Texture2D) -> void:
 	terrain = p_terrain
 	scenario = p_scenario
 	rng.seed = int(scenario.get("seed", 1866))
@@ -44,6 +52,10 @@ func setup(p_terrain: Terrain, p_scenario: Dictionary) -> void:
 	_water.albedo_color = WATER
 	_water.roughness = 0.12
 	_water.metallic = 0.35
+	_leafy = Trees.material(leaves)
+	for kind in 3:
+		_broad.append([Trees.broad(10 + kind, true), Trees.broad(10 + kind, false), _tree_mesh(false)])
+		_firs.append([Trees.fir(20 + kind, true), Trees.fir(20 + kind, false), _tree_mesh(true)])
 	_plant_trees()
 	_build_villages()
 	rebuild()
@@ -54,6 +66,11 @@ func rebuild() -> void:
 	var up := terrain.object_scale()
 	for s in _sets:
 		var mm: MultiMesh = s["mm"]
+		if s.has("same_as"):
+			var done: PackedFloat32Array = _sets[s["same_as"]]["mm"].buffer
+			if not done.is_empty():                 # it is empty when the game runs without a screen
+				mm.buffer = done
+			continue
 		var at: PackedVector2Array = s["at"]
 		var yaw: PackedFloat32Array = s["yaw"]
 		var wide: PackedFloat32Array = s["wide"]
@@ -183,27 +200,20 @@ func _plot_at(p: Vector2) -> String:
 	return ""
 
 
-## A rounded crown on a short trunk (broad-leaved), or a cone (fir). One unit high and wide.
+## A tree as seen from far off: a rounded crown (broad-leaved) or tiers of cones (fir), without a
+## leaf. One unit high and wide. The trees near the eye are in scripts/trees.gd.
 func _tree_mesh(fir: bool) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var bark := Color(0.30, 0.24, 0.18)
-	for i in 4:                                     # trunk
-		var a0 := TAU * i / 4.0
-		var a1 := TAU * (i + 1) / 4.0
-		var p0 := Vector3(cos(a0), 0, sin(a0)) * 0.05
-		var p1 := Vector3(cos(a1), 0, sin(a1)) * 0.05
-		_face(st, [p0 + Vector3(0, -0.2, 0), p0 + Vector3(0, 0.4, 0), p1 + Vector3(0, 0.4, 0), p1 + Vector3(0, -0.2, 0)], bark)
-	var leaf := Color(0.42, 0.52, 0.28) if not fir else Color(0.30, 0.42, 0.27)
+	var leaf := Color(0.19, 0.25, 0.10) if not fir else Color(0.10, 0.155, 0.09)
 	# [centre, radius, height] of each mass of foliage: a fir is tiers of cones, a broad-leaved
-	# tree a clump of rounded masses, so the crown has hollows and shade in it
+	# tree two rounded masses
 	var masses: Array = []
 	if fir:
 		masses = [[Vector3(0, 0.16, 0), 0.36, 0.40], [Vector3(0, 0.40, 0), 0.27, 0.36], [Vector3(0, 0.64, 0), 0.17, 0.36]]
 	else:
-		masses = [[Vector3(0, 0.26, 0), 0.34, 0.50], [Vector3(0.20, 0.32, 0.06), 0.26, 0.40], [Vector3(-0.17, 0.36, -0.12), 0.27, 0.42],
-			[Vector3(-0.04, 0.30, 0.21), 0.24, 0.38], [Vector3(0.03, 0.56, -0.02), 0.27, 0.44]]
-	var sides := 6
+		masses = [[Vector3(0, 0.24, 0), 0.42, 0.62], [Vector3(0.05, 0.50, -0.03), 0.30, 0.50]]
+	var sides := 5
 	st.set_smooth_group(0)
 	for m in masses:
 		var at: Vector3 = m[0]
@@ -233,7 +243,7 @@ func _tree_mesh(fir: bool) -> ArrayMesh:
 func _bush_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var leaf := Color(0.36, 0.46, 0.25)
+	var leaf := Color(0.18, 0.24, 0.10)
 	var rings := [[-0.1, 0.42, 0.55], [0.35, 0.5, 0.75], [0.8, 0.3, 0.95], [1.0, 0.0, 1.05]]
 	var sides := 5
 	st.set_smooth_group(0)
@@ -295,6 +305,55 @@ func _add_set(mesh: Mesh, places: Array, shadows: bool = true) -> void:
 	_sets.append(s)
 
 
+## Trees in squares, each square three times over: every leaf card close to, fewer cards at
+## middle distance, plain solid trees far off. The camera's distance picks the one drawn.
+func _add_trees(kinds: Array, places: Array, shadows: bool = true) -> void:
+	var squares := {}
+	for i in places.size():
+		var at: Vector2 = places[i]["at"]
+		var key := Vector3i(int(at.x / TREE_CHUNK), int(at.y / TREE_CHUNK), i % kinds.size())
+		if not squares.has(key):
+			squares[key] = []
+		squares[key].append(places[i])
+	for key: Vector3i in squares:
+		var first := _sets.size()
+		for level in 3:
+			_add_set(kinds[key.z][level], squares[key], shadows)
+			var node: MultiMeshInstance3D = get_child(-1)
+			node.material_override = _leafy if level < 2 else _solid
+			node.visibility_range_begin = [0.0, FINE_TREES, LEAFY_TREES][level]
+			node.visibility_range_end = [FINE_TREES, LEAFY_TREES, 0.0][level]
+			if level > 0:
+				_sets[-1]["same_as"] = first
+
+
+## Where nothing grows, as a picture of the map (white = bare): the roads and the houses.
+func bare_ground(px: float) -> Texture2D:
+	var w := int(terrain.size.x / px)
+	var h := int(terrain.size.y / px)
+	var bytes := PackedByteArray()
+	bytes.resize(w * h)
+	for road in scenario["roads"]:
+		var wide: float = ROAD_WIDTH.get(road["kind"], 0.06) * 0.5 + 0.01
+		var line: Array = road["line"]
+		for i in line.size() - 1:
+			var a := _km(line[i])
+			var b := _km(line[i + 1])
+			var n := int(a.distance_to(b) / (px * 0.8)) + 1
+			for j in n + 1:
+				_clear(bytes, w, h, a.lerp(b, float(j) / n) / px, wide / px)
+	for b in _bare:
+		_clear(bytes, w, h, b[0] / px, b[1] / px)
+	return ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_R8, bytes))
+
+
+func _clear(bytes: PackedByteArray, w: int, h: int, at: Vector2, r: float) -> void:
+	for y in range(maxi(0, int(at.y - r)), mini(h - 1, int(at.y + r)) + 1):
+		for x in range(maxi(0, int(at.x - r)), mini(w - 1, int(at.x + r)) + 1):
+			if Vector2(x + 0.5, y + 0.5).distance_to(at) <= r + 0.3:
+				bytes[y * w + x] = 255
+
+
 # ------------------------------------------------------------------- trees ----
 
 func _tree(at: Vector2, size: float = 1.0) -> Dictionary:
@@ -315,8 +374,7 @@ func _depth_in(p: Vector2, rings: Array) -> float:
 
 
 func _plant_trees() -> void:
-	var broad := _tree_mesh(false)
-	_bush = _bush_mesh()
+	_bushes = [[Trees.broad(31, false), Trees.broad(31, false), _bush_mesh()]]
 	var study: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SWIEPWALD))
 	for plot in study["plots"]:
 		var line := PackedVector2Array()
@@ -324,7 +382,6 @@ func _plant_trees() -> void:
 			line.append(Vector2(c[0], c[1]))
 		_plots.append({"kind": plot["kind"], "outline": line})
 	var logs: Array = []
-	var fir := _tree_mesh(true)
 	for wood in scenario["woods"]:
 		var rings: Array = []                                                   # km
 		var bounds := Rect2(float(wood["at"][0]), float(wood["at"][1]), 0.0, 0.0)
@@ -396,9 +453,9 @@ func _plant_trees() -> void:
 						leafy.append(t)
 				x += step
 			y += step
-		_add_set(broad, leafy)
-		_add_set(fir, dark)
-		_add_set(_bush, under, false)
+		_add_trees(_broad, leafy)
+		_add_trees(_firs, dark)
+		_add_trees(_bushes, under, false)
 	_add_set(_logs_mesh(), logs)
 	# stand-ins: willows and alders along the brooks, fruit trees round the villages
 	var loose: Array = []
@@ -419,7 +476,7 @@ func _plant_trees() -> void:
 		for i in SIZE[place["kind"]] * 7:
 			var at := _km(place["at"]) + Vector2(rng.randfn(0.0, spread), rng.randfn(0.0, spread))
 			loose.append(_tree(at, 0.6))
-	_add_set(broad, loose)
+	_add_trees(_broad, loose)
 
 
 # ---------------------------------------------------------------- villages ----
@@ -480,7 +537,9 @@ func _build_villages() -> void:
 	_add_set(_church_mesh(), churches)
 	_add_set(_house_mesh(Color(0.40, 0.34, 0.26)), sheds)
 	_add_set(_hedge_mesh(), hedges, false)
-	_add_set(_tree_mesh(false), fruit)
+	_add_trees(_broad, fruit)
+	for h in tiled + thatched + sheds + churches:
+		_bare.append([h["at"], 0.05])
 
 
 # ----------------------------------------------- roads, water, earthworks ----

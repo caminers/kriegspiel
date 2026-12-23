@@ -386,7 +386,8 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
 - M changes the ground: landscape, landscape with contour lines, or the topographic map.
 - In the 3D view, closer than about 2.5 km of ground on the screen, troops stand as figures
   in formation with their smoke; further off they are counters. G turns the figures off and on. K turns the day's rain and thick air off and on.
-  Under about 900 m of ground on the screen the corn stands across the fields, and under about 600 m grass and single stalks grow round the point looked at.
+  Under about 1.2 km of ground on the screen corn stands on the fields and grass on the meadows,
+  sinking into the ground as the view widens; within about 4 km of the eye trees have leaves.
 
 ### Layout
 
@@ -406,7 +407,10 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
                             or the artwork of the same name in `assets/figures/`
                             (`docs/figure-art-pipeline.md`; `tools/export_figure_templates.gd`
                             writes the placeholders out as `.glb` templates in `art-templates/`).
-- `scripts/grass.gd`        grass and corn near the point looked at (`assets/grass.gdshader`).
+- `scripts/grass.gd`        standing corn and grass over the fields (`assets/grass.gdshader`), in
+                            tiles that thin out with distance from the eye.
+- `scripts/trees.gd`        trees with leaves for the near and middle distance
+                            (`assets/tree.gdshader`, `assets/leaves.png` painted by `tools/make_leaves.py`).
 - `scripts/look.gd`         colours and typeface of panels and text (EB Garamond, SIL Open
                             Font Licence, in `assets/fonts/`).
 - `scripts/scenery.gd`      trees, houses, churches, ramparts, emplacements, roads and water of
@@ -467,7 +471,7 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   (`FORWARD_GAIN` in `scripts/main.gd`). That comes from comparing one screenshot from a real
   machine with the OpenGL picture; it has not been seen in Forward+ itself.
 - Grass and corn are grown from the colour of the ground picture, whose fields are a seeded
-  pattern, so which field bears corn is not surveyed; they also grow in village streets. The
+  pattern, so which field bears corn is not surveyed. They keep off roads and houses. The
   furrows, the wet sheen and the mist lying in the low ground while it rains are pictures
   only. Smoke lies along a firing front for most of a minute and hangs lower in the wet air
   (Hozier has the smoke "hanging heavily in the misty air"); the wind that carries it and
