@@ -109,7 +109,7 @@ func _process(_d: float) -> bool:
 	var lw := 0.0; var la := 0.0; var held := 0; var dur := 0.0; var shots := 0.0
 	for i in RUNS:
 		# The defenders stand just inside the wood's east edge, the attackers 150 m outside it.
-		var edge: float = float(swiep["rx"])
+		var edge: float = (swiep["bounds"] as Rect2).end.x - wood.x
 		_fresh(pa, wood + Vector2(edge - 0.2 - pa.depth * 0.5, 0.0), 90.0)
 		var off: float = edge - 0.2 + 1.5 + au.depth * 0.5
 		_fresh(au, wood + Vector2(off, -3.0), 270.0); _fresh(a2, wood + Vector2(off, 3.0), 270.0)
