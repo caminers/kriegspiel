@@ -53,8 +53,8 @@ const ROUT_RUN := 15.0          # a broken body runs 1.5 km at a time
 const COVER_STEEL := 0.33       # share of the hand-to-hand bill charged to infantry fighting infantry in a wood or village
 const GARRISON_BACK := 4.5      # a garrison driven out rallies 600 paces behind its village (Problus)
 const PARAPET_FIRE := 1.0       # share of the men a field work holds who fire: they line its parapet
+const CASE_SHOT_M := 400.0       # inside this guns fire case shot at the body in front of them
 const SHELL_AT_BATTERY := 0.15    # effect of shell on a battery in action (was 1.2; an estimate from Hohenlohe's two cases)
-const GUNS_TURN_M := 1000.0      # guns leave the enemy's guns for any enemy inside this (cases from 500 to about 1,500 paces; an estimate)
 const WOOD_EDGE_FIRE := 0.55    # share of infantry halted in a wood that fires: just over half, the lowest of six cases
 const GARRISON_FIRE := 0.85     # share of a village garrison that fires: 11 companies of 13 at Problus
 const BREAK_BACK := 10.0        # a broken brigade's battalions go back 1 km at a time
@@ -184,7 +184,8 @@ var terrain = null
 var map_size := Vector2.ZERO
 var visibility_m := 5000.0      # weather hook: mist, rain or smoke shorten this
 var villages: Array = []        # {"at": Vector2, "r": float}
-var woods: Array = []           # {"at": Vector2, "bounds": Rect2, "outline": PackedVector2Array}, one for each piece of a wood
+var woods: Array = []           # {"at": Vector2, "bounds": Rect2, "outline": PackedVector2Array, "id": int}, one for each piece of a wood
+var wood_count := 0
 var _village_men := {}           # "village index camp" -> infantry in it this pulse
 var works: Array = []           # {"at": Vector2, "r": float, "sides": Array}
 var retreat := {}               # army name (first step of a unit's path) -> Vector2 on its line of retreat
@@ -210,6 +211,7 @@ func _init(scenario: Dictionary, p_terrain) -> void:
 	for p in scenario["places"]:
 		villages.append({"at": _world(p["at"]), "r": radius.get(p["kind"], 2.5)})
 	for w in scenario["woods"]:
+		wood_count += 1
 		for ring in w["outlines"]:
 			var outline := PackedVector2Array()
 			for c in ring:
@@ -217,7 +219,7 @@ func _init(scenario: Dictionary, p_terrain) -> void:
 			var bounds := Rect2(outline[0], Vector2.ZERO)
 			for c in outline:
 				bounds = bounds.expand(c)
-			woods.append({"at": _world(w["at"]), "bounds": bounds, "outline": outline})
+			woods.append({"at": _world(w["at"]), "bounds": bounds, "outline": outline, "id": wood_count})
 	for army in scenario.get("retreat", {}):
 		retreat[army] = _world(scenario["retreat"][army])
 	for w in scenario.get("works", []):
@@ -318,6 +320,46 @@ func _in_wood(p: Vector2) -> bool:
 		if w["bounds"].has_point(p) and Geometry2D.is_point_in_polygon(p, w["outline"]):
 			return true
 	return false
+
+
+## The wood or village a point is in, as a key no two places share; "" in the open.
+func place_at(p: Vector2) -> String:
+	var vi := village_at(p)
+	if vi >= 0:
+		return "village %d" % vi
+	for w in woods:
+		if w["bounds"].has_point(p) and Geometry2D.is_point_in_polygon(p, w["outline"]):
+			return "wood %d" % int(w["id"])
+	return ""
+
+
+## Who a battery's shell falls on when it fires at `t` from beyond case-shot range. Guns do not
+## pick out one body among the trees or the houses: they shell the wood or the village, and
+## everybody of that side in it is under the fire, by numbers. Before Lipa the gun line "kept
+## up against the wood" of Sadowa a "very severe fire", and "the shells ... fell incessantly
+## in the wood"; every regiment that stood in it paid: the 61st, in the wood from noon, 10
+## officers and 370 men, the 49th 332, the 71st 300 (Prussian Staff History pp. 201, 236,
+## 241-243; research/shelling-woods-and-villages-1866.md). Returns [[unit, share], ...];
+## the shares add up to 1. In the open, and inside case-shot range, the target alone.
+func shell_falls_on(a, t, fighters: Array) -> Array:
+	if gap(a, t) * 100.0 <= CASE_SHOT_M:
+		return [[t, 1.0]]
+	var place := place_at(t.center)
+	if place == "":
+		return [[t, 1.0]]
+	var mine := camp(t.info["side"])
+	var under: Array = []
+	var men := 0.0
+	for u in fighters:
+		if u.men > 0 and camp(u.info["side"]) == mine and (u == t or place_at(u.center) == place):
+			under.append(u)
+			men += float(u.men)
+	if under.size() < 2 or men <= 0.0:
+		return [[t, 1.0]]
+	var out: Array = []
+	for u in under:
+		out.append([u, float(u.men) / men])
+	return out
 
 
 func _in_village(p: Vector2) -> bool:
@@ -426,36 +468,18 @@ func _target_for(a, fighters: Array):
 		if sees(a, entry[1]) and not hidden_in_corn(a, entry[1]):
 			first = entry[1]
 			break
-	if first == null or not _guns_choose(a, first):
-		return first
-	# Guns answer guns. In 1866 a battery came into action "against the enemy's artillery"
-	# and stayed on it, at any range it could reach: 4,000 paces at Lubno and at Horenowes
-	# (Prussian Staff History p. 245; Hohenlohe, Letters on Artillery, p. 61). The fire of
-	# Hohenlohe's batteries at 1,350 paces "had only one effect ... that of drawing upon
-	# ourselves the attention and the fire of the formidable line of the enemy's artillery,
-	# and of thus averting it altogether from the infantry" (p. 68). Guns turned on troops
-	# that came close: a battery in column and a battalion on the slope nearer than the gun
-	# line, masses at 900 paces (Hohenlohe pp. 62, 69), the edge of a wood at 500 paces
-	# (Saxon General Staff p. 226). So: an enemy inside GUNS_TURN_M is fired at first;
-	# failing that the nearest enemy battery in reach; failing that the nearest enemy.
+	# A battery fires at the nearest enemy it sees, like everybody else. The enemy's guns are
+	# its target while nothing nearer shows itself: the duels at 4,000 paces at Lubno and at
+	# Horenowes (Prussian Staff History p. 245; Hohenlohe, Letters on Artillery, p. 61). Once
+	# infantry stood nearer, guns further off could not take the fire from it: before the
+	# wood of Sadowa "all endeavours still failed to induce the enemy to turn his guns on the
+	# Prussian batteries, and thereby lessen the very severe fire which his numerous
+	# artillery kept up against the wood" (Staff History p. 201; also pp. 191, 236-237), and
+	# at Horenowes a battalion that came nearer than the Prussian gun line drew every gun
+	# (Hohenlohe p. 62). Where guns did draw the fire, the infantry in front of them was
+	# hidden in the corn (Hohenlohe pp. 67-68; `hidden_in_corn`).
 	# (research/what-guns-fired-at-1866.md)
-	if gap(a, first) * 100.0 <= GUNS_TURN_M:
-		return first
-	for entry in near:
-		var b = entry[1]
-		if b.kind == "artillery" and sees(a, b):
-			return b
 	return first
-
-
-## Does the unit pick its target as a battery does? Artillery and horse batteries always;
-## a brigade's battery when the brigade's rifles have nobody in reach.
-func _guns_choose(a, first) -> bool:
-	if a.guns <= 0:
-		return false
-	if a.kind != "infantry":
-		return true
-	return gap(a, first) * 100.0 > float(a.rating["long_m"])
 
 
 ## Guns in their own powder smoke do not see infantry in open order coming on through standing
@@ -699,7 +723,7 @@ func _front_share(a) -> float:
 func gun_ammo(a, range_m: float, in_cover: bool, at_battery: bool, shrapnel = null, canister: float = -1.0) -> Array:
 	var has_shrapnel: bool = bool(a.gun_rating.get("shrapnel", true)) if shrapnel == null else bool(shrapnel)
 	var case_shot: float = float(a.gun_rating.get("canister", 1.0)) if canister < 0.0 else canister
-	if range_m <= 400.0:
+	if range_m <= CASE_SHOT_M:
 		if at_battery:
 			return ["canister", 1.5 * case_shot]
 		return ["canister", (1.0 if in_cover else 3.0) * case_shot]
@@ -2415,9 +2439,25 @@ func resolve(counters: Array) -> void:
 		# A battery that goes at once is under the rifles only while it limbers up.
 		var minutes: float = LIMBER_MIN if going.has(t) and a.kind == "infantry" else PULSE_MIN
 		var hits: float = per_minute * minutes * float(FIRE_DIE[_d6(a, "fire") - 1])
-		damage[t] = float(damage.get(t, 0.0)) + hits
+		var by_guns: float = hits * (1.0 - _rifle_part / per_minute)
+		var under: Array = shell_falls_on(a, t, fighters) if by_guns > 0.0 else [[t, 1.0]]
+		if under.size() < 2:
+			damage[t] = float(damage.get(t, 0.0)) + hits
+			_tally_fire(a, t, hits, per_minute)
+		else:
+			# Shell on a wood or village: the rifles' part stays on the target, the guns' part
+			# is shared out among everybody of that side in the place.
+			var rifle_part := _rifle_part
+			for entry in under:
+				var u = entry[0]
+				var part: float = by_guns * float(entry[1]) + (hits - by_guns if u == t else 0.0)
+				damage[u] = float(damage.get(u, 0.0)) + part
+				_rifle_part = rifle_part if u == t else 0.0
+				_tally_fire(a, u, part, per_minute * part / hits)
+				if not shooter.has(u):
+					shooter[u] = a
+			_rifle_part = rifle_part
 		by_rifles[t] = float(by_rifles.get(t, 0.0)) + hits * _rifle_part / per_minute
-		_tally_fire(a, t, hits, per_minute)
 		shooter[t] = a
 		a.firing = true
 		a.fire_at = t.center
