@@ -380,15 +380,16 @@ func village_holds(i: int) -> float:
 
 
 ## Can a man standing at p see a man standing at q? The ground in between, and woods and
-## villages on it, can hide him. Checked every 100 m along the line.
-func line_of_sight(p: Vector2, q: Vector2) -> bool:
+## villages on it, can hide him. Checked every 100 m along the line. `mark_m` is the height of what
+## is looked at: a man, unless something taller is meant.
+func line_of_sight(p: Vector2, q: Vector2, mark_m: float = EYE_M) -> bool:
 	var d := p.distance_to(q)
 	if d * 100.0 > visibility_m:
 		return false
 	if d <= ALWAYS_SEEN:
 		return true
 	var hp: float = terrain.metres_at(p.x, p.y) + EYE_M
-	var hq: float = terrain.metres_at(q.x, q.y) + EYE_M
+	var hq: float = terrain.metres_at(q.x, q.y) + mark_m
 	var steps := int(ceil(d))
 	for i in range(1, steps):
 		var t := float(i) / float(steps)
@@ -465,7 +466,7 @@ func _target_for(a, fighters: Array):
 	near.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
 	var first = null
 	for entry in near:
-		if sees(a, entry[1]) and not hidden_in_corn(a, entry[1]):
+		if (sees(a, entry[1]) and not hidden_in_corn(a, entry[1])) or (a.guns > 0 and shells_the_place(a, entry[1], fighters)):
 			first = entry[1]
 			break
 	# A battery fires at the nearest enemy it sees, like everybody else. The enemy's guns are
@@ -480,6 +481,43 @@ func _target_for(a, fighters: Array):
 	# hidden in the corn (Hohenlohe pp. 67-68; `hidden_in_corn`).
 	# (research/what-guns-fired-at-1866.md)
 	return first
+
+
+## Guns need not see the men to shell a wood or a village that the enemy is known to hold: the
+## place itself is mark enough. The gun line before Lipa "kept up against the wood" of Sadowa a
+## "very severe fire" for more than five hours, and the troops lost in it stood among the trees
+## (Prussian Staff History pp. 201, 236, 240-242). So a battery fires at a body in a wood or
+## village when it sees the near edge of the place, and somebody of its own side sees the body
+## there. Inside case-shot range it must see what it fires at.
+## (research/shelling-what-is-not-seen-1866.md)
+func shells_the_place(a, b, fighters: Array) -> bool:
+	if gap(a, b) * 100.0 <= CASE_SHOT_M:
+		return false
+	var place := place_at(b.center)
+	if place == "":
+		return false
+	# Walk out from the body towards the guns until the wood or village ends.
+	var back: Vector2 = (a.center - b.center).normalized()
+	var edge: Vector2 = b.center
+	var room: float = a.center.distance_to(b.center)
+	var out := 0.0
+	while out < room and place_at(edge) == place:
+		out += 0.5
+		edge = b.center + back * out
+	if out >= room:
+		return false                                # the guns stand in the same place
+	# What they look at is the trees or the roofs, not a man; and a line of guns is long, so it is
+	# enough that the middle or one of its wings sees them.
+	var tall: float = WOOD_SCREEN_M if place.begins_with("wood") else VILLAGE_SCREEN_M
+	var wing: Vector2 = a.from_uv(a.frontage * 0.5, 0.0) - a.center
+	var seen := false
+	for from in [a.center, a.center + wing, a.center - wing, _edge_towards(a, b.center)]:
+		if line_of_sight(from, edge, tall):
+			seen = true
+			break
+	if not seen:
+		return false
+	return seen_by_camp(b, camp(a.info["side"]), fighters)
 
 
 ## Guns in their own powder smoke do not see infantry in open order coming on through standing

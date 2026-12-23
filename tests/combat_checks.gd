@@ -1131,6 +1131,33 @@ func _process(_delta: float) -> bool:
 	gt_a.center = sw_wood + Vector2(18.0, 0.0)
 	sw_o.center = sw_wood + Vector2(60.0, 60.0)
 	_check(cb.place_at(sw_o.center) != cb.place_at(gt_i.center) and cb.shell_falls_on(gt_a, gt_i, sw_all).size() == 1, "a brigade outside the wood is not under that fire")
+	# Guns shell a wood that somebody of their side knows to be held, without seeing the men in it.
+	var sp_eye = _unit("Brigade Kirchsberg", "austria")
+	var sp_keep: Vector2 = sp_eye.center
+	sp_eye.halt(); sp_eye.morale_state = cb.STEADY
+	var sp_all := [gt_a, gt_i, sp_eye]
+	var sp_found := false
+	for sp_w in cb.woods:
+		gt_i.center = sp_w["at"]
+		for step in 24:
+			var way := Vector2.RIGHT.rotated(TAU * step / 24.0)
+			gt_a.center = gt_i.center + way * 17.0
+			sp_eye.center = gt_i.center + way.rotated(PI) * 2.0
+			cb._los_cache.clear()
+			if cb.place_at(gt_i.center) != "" and not cb.sees(gt_a, gt_i) and cb.shells_the_place(gt_a, gt_i, sp_all):
+				sp_found = true
+				break
+		if sp_found:
+			break
+	_check(sp_found and cb._target_for(gt_a, sp_all) == gt_i, "a battery shells a wood its side knows to be held, though it cannot see the men in it")
+	_check(sp_found and cb._target_for(gt_a, [gt_a, gt_i]) == null, "with nobody of its side to see them there it does not")
+	var sp_wood: Vector2 = gt_i.center
+	gt_i.center = sp_wood + Vector2(60.0, 60.0)
+	_check(not cb.shells_the_place(gt_a, gt_i, sp_all), "troops in the open must be seen")
+	gt_i.center = sp_wood
+	gt_a.center = sp_wood + (gt_a.center - sp_wood).normalized() * ((gt_a.depth + gt_i.depth) * 0.5 + float(cb.CASE_SHOT_M) / 100.0 - 0.5)
+	_check(cb.gap(gt_a, gt_i) * 100.0 <= cb.CASE_SHOT_M and not cb.shells_the_place(gt_a, gt_i, sp_all), "inside case-shot range the men must be seen")
+	sp_eye.center = sp_keep
 	sw_o.center = sw_keep
 	gt_a.center = gt_keep[0]; gt_i.center = gt_keep[1]; gt_g.center = gt_keep[2]
 	cb.standing_corn = gt_corn
