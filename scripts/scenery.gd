@@ -3,12 +3,15 @@ extends Node3D
 ## villages, the ramparts of the fortress, battery emplacements, roads and water.
 ##
 ## Display only: no rule reads anything here. Woods, villages, works, roads and streams stand
-## where the scenario puts them. The single houses, churches, orchards and stream-side trees
-## are generic stand-ins scattered by a seeded generator, not the buildings of 1866.
+## where the scenario puts them. Houses stand where the military survey of 1852-53 draws them
+## (data/villages_1852.json), but their looks (scripts/houses.gd), the churches' sites, gardens,
+## orchards and stream-side trees are generic stand-ins dealt out by a seeded generator.
 
 const Terrain := preload("res://scripts/terrain.gd")
 const Trees := preload("res://scripts/trees.gd")
+const Houses := preload("res://scripts/houses.gd")
 
+const VILLAGES := "res://data/villages_1852.json"
 const SWIEPWALD := "res://data/swiepwald_1866.json"
 const RIM := 0.02               # km either side of a wood's edge that carries underwood
 const TREE_SPACING := 0.16      # one tree every 16 m in a wood (thinner than life, enough to close the canopy)
@@ -17,7 +20,10 @@ const TREE_CHUNK := 6.0         # trees are drawn in squares of this side, each 
 const FINE_TREES := 10.0        # nearer the eye than this: every leaf card
 const LEAFY_TREES := 42.0       # nearer than this: fewer and larger cards; beyond it plain solid trees
 const TREE_WIDTH := 0.13
-const HOUSES_PER_SIZE := 8      # a village has size 5, a town 9, the fortress town 14
+const FINE_HOUSES := 16.0       # nearer the eye than this: doors, windows, boards and tiles; beyond it walls and a roof
+const HOUSE_LENGTHS := [12.0, 18.0, 27.0]    # metres; each house is drawn from the nearest of these
+const HOUSE_WIDTH := 8.5        # metres, of those meshes
+const HOUSES_PER_SIZE := 8      # where no plan was read: a village has size 5, a town 9, the fortress town 14
 const SIZE := {"village": 5, "town": 9, "fortress": 14}
 const ROAD_WIDTH := {"chaussee": 0.10, "road": 0.06}
 const ROAD_COLOUR := {"chaussee": Color(0.80, 0.74, 0.60), "road": Color(0.66, 0.58, 0.44)}
@@ -74,9 +80,10 @@ func rebuild() -> void:
 		var at: PackedVector2Array = s["at"]
 		var yaw: PackedFloat32Array = s["yaw"]
 		var wide: PackedFloat32Array = s["wide"]
+		var deep: PackedFloat32Array = s["deep"]
 		var high: PackedFloat32Array = s["high"]
 		for i in at.size():
-			var b := Basis(Vector3.UP, yaw[i]).scaled(Vector3(wide[i], high[i] * up, wide[i]))
+			var b := Basis(Vector3.UP, yaw[i])* Basis.from_scale(Vector3(wide[i], high[i] * up, deep[i]))
 			mm.set_instance_transform(i, Transform3D(b, terrain.point(at[i].x, at[i].y)))
 	for n in _built:
 		n.queue_free()
@@ -103,93 +110,6 @@ func _face(st: SurfaceTool, pts: Array, colour: Color) -> void:
 		st.add_vertex(pts[0])
 		st.add_vertex(pts[i])
 		st.add_vertex(pts[i + 1])
-
-
-## A box on the ground with a ridged roof. x = length, z = width.
-func _house(st: SurfaceTool, c: Vector3, lx: float, lz: float, wall: float, ridge: float, walls: Color, roof: Color) -> void:
-	var x0 := c.x - lx * 0.5
-	var x1 := c.x + lx * 0.5
-	var z0 := c.z - lz * 0.5
-	var z1 := c.z + lz * 0.5
-	var y0 := c.y - 0.05                            # the foot goes into the ground, for slopes
-	var y1 := c.y + wall
-	var y2 := y1 + ridge
-	_face(st, [Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(x1, y0, z1)], walls)
-	_face(st, [Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x0, y1, z0), Vector3(x0, y0, z0)], walls)
-	_face(st, [Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x0, y2, c.z), Vector3(x0, y1, z1), Vector3(x0, y0, z1)], walls)
-	_face(st, [Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x1, y2, c.z), Vector3(x1, y1, z0), Vector3(x1, y0, z0)], walls)
-	_face(st, [Vector3(x0, y1, z1), Vector3(x0, y2, c.z), Vector3(x1, y2, c.z), Vector3(x1, y1, z1)], roof)
-	_face(st, [Vector3(x1, y1, z0), Vector3(x1, y2, c.z), Vector3(x0, y2, c.z), Vector3(x0, y1, z0)], roof.darkened(0.12))
-	# What makes a box a house: a darker plinth, windows and a door on the long sides, eaves
-	# that overhang, a chimney. Painted on as small faces just proud of the wall.
-	var out := 0.0012
-	var glass := Color(0.20, 0.22, 0.26)
-	var wood := Color(0.36, 0.26, 0.17)
-	var bays := maxi(2, int(lx / 0.035))
-	for sgn in [1.0, -1.0]:
-		var z: float = (z1 + out) if sgn > 0.0 else (z0 - out)
-		var foot: Array = [Vector3(x0, y0, z), Vector3(x0, c.y + wall * 0.14, z), Vector3(x1, c.y + wall * 0.14, z), Vector3(x1, y0, z)]
-		if sgn < 0.0:
-			foot.reverse()
-		_face(st, foot, walls.darkened(0.25))
-		for b in bays:
-			var mx := lerpf(x0, x1, (b + 0.5) / bays)
-			var is_door: bool = sgn > 0.0 and b == bays / 2
-			var hw := lx / bays * (0.20 if not is_door else 0.24)
-			var lo := c.y + (wall * 0.40 if not is_door else 0.0)
-			var hi := c.y + wall * 0.80
-			var q: Array = [Vector3(mx - hw, lo, z), Vector3(mx - hw, hi, z), Vector3(mx + hw, hi, z), Vector3(mx + hw, lo, z)]
-			if sgn < 0.0:
-				q.reverse()
-			_face(st, q, wood if is_door else glass)
-	var over := lz * 0.09
-	_face(st, [Vector3(x0, y1 - 0.004, z1 + over), Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(x1, y1 - 0.004, z1 + over)], roof)
-	_face(st, [Vector3(x1, y1 - 0.004, z0 - over), Vector3(x1, y1, z0), Vector3(x0, y1, z0), Vector3(x0, y1 - 0.004, z0 - over)], roof.darkened(0.12))
-	var cx := lerpf(x0, x1, 0.3)
-	var ch := 0.006
-	var ct := y2 + 0.012
-	var cb := y1 + ridge * 0.6
-	var brick := Color(0.50, 0.34, 0.28)
-	_face(st, [Vector3(cx - ch, cb, c.z + ch), Vector3(cx - ch, ct, c.z + ch), Vector3(cx + ch, ct, c.z + ch), Vector3(cx + ch, cb, c.z + ch)], brick)
-	_face(st, [Vector3(cx + ch, cb, c.z - ch), Vector3(cx + ch, ct, c.z - ch), Vector3(cx - ch, ct, c.z - ch), Vector3(cx - ch, cb, c.z - ch)], brick.darkened(0.2))
-	_face(st, [Vector3(cx - ch, cb, c.z - ch), Vector3(cx - ch, ct, c.z - ch), Vector3(cx - ch, ct, c.z + ch), Vector3(cx - ch, cb, c.z + ch)], brick.darkened(0.1))
-	_face(st, [Vector3(cx + ch, cb, c.z + ch), Vector3(cx + ch, ct, c.z + ch), Vector3(cx + ch, ct, c.z - ch), Vector3(cx + ch, cb, c.z - ch)], brick.darkened(0.1))
-	_face(st, [Vector3(cx - ch, ct, c.z + ch), Vector3(cx - ch, ct, c.z - ch), Vector3(cx + ch, ct, c.z - ch), Vector3(cx + ch, ct, c.z + ch)], brick.darkened(0.3))
-
-
-func _house_mesh(roof: Color) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_house(st, Vector3.ZERO, 0.14, 0.08, 0.035, 0.03, Color(0.86, 0.82, 0.72), roof)
-	return _commit(st)
-
-
-func _church_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var stone := Color(0.84, 0.82, 0.76)
-	var tiles := Color(0.50, 0.24, 0.18)
-	_house(st, Vector3(0.05, 0.0, 0.0), 0.22, 0.10, 0.07, 0.045, stone, tiles)
-	# the tower at the west end, with a pointed cap
-	var h := 0.19
-	var r := 0.035
-	var c := Vector3(-0.08, 0.0, 0.0)
-	var corners := [Vector3(-r, 0, r), Vector3(r, 0, r), Vector3(r, 0, -r), Vector3(-r, 0, -r)]
-	for i in 4:
-		var a: Vector3 = c + corners[i]
-		var b: Vector3 = c + corners[(i + 1) % 4]
-		_face(st, [a + Vector3(0, -0.05, 0), a + Vector3(0, h, 0), b + Vector3(0, h, 0), b + Vector3(0, -0.05, 0)], stone)
-		_face(st, [a + Vector3(0, h, 0), c + Vector3(0, h + 0.09, 0), b + Vector3(0, h, 0)], Color(0.30, 0.34, 0.32))
-	return _commit(st)
-
-
-## A few felled trunks lying together: "piles of felled wood" (Holas 2023, on the Swiepwald).
-func _logs_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for l in [[-0.22, 0.0], [0.0, 0.0], [0.22, 0.0], [-0.11, 0.16], [0.11, 0.16]]:
-		_house(st, Vector3(0.0, l[1], l[0]), 1.0, 0.18, 0.08, 0.08, Color(0.40, 0.31, 0.21), Color(0.48, 0.38, 0.26))
-	return _commit(st)
 
 
 ## What the study maps at this place of the wood: a kind of plot, or "" where it says nothing.
@@ -288,12 +208,13 @@ func _add_set(mesh: Mesh, places: Array, shadows: bool = true) -> void:
 	mm.mesh = mesh
 	mm.instance_count = places.size()
 	var s := {"mm": mm, "at": PackedVector2Array(), "yaw": PackedFloat32Array(),
-		"wide": PackedFloat32Array(), "high": PackedFloat32Array()}
+		"wide": PackedFloat32Array(), "deep": PackedFloat32Array(), "high": PackedFloat32Array()}
 	for i in places.size():
 		var p: Dictionary = places[i]
 		s["at"].append(p["at"])
 		s["yaw"].append(p.get("yaw", 0.0))
 		s["wide"].append(p.get("wide", 1.0))
+		s["deep"].append(p.get("deep", p.get("wide", 1.0)))
 		s["high"].append(p.get("high", 1.0))
 		mm.set_instance_color(i, p.get("tint", Color.WHITE))
 	var node := MultiMeshInstance3D.new()
@@ -456,7 +377,7 @@ func _plant_trees() -> void:
 		_add_trees(_broad, leafy)
 		_add_trees(_firs, dark)
 		_add_trees(_bushes, under, false)
-	_add_set(_logs_mesh(), logs)
+	_add_set(Houses.logs(), logs)
 	# stand-ins: willows and alders along the brooks, fruit trees round the villages
 	var loose: Array = []
 	for stream in scenario["relief"]["streams"]:
@@ -482,64 +403,224 @@ func _plant_trees() -> void:
 # ---------------------------------------------------------------- villages ----
 
 func _build_villages() -> void:
-	var tiled: Array = []
-	var thatched: Array = []
-	var churches: Array = []
-	var sheds: Array = []
+	var read: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VILLAGES))["places"]
+	var white: Array = []                           # meshes by length: log houses in thatch and shingle, brick ones in three washes
+	for thatched in [true, false]:
+		white.append(HOUSE_LENGTHS.map(func(l: float) -> ArrayMesh: return Houses.log_house(l, HOUSE_WIDTH, thatched)))
+	var brick: Array = []
+	var town: Array = []
+	for wall in [Houses.WHITE, Houses.CREAM, Houses.ROSE]:
+		for tiled in [true, false]:
+			brick.append(HOUSE_LENGTHS.map(func(l: float) -> ArrayMesh: return Houses.brick_house(l, HOUSE_WIDTH, wall, tiled)))
+		town.append(HOUSE_LENGTHS.map(func(l: float) -> ArrayMesh: return Houses.town_house(l, HOUSE_WIDTH, wall)))
+	var barns: Array = HOUSE_LENGTHS.map(func(l: float) -> ArrayMesh: return Houses.barn(l, HOUSE_WIDTH))
+	var gates: Array = [Houses.gate(Houses.WHITE), Houses.gate(Houses.CREAM), Houses.gate(Houses.ROSE)]
+	var granary := Houses.granary()
+	var church := Houses.church()
+	var belfry := Houses.belfry()
+	var far := {"straw": Houses.plain(Houses.WHITE, Houses.STRAW.darkened(0.05), 2.7, 3.9), "grey": Houses.plain(Houses.WHITE, Houses.GREY, 2.7, 3.9),
+		"tile": Houses.plain(Houses.CREAM, Houses.TILE, 3.2, 3.7), "shingle": Houses.plain(Houses.CREAM, Houses.GREY, 3.2, 3.7), "barn": Houses.plain(Houses.WOOD, Houses.STRAW.darkened(0.12), 3.3, 4.2),
+		"town": Houses.plain(Houses.CREAM, Houses.TILE, 6.6, 3.6)}
 	var hedges: Array = []
 	var fruit: Array = []
 	for place in scenario["places"]:
-		var size: int = SIZE[place["kind"]]
+		var known: Dictionary = read.get(place["name"], {})
 		var mid := _km(place["at"])
-		var spread := size * 0.2                    # the same scatter as the map's village sign
-		var street := rng.randf() * PI
-		var taken: Array = [mid]
-		churches.append({"at": mid, "yaw": street})
-		var wanted := size * HOUSES_PER_SIZE
-		var tries := 0
-		while taken.size() <= wanted and tries < wanted * 30:
-			tries += 1
-			var at := mid + Vector2(rng.randfn(0.0, spread), rng.randfn(0.0, spread))
-			var clear := true
-			for t in taken:
-				if at.distance_to(t) < 0.26:
-					clear = false
-					break
-			if not clear:
-				continue
-			taken.append(at)
-			var b := rng.randf_range(0.88, 1.06)
-			var house := {"at": at, "yaw": street + (PI * 0.5 if rng.randf() < 0.35 else 0.0) + rng.randf_range(-0.15, 0.15),
-				"wide": rng.randf_range(1.2, 1.9), "high": rng.randf_range(1.0, 1.4), "tint": Color(b, b, b)}
-			# Behind each village house its yard: a barn or shed, a hedged garden, a fruit tree or
-			# two. Stand-ins for the look of a Bohemian village, not any village's plan.
-			if place["kind"] == "village" or rng.randf() < 0.4:
-				var along := Vector2(cos(house["yaw"]), -sin(house["yaw"]))
-				var back := along.orthogonal() * (1.0 if rng.randf() < 0.5 else -1.0)
-				if rng.randf() < 0.6:
-					sheds.append({"at": at + back * 0.11 + along * rng.randf_range(-0.05, 0.05), "yaw": house["yaw"] + PI * 0.5,
-						"wide": rng.randf_range(0.8, 1.2), "high": rng.randf_range(0.7, 0.95), "tint": Color(0.82, 0.78, 0.72)})
-				var deep := rng.randf_range(0.16, 0.26)
-				var half := rng.randf_range(0.07, 0.11)
-				var high := rng.randf_range(0.012, 0.02)
-				for side in [-1.0, 1.0]:
-					hedges.append({"at": at + along * half * side + back * (0.08 + deep * 0.5), "yaw": house["yaw"] + PI * 0.5,
-						"wide": deep, "high": high})
-				hedges.append({"at": at + back * (0.08 + deep), "yaw": house["yaw"], "wide": half * 2.0, "high": high})
-				for n in rng.randi_range(1, 3):
-					fruit.append(_tree(at + back * rng.randf_range(0.12, 0.06 + deep) + along * rng.randf_range(-half, half) * 0.8, 0.45))
-			if rng.randf() < (0.75 if place["kind"] != "village" else 0.3):
-				tiled.append(house)
+		var roads := _roads_near(mid, 9.0)
+		var homes: Array = _surveyed(known.get("buildings", []), roads)
+		if homes.is_empty():
+			homes = _scattered(place, mid, roads)
+		var near := {}                               # mesh -> places
+		var plain := {}                              # name of a far mesh -> places
+		var put := func(mesh: Mesh, home: Dictionary, nominal: float, as_plain: String) -> void:
+			var one := {"at": home["at"], "yaw": home["yaw"], "tint": home["tint"], "high": home["high"],
+				"wide": home["long"] / nominal, "deep": home["wide"] / HOUSE_WIDTH}
+			near.get_or_add(mesh, []).append(one)
+			var small := one.duplicate()
+			small["wide"] = home["long"]
+			small["deep"] = home["wide"]
+			plain.get_or_add(as_plain, []).append(small)
+		if known.has("church") or known.has("belfry"):
+			var at := _free_ground(mid, homes, roads, 0.20 if known.has("church") else 0.10)
+			near[church if known.has("church") else belfry] = [{"at": at, "yaw": rng.randf_range(-0.15, 0.15)}]
+			_bare.append([at, 0.14 if known.has("church") else 0.03])
+			homes = homes.filter(func(h: Dictionary) -> bool: return h["at"].distance_to(at) > 0.17)
+		for home: Dictionary in homes:
+			var size := 0
+			for i in HOUSE_LENGTHS.size():
+				if absf(HOUSE_LENGTHS[i] - home["long"]) < absf(HOUSE_LENGTHS[size] - home["long"]):
+					size = i
+			var length: float = HOUSE_LENGTHS[size]
+			# Masonry or timber is the survey's; what the building was for is not marked, so barns
+			# and granaries are dealt out by chance among the smaller ones.
+			var chance := rng.randf()
+			var wash := rng.randi_range(0, 2)
+			if home["masonry"]:
+				if place["kind"] == "fortress" or (place["kind"] == "town" and chance < 0.6):
+					put.call(town[wash][size], home, length, "town")
+				elif chance < 0.10 and home["long"] < 16.0:
+					near.get_or_add(granary, []).append({"at": home["at"], "yaw": home["yaw"], "high": home["high"], "tint": home["tint"]})
+					var small := {"at": home["at"], "yaw": home["yaw"], "tint": home["tint"], "wide": 7.6, "deep": 7.6, "high": home["high"] * 1.5}
+					plain.get_or_add("grey", []).append(small)
+				else:
+					var tiled := rng.randf() < 0.55
+					put.call(brick[wash * 2 + (0 if tiled else 1)][size], home, length, "tile" if tiled else "shingle")
+					if home["long"] >= 14.0 and place["kind"] == "village":
+						_yard_gate(home, homes, roads, near, gates[wash])
+			elif chance < 0.45:
+				put.call(barns[size], home, length, "barn")
+			elif chance < 0.80:
+				put.call(white[0][size], home, length, "straw")
 			else:
-				thatched.append(house)
-	_add_set(_house_mesh(Color(0.58, 0.27, 0.19)), tiled)
-	_add_set(_house_mesh(Color(0.45, 0.39, 0.29)), thatched)
-	_add_set(_church_mesh(), churches)
-	_add_set(_house_mesh(Color(0.40, 0.34, 0.26)), sheds)
+				put.call(white[1][size], home, length, "grey")
+			_bare.append([home["at"], 0.05])
+			for end in [-1.0, 1.0]:
+				_bare.append([home["at"] + Vector2(cos(home["yaw"]), -sin(home["yaw"])) * home["long"] * 0.0035 * end, home["wide"] * 0.005 + 0.012])
+			if place["kind"] != "fortress":
+				_garden(home, homes, roads, hedges, fruit)
+		for mesh: Mesh in near:
+			_add_set(mesh, near[mesh])
+			var node: MultiMeshInstance3D = get_child(-1)
+			node.material_override = Houses.material()
+			if mesh != church and mesh != belfry:
+				node.visibility_range_end = FINE_HOUSES
+		for as_plain: String in plain:
+			_add_set(far[as_plain], plain[as_plain])
+			var node: MultiMeshInstance3D = get_child(-1)
+			node.visibility_range_begin = FINE_HOUSES
 	_add_set(_hedge_mesh(), hedges, false)
 	_add_trees(_broad, fruit)
-	for h in tiled + thatched + sheds + churches:
-		_bare.append([h["at"], 0.05])
+
+
+## The buildings read off the survey, as [{"at", "yaw", "long", "wide" (metres), "masonry", ...}].
+## One that the drawing puts on a road is moved off it: road and house were read separately.
+func _surveyed(rows: Array, roads: Array) -> Array:
+	var homes: Array = []
+	var plots: Array = []
+	for r in rows:
+		var home := _home(_off_road(_km(r), roads, float(r[4]) * 0.005 + 0.01), deg_to_rad(r[2]), r[3], r[4], r[5] == "m", roads)
+		var plot := _plot(home, 0.006)
+		if plots.all(func(q: PackedVector2Array) -> bool: return Geometry2D.intersect_polygons(q, plot).is_empty()):
+			homes.append(home)                       # moved off the road some would stand in a neighbour
+			plots.append(plot)
+	return homes
+
+
+## The ground a house covers, its eaves included.
+func _plot(home: Dictionary, eaves: float) -> PackedVector2Array:
+	var along: Vector2 = Vector2(cos(home["yaw"]), -sin(home["yaw"])) * (home["long"] * 0.005 + eaves)
+	var across: Vector2 = Vector2(sin(home["yaw"]), cos(home["yaw"])) * (home["wide"] * 0.005 + eaves)
+	var at: Vector2 = home["at"]
+	return PackedVector2Array([at + along + across, at - along + across, at - along - across, at + along - across])
+
+
+## A stand-in for a place whose plan was not read: houses about its middle, none in another.
+func _scattered(place: Dictionary, mid: Vector2, roads: Array) -> Array:
+	var size: int = SIZE[place["kind"]]
+	var street := rng.randf() * PI
+	var homes: Array = []
+	var wanted := size * HOUSES_PER_SIZE
+	for tries in wanted * 30:
+		if homes.size() >= wanted:
+			break
+		var at := mid + Vector2(rng.randfn(0.0, size * 0.2), rng.randfn(0.0, size * 0.2))
+		if homes.all(func(h: Dictionary) -> bool: return h["at"].distance_to(at) > 0.26):
+			homes.append(_home(_off_road(at, roads, 0.06), street + (PI * 0.5 if rng.randf() < 0.35 else 0.0) + rng.randf_range(-0.15, 0.15),
+				rng.randf_range(12.0, 24.0), rng.randf_range(8.0, 10.0), place["kind"] != "village" or rng.randf() < 0.6, roads))
+	return homes
+
+
+func _home(at: Vector2, yaw: float, long: float, wide: float, masonry: bool, roads: Array) -> Dictionary:
+	# the dressed gable (-x) looks to the road, where there is one
+	var road := _nearest_road(at, roads)
+	if road.x != INF and Vector2(cos(yaw), -sin(yaw)).dot(road - at) > 0.0:
+		yaw += PI
+	var b := rng.randf_range(0.90, 1.06)
+	return {"at": at, "yaw": yaw, "long": long, "wide": wide, "masonry": masonry, "high": rng.randf_range(0.95, 1.12),
+		"tint": Color(b, b * rng.randf_range(0.98, 1.0), b * rng.randf_range(0.95, 1.0))}
+
+
+## What a house may not stand on within `reach` of a place, the roads and the battery banks:
+## [from, to, half its width].
+func _roads_near(mid: Vector2, reach: float) -> Array:
+	var found: Array = []
+	for road in scenario["roads"]:
+		var line: Array = road["line"]
+		for i in line.size() - 1:
+			var a := _km(line[i])
+			var b := _km(line[i + 1])
+			if Geometry2D.get_closest_point_to_segment(mid, a, b).distance_to(mid) < reach:
+				found.append([a, b, ROAD_WIDTH.get(road["kind"], 0.06) * 0.5])
+	for work in scenario.get("works", []):
+		var at := _km(work["at"])
+		if at.distance_to(mid) < reach:
+			var along := Vector2.from_angle(deg_to_rad(float(work["bearing"]))) * float(work["length_m"]) / 200.0
+			found.append([at - along, at + along, 0.09])
+	return found
+
+
+func _nearest_road(at: Vector2, roads: Array) -> Vector2:
+	var best := Vector2(INF, INF)
+	for r in roads:
+		var p := Geometry2D.get_closest_point_to_segment(at, r[0], r[1])
+		if best.x == INF or p.distance_squared_to(at) < best.distance_squared_to(at):
+			best = p
+	return best
+
+
+func _off_road(at: Vector2, roads: Array, room: float) -> Vector2:
+	for r in roads:
+		var p := Geometry2D.get_closest_point_to_segment(at, r[0], r[1])
+		var gap: float = r[2] + room
+		if p.distance_to(at) < gap:
+			var away: Vector2 = (at - p).normalized() if p.distance_to(at) > 0.001 else (r[1] - r[0]).orthogonal().normalized()
+			at = p + away * gap
+	return at
+
+
+## Open ground nearest a village's middle, clear of its houses and roads by `room`.
+func _free_ground(mid: Vector2, homes: Array, roads: Array, room: float) -> Vector2:
+	for ring in 12:
+		for i in maxi(1, ring * 6):
+			var at := mid + Vector2.from_angle(TAU * i / maxi(1, ring * 6)) * ring * 0.08
+			if homes.all(func(h: Dictionary) -> bool: return h["at"].distance_to(at) > room) and _off_road(at, roads, room * 0.6) == at:
+				return at
+	return _off_road(mid, roads, room * 0.6)
+
+
+func _clear_of(at: Vector2, room: float, but: Dictionary, homes: Array, roads: Array) -> bool:
+	for h: Dictionary in homes:
+		if h != but and h["at"].distance_to(at) < room + h["long"] * 0.004:
+			return false
+	return _off_road(at, roads, room * 0.5) == at
+
+
+## The gate to the yard beside a brick farmhouse, in line with its gable, where there is room.
+func _yard_gate(home: Dictionary, homes: Array, roads: Array, near: Dictionary, mesh: Mesh) -> void:
+	var along := Vector2(cos(home["yaw"]), -sin(home["yaw"]))
+	var beside := Vector2(sin(home["yaw"]), cos(home["yaw"]))           # the side its doors are on
+	var at: Vector2 = home["at"] - along * (home["long"] * 0.005 - 0.006) + beside * (home["wide"] * 0.005 + 0.045)
+	if _clear_of(at, 0.085, home, homes, roads):
+		near.get_or_add(mesh, []).append({"at": at, "yaw": home["yaw"] - PI * 0.5, "tint": home["tint"], "high": home["high"]})
+
+
+## Behind a house, away from the road: a hedged garden and a fruit tree or two, where there is
+## room. Stand-ins for the look of a Bohemian village; the survey colours the ground round the
+## houses green but does not mark each garden.
+func _garden(home: Dictionary, homes: Array, roads: Array, hedges: Array, fruit: Array) -> void:
+	var along := Vector2(cos(home["yaw"]), -sin(home["yaw"]))
+	var across := along.orthogonal()
+	var deep := rng.randf_range(0.16, 0.26)
+	var half := rng.randf_range(0.07, 0.10)
+	var from: Vector2 = home["at"] + along * (home["long"] * 0.005 + 0.02)
+	if not _clear_of(from + along * deep * 0.5, 0.10, home, homes, roads):
+		return
+	var high := rng.randf_range(0.010, 0.016)
+	for side in [-1.0, 1.0]:
+		hedges.append({"at": from + along * deep * 0.5 + across * half * side, "yaw": home["yaw"], "wide": deep, "deep": 0.10, "high": high})
+	hedges.append({"at": from + along * deep, "yaw": home["yaw"] + PI * 0.5, "wide": half * 2.0, "deep": 0.10, "high": high})
+	for n in rng.randi_range(2, 4):
+		fruit.append(_tree(from + along * rng.randf_range(0.03, deep) + across * rng.randf_range(-half, half) * 0.8, 0.38))
 
 
 # ----------------------------------------------- roads, water, earthworks ----

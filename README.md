@@ -412,6 +412,8 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
                             tiles that thin out with distance from the eye.
 - `scripts/trees.gd`        trees with leaves for the near and middle distance
                             (`assets/tree.gdshader`, `assets/leaves.png` painted by `tools/make_leaves.py`).
+- `scripts/houses.gd`       the buildings near the eye: log house, brick house, barn, granary, gate,
+                            town house, church and belfry (`assets/house.gdshader`).
 - `scripts/look.gd`         colours and typeface of panels and text (EB Garamond, SIL Open
                             Font Licence, in `assets/fonts/`).
 - `scripts/scenery.gd`      trees, houses, churches, ramparts, emplacements, roads and water of
@@ -428,7 +430,7 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
 ### Placeholders (guesses to replace)
 
 - The 3D view is scenery, not evidence. Woods, villages, works, roads and streams stand where
-  the scenario puts them, but the single houses, the church in every village, the orchards,
+  the scenario puts them, but the looks of the single houses, the churches, the orchards,
   the trees along the brooks and the pattern of strip fields (each strip in its own crop of early July, painted by `tools/make_ground.py`) are generic stand-ins from a
   seeded generator. The fortress is a plain ring of ramparts, not its true trace. The sun
   stands where it stood at each hour of 3 July. The day's weather is shown (K turns it off):
@@ -477,9 +479,21 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   only. Smoke lies along a firing front for most of a minute and hangs lower in the wet air
   (Hozier has the smoke "hanging heavily in the misty air"); the wind that carries it and
   slants the rain blows from the west-north-west at about 1.7 m/s, which is a guess: no account read gives the
-  wind. Underwood along the wood edges, and the barns, hedged gardens and fruit trees behind
-  village houses, are generic stand-ins like the houses themselves, and no village
-  follows its 1866 plan.
+  wind. Underwood along the wood edges, and the hedged gardens, yard gates and fruit trees by
+  the houses, are generic stand-ins.
+- Houses stand where the military survey of 1852-53 draws them (`data/villages_1852.json`, some 1,700
+  buildings in 36 places; picture only, the rules still see a village as a circle). The
+  survey draws masonry red and timber black (the usual reading of its colours; its key was not read),
+  and that decides between brick and log houses. It is a reading by
+  colour of a small-scale map: single buildings can be missed or mistaken, most of all where
+  the sheet was read at a quarter of its size (all but ten places), and a house drawn on a road or in another
+  house is moved or left out. Königgrätz and Milowitz are scattered as before. What a
+  building was for is not marked, so barns and granaries are dealt out by chance. The kinds
+  of building follow the National Heritage Institute's guide to the region (NPÚ Josefov 2015: low
+  limewashed log houses with boarded gables until the end of the 19th century, giving way to brick
+  with dressed gables and arched gates); colours and the shares of thatch, shingle and tile
+  are guesses. Which villages had a church is checked for four places and general knowledge for
+  the rest; its site in the village and its shape are stand-ins.
 - Figures are tokens, not a count or a uniform plate: one foot figure stands for 15 men, one
   horseman for 8, one gun model for a gun; they stand four times life size so that they can be
   seen; coats are the side's counter colour (Saxons green), not researched dress; a brigade
