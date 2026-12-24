@@ -33,8 +33,40 @@ func _process(_delta: float) -> bool:
 	for who in seats:
 		_fresh()
 		_play(who)
+	_garrisons()
 	print("ui_checks: %s" % ("all passed" if failed == 0 else "%d FAILED" % failed))
 	return true
+
+
+## Every garrison of the opening positions as it is drawn: in bodies that stand clear of the
+## houses and of each other, facing out, with all the unit's men in them.
+func _garrisons() -> void:
+	print("\n==== the garrisons")
+	_fresh()
+	var seen := 0
+	for c in game.counters:
+		if c.troops != null:
+			c.troops.refresh()
+		if c.kind != "infantry" or c.troops == null or c.troops._posture != "village":
+			continue
+		seen += 1
+		var troops = c.troops
+		var plan: Dictionary = troops.plans[troops._village]
+		var boxes: Array = []
+		var share := 0.0
+		var clear := true
+		var outward := true
+		for b in troops._bodies():
+			var box: PackedVector2Array = troops._box(b["world"], b["facing"], b["size"])
+			clear = clear and troops._is_clear(box, plan["plots"]) and troops._is_clear(box, boxes)
+			boxes.append(box)
+			share += b["share"]
+			var out_to: Vector2 = b["world"] - plan["mid"]
+			if b["ranks"] == 2 and out_to.length() > 1.0 and out_to.dot(Vector2(sin(b["facing"]), -cos(b["facing"]))) < 0.0:
+				outward = false
+		_check("%s in %d bodies, clear of the houses and each other" % [c.info["name"], boxes.size()], clear)
+		_check("its posts face out and hold all its men", outward and absf(share - 1.0) < 0.02)
+	_check("there are garrisons to look at", seen > 3)
 
 
 func _play(who: String) -> void:
@@ -109,6 +141,7 @@ func _play(who: String) -> void:
 	var view: Vector2 = game.get_viewport().get_visible_rect().size
 	_check("the order form is inside the screen", game.order_panel.position.x + game.order_panel.get_combined_minimum_size().x <= view.x)
 	game._staff_estimate()
+	game.command.rng.seed = 1866       # by the rules one courier in 36 is lost; not this one
 	game._send_order()
 	_check("the order went", not game.order_panel.visible and game.couriers.size() > 0)
 	hud.refresh()

@@ -384,11 +384,15 @@ func rebuild() -> void:
 	_bv = PackedVector3Array()
 	_bn = PackedVector3Array()
 	_bc = PackedColorArray()
+	# A garrison stands by the houses, not in its footprint, so the box is drawn round it only
+	# when the unit is picked; its banner still names it and tells its state.
+	var housed: bool = as_figures and troops != null and not selected and not in_group and troops.holds_village()
 	var band := 0.0                                 # depth of the size-mark strip
 	if as_figures:
-		var body := fill
-		body.a = 0.22
-		_patch(-hf, -hd, hf, hd, body, 0.0)
+		if not housed:
+			var body := fill
+			body.a = 0.22
+			_patch(-hf, -hd, hf, hd, body, 0.0)
 	else:
 		# The body is a solid lit by the sun: walls, a bevel round the top, and the top face.
 		# The sign is inked on the face, inside the bevel.
@@ -415,10 +419,11 @@ func rebuild() -> void:
 		_line(0.0, 0.0, aim.x, aim.y, 0.012 if as_figures else 0.05, Color(1.0, 0.25, 0.1, 0.3 if as_figures else 0.55))
 	var ink: Color = HANDLE if (selected or in_group) else STATE_INK[morale_state]
 	var w := lw * (1.6 if selected else 1.0)
-	_line(-hf, -hd, hf, -hd, w, ink)
-	_line(hf, -hd, hf, hd, w, ink)
-	_line(hf, hd, -hf, hd, w * 2.2, ink)          # heavier front edge shows the facing
-	_line(-hf, hd, -hf, -hd, w, ink)
+	if not housed:
+		_line(-hf, -hd, hf, -hd, w, ink)
+		_line(hf, -hd, hf, hd, w, ink)
+		_line(hf, hd, -hf, hd, w * 2.2, ink)      # heavier front edge shows the facing
+		_line(-hf, hd, -hf, -hd, w, ink)
 	# The unit's sign fills the box behind the strip: crossed belts for foot, one belt for
 	# horse, a shot for guns (the standard military symbols; headquarters carry a staff).
 	var box_top := hd - band
@@ -439,7 +444,7 @@ func rebuild() -> void:
 		troops.visible = as_figures
 		if as_figures:
 			troops.refresh()
-	if men_start > 0 and kind != "hq":
+	if men_start > 0 and kind != "hq" and not housed:
 		# Strength bar behind the rear edge: full width at full strength.
 		var left := float(men) / float(men_start) * frontage
 		_line(-hf, -hd - lw * 2.0, -hf + left, -hd - lw * 2.0, lw * 1.5, Color(0.1, 0.75, 0.2))

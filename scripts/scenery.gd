@@ -25,6 +25,9 @@ const HOUSE_LENGTHS := [12.0, 18.0, 27.0]    # metres; each house is drawn from 
 const HOUSE_WIDTH := 8.5        # metres, of those meshes
 const HOUSES_PER_SIZE := 8      # where no plan was read: a village has size 5, a town 9, the fortress town 14
 const SIZE := {"village": 5, "town": 9, "fortress": 14}
+const EDGE_STEPS := 72          # a village's outline is kept every five degrees
+const EDGE_REACH := 3.6         # 360 m: past the rules' 250 m circle, short of the next hamlet
+const HULL_SHARE := 0.85
 const ROAD_WIDTH := {"chaussee": 0.10, "road": 0.06}
 const ROAD_COLOUR := {"chaussee": Color(0.80, 0.74, 0.60), "road": Color(0.66, 0.58, 0.44)}
 const WATER := Color(0.22, 0.36, 0.46)
@@ -43,6 +46,7 @@ var _broad: Array = []          # three different trees, each as [fine, leafy, s
 var _firs: Array = []
 var _bushes: Array = []
 var _bare: Array = []           # [ground position, radius] of the houses, where nothing grows
+var village_plans: Array = []   # for each place in the scenario's order: {"mid", "plots": ground of each house, "edge"}
 var _plots: Array = []           # the Swiepwald's plots as Holas maps them: [{"kind", "outline"}], km
 
 
@@ -440,11 +444,16 @@ func _build_villages() -> void:
 			small["wide"] = home["long"]
 			small["deep"] = home["wide"]
 			plain.get_or_add(as_plain, []).append(small)
+		var built: Array = []
 		if known.has("church") or known.has("belfry"):
 			var at := _free_ground(mid, homes, roads, 0.20 if known.has("church") else 0.10)
 			near[church if known.has("church") else belfry] = [{"at": at, "yaw": rng.randf_range(-0.15, 0.15)}]
 			_bare.append([at, 0.14 if known.has("church") else 0.03])
 			homes = homes.filter(func(h: Dictionary) -> bool: return h["at"].distance_to(at) > 0.17)
+			built.append(_plot({"at": at, "yaw": 0.0, "long": 26.0, "wide": 14.0}, 0.0))
+		for home: Dictionary in homes:
+			built.append(_plot(home, 0.006))
+		village_plans.append({"mid": mid, "plots": built, "edge": _edge(mid, built)})
 		for home: Dictionary in homes:
 			var size := 0
 			for i in HOUSE_LENGTHS.size():
@@ -504,6 +513,50 @@ func _surveyed(rows: Array, roads: Array) -> Array:
 			homes.append(home)                       # moved off the road some would stand in a neighbour
 			plots.append(plot)
 	return homes
+
+
+## How far a village's outermost house stands from its middle in every direction (EDGE_STEPS of
+## them, clockwise from north), for the troops who hold its edge. A house further out than
+## EDGE_REACH is a farm by itself; a gap between houses is bridged from its neighbours.
+func _edge(mid: Vector2, plots: Array) -> PackedFloat32Array:
+	var far := PackedFloat32Array()
+	far.resize(EDGE_STEPS)
+	for plot: PackedVector2Array in plots:
+		for corner in plot:
+			var d := corner - mid
+			if d.length() <= EDGE_REACH:
+				var i := int(round(atan2(d.x, -d.y) / TAU * EDGE_STEPS))
+				for j in range(-2, 3):
+					var k := posmod(i + j, EDGE_STEPS)
+					far[k] = maxf(far[k], d.length())
+	var out := PackedFloat32Array()
+	for i in EDGE_STEPS:
+		if far[i] > 0.0:
+			out.append(far[i])
+			continue
+		var back := 1
+		while back < EDGE_STEPS and far[posmod(i - back, EDGE_STEPS)] == 0.0:
+			back += 1
+		var on := 1
+		while on < EDGE_STEPS and far[posmod(i + on, EDGE_STEPS)] == 0.0:
+			on += 1
+		out.append(maxf(1.0, lerpf(far[posmod(i - back, EDGE_STEPS)], far[posmod(i + on, EDGE_STEPS)], float(back) / (back + on))))
+	# a deep notch between the houses is closed at HULL_SHARE of the way out to a line drawn round
+	# them all: men do not line the inside of it
+	var corners := PackedVector2Array()
+	for plot: PackedVector2Array in plots:
+		for corner in plot:
+			if corner.distance_to(mid) <= EDGE_REACH:
+				corners.append(corner)
+	var hull := Geometry2D.convex_hull(corners)
+	for i in EDGE_STEPS:
+		var a := TAU * i / EDGE_STEPS
+		var out_to := Vector2(sin(a), -cos(a)) * EDGE_REACH * 1.1
+		for j in hull.size() - 1:
+			var hit = Geometry2D.segment_intersects_segment(mid, mid + out_to, hull[j], hull[j + 1])
+			if hit != null:
+				out[i] = maxf(out[i], mid.distance_to(hit) * HULL_SHARE)
+	return out
 
 
 ## The ground a house covers, its eaves included.

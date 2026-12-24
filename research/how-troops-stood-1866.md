@@ -53,13 +53,33 @@ is doing (`_doing()` in `scripts/troops.gd`), read from what the rules already k
 |---|---|---|---|
 | Column | No formed enemy within 900 m, not fired on; marching or waiting | Every battalion closed up: Prussian column on the centre, Austrian battalion mass. A body narrower than deep is a column of route. | Regulation rendezvous and march formations. |
 | Fight | A formed enemy within 900 m, or firing, fired on, halted by the enemy or hand to hand | Prussian and Saxon first line at the regulation's distances from the chain back: skirmish chain at the unit's front edge (one ninth of the men), supports 113 m behind (one eighteenth), a company column on each flank at 188 m (one third), the half-battalion at 301 m (one half). Second line in columns on the centre at 602 m. Austrians: Jäger chain and supports, three division masses a battalion, second line in battalion masses. | *Exerzir-Reglement*; Boguslawski; Staff History (above). |
-| Village | Halted with its centre in a village | The men the village can hold (the rules' figure): eight thirteenths round the edge facing the front, the rest in three supports among the houses. Men it cannot hold wait in columns behind it. | Problus: 8 companies of the garrison's 13 on the edge (`village-fighting-problus-nieder-prim-1866.md`). |
+| Village | Halted with its centre in a village | The men the village can hold (the rules' figure): eight thirteenths in company posts along the outer houses, each two deep behind a hedge or bank and facing out; one thirteenth in support in the middle; four thirteenths in reserve, closed up behind the two ends of the line. The garrison lines as much of the edge as it has men for, at two to a pace, up to two thirds of the way round; several units share the edge between them. Men the village cannot hold wait in columns behind it. | Problus: 8 companies of the garrison's 13 on the edge and in a farm, 1 in support, 4 in reserve behind the two ends (`village-fighting-problus-nieder-prim-1866.md`). Later British manuals say the same in general terms (below). |
 | Wood | Halted in a wood with the enemy near | Just over half each first-line battalion along its front in a dense chain, the rest in two supports 70 m behind; second line in columns. | Six cases in `wood-edges-1866.md`. |
 | Works | Halted in field works that cover it | First-line battalions two deep along the parapet; second line in columns. | The rules count all the men a work holds as firing. |
 
 Cavalry stands by squadron in two ranks with intervals, or one squadron behind another on a
 narrow front. Guns stand in line by battery. Disordered bodies stand ragged; broken or
 retreating bodies scatter.
+
+### How a village was held
+
+The one garrison of 3 July 1866 read company by company is Problus, and its shares are the ones
+drawn. No Prussian or Austrian regulation on the point was read. The general practice comes from
+British manuals printed a decade or two later, read as scanned text:
+
+- *Text Book of Fortification and Military Engineering, for use at the Royal Military Academy,
+  Woolwich* (about 1878), paras. 145-149: hold the boundary "by a well-extended shooting line with
+  its supports and small reserves"; "two men (one man the minimum) per pace of the circumference to
+  be defended", reserves included; troops told off by companies to parts of the village, "not less
+  than a company" to a section; walls and hedges used as they stand; a line some 40 yards clear of
+  the houses because of splinters.
+- L. de T. Prevost's notes for the instruction of young officers (London, 1884), pp. 139-141,
+  repeat this, with the supports "in small bodies" just behind the troops they support.
+
+Two men to a pace is also what the rules already allow (`VILLAGE_MEN_PER_M`, from Problus). The
+posts are drawn 10 m from the houses, not 40 yards: the longer distance answers the shell fire of
+the 1870s, and Problus was held at the edge "and in a farm". Lining at most 240 degrees of the
+outline is a guess for "front and flanks".
 
 ## Guesses and gaps, plainly
 
@@ -77,8 +97,9 @@ retreating bodies scatter.
 4. **Saxons are drawn as Prussians.** The rules rate them as fighting in battalion columns;
    their 1866 regulation was not read.
 5. **Where the edge of a wood or a work runs is not known to the picture.** The chain is
-   drawn along the unit's own front, and a village garrison round a circle of the village's
-   size in the rules, not along real walls and gardens.
+   drawn along the unit's own front. A village garrison now follows the outer houses as the
+   survey of 1852-53 draws them, but the hedge or bank in front of each post is a stand-in: which
+   walls, hedges and gardens stood there is not known, nor which company held which.
 6. **A unit is in a village or wood when its centre is,** as in the rules, so a brigade
    astride a village edge is drawn all in or all out.
 7. **The Prussian regulation was read in its 1876 printing** in rough Fraktur OCR; the 1847
