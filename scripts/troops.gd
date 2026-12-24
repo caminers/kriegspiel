@@ -30,10 +30,21 @@ const SECOND_LINE_BEHIND := 602.0
 ## fired on. A guess from one worked example (Boguslawski: the enemy "deploys at from 1,000 to
 ## 1,200 paces"); see research/how-troops-stood-1866.md.
 const DEPLOY_WITHIN := 9.0
+## How a garrison is posted. At Problus 8 companies of 13 held the edge, 1 stood in support and 4
+## in reserve behind the two ends (Saxon staff history p. 230). Along the edge the garrison counts
+## two men to a pace, which is also the rules' figure (research/how-troops-stood-1866.md).
+const ON_THE_EDGE := 8.0 / 13.0
+const IN_SUPPORT := 1.0 / 13.0
+const IN_RESERVE := 4.0 / 13.0
+const COMPANY := {"austria": 165.0}  # men in a company at a post; 250 for the others
+const EDGE_ARC := 240.0             # the most of a village's outline that is lined: front and flanks (a guess)
+const POST_CLEAR := 0.10            # posts stand 10 m clear of the houses (the manuals ask 40 yards, against shell splinters)
+const HEDGE := Color(0.30, 0.34, 0.19)
 const RECHECK_AFTER := 1.0          # look again at what the unit is doing every 100 m it moves
 
 static var combat = null            # the umpire (combat.gd), for villages, woods, works and the enemy
 static var counters: Array = []     # every counter on the field
+static var plans: Array = []        # where the houses stand (scenery.village_plans), in combat.villages' order
 static var _meshes := {}
 static var _materials := {}
 static var _puff: Texture2D
@@ -56,6 +67,12 @@ var dust: GPUParticles3D          # raised by feet, hooves and wheels on dry gro
 var _layout_key := ""
 var _posture := ""
 var _checked_at := Vector2.INF
+var _village := -1                # the village it holds, while its posture is "village"
+var _boxes: Array = []            # the ground its bodies take up there, for its neighbours to keep off
+var _colour_at := Vector2.INF     # where its colour stands then
+var _smoke_at := Vector2.INF      # and the middle of the edge it fires from
+var _smoke_wide := 0.0
+var cover: MultiMeshInstance3D    # the hedges and banks the posts line
 
 
 func setup(p_unit, p_terrain: Terrain) -> void:
@@ -122,12 +139,13 @@ func place() -> void:
 	var deep: float = maxf(unit.depth, 0.12)
 	figures.transform = Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3(unit.frontage, 1.0, deep)),
 		Vector3(unit.center.x, 0.0, unit.center.y))
-	var head: Vector2 = unit.from_uv(0.0, deep * 0.5 + 0.06)
+	var holds := _posture == "village" and _colour_at != Vector2.INF
+	var head: Vector2 = _colour_at if holds else unit.from_uv(0.0, deep * 0.5 + 0.06)
 	flag.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(head.x, 0.0, head.y))
 	_raise_dust(yaw, deep)
 	for p in [smoke, bank, flash]:
 		if p != null:
-			var front: Vector2 = unit.from_uv(0.0, deep * 0.5 + 0.08)
+			var front: Vector2 = _smoke_at if holds else unit.from_uv(0.0, deep * 0.5 + 0.08)
 			p.transform = Transform3D(Basis(Vector3.UP, yaw), terrain.point(front.x, front.y, 0.04 * terrain.object_scale()))
 
 
@@ -144,13 +162,14 @@ func refresh() -> void:
 	if smoke != null:
 		smoke.emitting = firing_small or firing_guns
 		var box: ParticleProcessMaterial = smoke.process_material
-		box.emission_box_extents = Vector3(unit.frontage * 0.5, 0.02, 0.04)
-		smoke.amount_ratio = clampf(unit.frontage / 8.0, 0.15, 1.0) * (1.0 if firing_guns else 0.7)
+		var wide: float = _smoke_wide if _posture == "village" and _smoke_wide > 0.0 else unit.frontage
+		box.emission_box_extents = Vector3(wide * 0.5, 0.02, 0.04)
+		smoke.amount_ratio = clampf(wide / 8.0, 0.15, 1.0) * (1.0 if firing_guns else 0.7)
 		box.gravity = wind + Vector3(0.0, lerpf(0.012, 0.003, hang), 0.0)
 		bank.emitting = smoke.emitting
 		bank.amount_ratio = smoke.amount_ratio * lerpf(0.55, 1.0, hang)
 		var lying: ParticleProcessMaterial = bank.process_material
-		lying.emission_box_extents = Vector3(unit.frontage * 0.5, 0.02, 0.15)
+		lying.emission_box_extents = Vector3(wide * 0.5, 0.02, 0.15)
 		lying.gravity = wind * 0.7 + Vector3(0.0, lerpf(0.004, 0.0006, hang), 0.0)
 		flash.emitting = firing_guns
 		(flash.process_material as ParticleProcessMaterial).emission_box_extents = Vector3(unit.frontage * 0.5, 0.01, 0.01)
@@ -161,6 +180,9 @@ func set_exaggeration() -> void:
 		var m: ShaderMaterial = _materials[key]
 		m.set_shader_parameter("k", terrain.exaggeration / Terrain.M_PER_UNIT)
 		m.set_shader_parameter("tall", terrain.object_scale())
+	if cover != null:
+		_layout_key = ""                            # the hedges follow the ground
+		_lay_out()
 	place()
 
 
@@ -183,19 +205,37 @@ func _lay_out() -> void:
 		full = want
 	var shape := snappedf(log(maxf(unit.frontage, 0.05) / maxf(unit.depth, 0.05)), 0.25)
 	var order := 2 if (unit.morale_state >= 2 or unit.broken) else (1 if unit.disordered else 0)
+	var left := _village                            # the village it held until now
 	_posture = _doing()
 	_checked_at = unit.center
+	_village = combat.village_at(unit.center) if _posture == "village" else -1
 	var key := "%d|%.2f|%d|%s" % [full, shape, order, _posture]
+	if _village >= 0:
+		key += "|%s|%s|%.1f|%.2f|%.2f" % [_stretch(), unit.center, unit.bearing, unit.frontage, unit.depth]
 	if key != _layout_key:
 		_layout_key = key
+		if cover != null:
+			cover.multimesh.instance_count = 0
 		var spots := _spots(full, order)
+		var reach := 1.5
+		var stretch := Basis.from_scale(Vector3(1.0 / maxf(unit.frontage, 0.01), 1.0, 1.0 / maxf(unit.depth, 0.12)))
 		mm.instance_count = spots.size()
 		var cloth: Color = unit.fill
 		for i in spots.size():
-			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(spots[i].x, 0.0, -spots[i].y)))
+			# a figure turned from the unit's own front (z) is turned before the node stretches it
+			var turned := Basis.IDENTITY if spots[i].z == 0.0 else stretch * Basis(Vector3.UP, -spots[i].z)
+			mm.set_instance_transform(i, Transform3D(turned, Vector3(spots[i].x, 0.0, -spots[i].y)))
+			reach = maxf(reach, maxf(absf(spots[i].x), absf(spots[i].y) * 0.25) + 0.1)
 			var v := 0.9 + 0.2 * _rand(i, 1)
 			mm.set_instance_color(i, Color.WHITE)
 			mm.set_instance_custom_data(i, Color(cloth.r * v, cloth.g * v, cloth.b * v, 1.0))
+		figures.custom_aabb = AABB(Vector3(-reach, -1.0, -reach * 4.0), Vector3(reach * 2.0, 30.0, reach * 8.0))
+		# the others in a village move along its edge when one comes or goes
+		for vi in ([left, _village] if left != _village else [_village]):
+			if vi >= 0:
+				for c in _garrison(vi):
+					if c != unit and c.troops._posture == "village":
+						c.troops._lay_out()
 	# the figures are dealt out to the bodies in turn, so losses thin every body alike
 	mm.visible_instance_count = mini(want, mm.instance_count)
 
@@ -224,6 +264,11 @@ func _doing() -> String:
 			if near and combat._in_wood(unit.center):
 				return "wood"
 	return "fight" if near else "column"
+
+
+## Whether the unit stands as a village's garrison, posted by the houses and not in its footprint.
+func holds_village() -> bool:
+	return _doing() == "village" and unit.morale_state < 2 and not unit.broken
 
 
 ## The bodies a unit stands in, each {"at": centre, "size": width and depth, "share": of the
@@ -300,22 +345,7 @@ func _bodies() -> Array:
 		if pl[3] == "first":
 			front1 = maxf(front1, pl[0].y + pl[2] * 0.5)
 	if doing == "village" and combat != null:
-		# The garrison lines the edge that faces the enemy and keeps supports among the houses
-		# (Problus: 8 companies of 13 on the edge). Men the village cannot hold wait behind it.
-		var vi: int = combat.village_at(unit.center)
-		var v: Dictionary = combat.villages[vi]
-		var rel: Vector2 = (Vector2(v["at"]) - unit.center) * 100.0
-		var mid := Vector2(rel.dot(unit.right()), rel.dot(unit.forward()))
-		var r: float = float(v["r"]) * 100.0
-		var held: float = clampf(combat.village_holds(vi) / maxf(1.0, float(unit.men)), 0.1, 1.0)
-		out.append({"arc": mid, "r": r * 0.95, "share": held * 8.0 / 13.0, "open": true})
-		for k in 3:
-			out.append({"at": mid + Vector2((k - 1) * r * 0.5, -r * 0.2), "size": Vector2(20.0, 12.0), "share": held * 5.0 / 39.0, "ranks": 3})
-		if held < 0.95:
-			var waiting := maxi(1, int(round(places.size() * (1.0 - held))))
-			for k in waiting:
-				out.append({"at": mid + Vector2((k - (waiting - 1) * 0.5) * 80.0, -r - 60.0), "size": Vector2(50.0, 32.0), "share": (1.0 - held) / waiting, "ranks": 5})
-		return out
+		return _posts(places.size())
 	for pl in places:
 		var c: Vector2 = pl[0]
 		var w: float = pl[1]
@@ -366,7 +396,229 @@ func _bodies() -> Array:
 	return out
 
 
-func _spots(count: int, order: int) -> PackedVector2Array:
+## The formed foot of the unit's side that holds a village with it, itself included.
+func _garrison(vi: int) -> Array:
+	var mine: String = combat.camp(unit.info["side"])
+	return counters.filter(func(c) -> bool: return is_instance_valid(c) and c.active and c.troops != null and c.kind == "infantry" \
+		and combat.camp(c.info["side"]) == mine and combat.village_at(c.center) == vi and c.troops._doing() == "village")
+
+
+## The part of the village's edge that falls to this unit: [middle of the garrison's front as a
+## compass bearing, from, to, share of the men the village can hold], from and to in degrees
+## either side of that middle. The garrison lines as much of the edge as it has men for, and
+## its units stand along it in the order they stand on the ground, left to right.
+func _stretch() -> Array:
+	var all := _garrison(_village)
+	if not all.has(unit):
+		all.append(unit)
+	var men := 0.0
+	var facing := Vector2.ZERO
+	for c in all:
+		men += maxf(1.0, c.men_start)
+		facing += c.forward() * maxf(1.0, c.men_start)
+	if facing.length() < 0.01:
+		facing = unit.forward()
+	var side := facing.normalized().orthogonal() * -1.0
+	if side.dot(Vector2(-facing.y, facing.x)) < 0.0:
+		side = -side
+	all.sort_custom(func(a, b) -> bool:
+		var d: float = a.center.dot(side) - b.center.dot(side)
+		return d < 0.0 if absf(d) > 0.01 else a.uid < b.uid)
+	var holds: float = combat.village_holds(_village)
+	var arc := clampf(360.0 * men / holds, 40.0, EDGE_ARC)
+	var before := 0.0
+	for c in all:
+		if c == unit:
+			break
+		before += maxf(1.0, c.men_start)
+	var from := arc * (before / men - 0.5)
+	return [snappedf(rad_to_deg(atan2(facing.x, -facing.y)), 0.1), snappedf(from, 0.1),
+		snappedf(from + arc * maxf(1.0, unit.men_start) / men, 0.1), snappedf(minf(1.0, holds / men), 0.01)]
+
+
+static func _box(at: Vector2, facing: float, size: Vector2) -> PackedVector2Array:
+	var on := Vector2(sin(facing), -cos(facing)) * size.y * 0.005          # metres to map units, halved
+	var by := Vector2(cos(facing), sin(facing)) * size.x * 0.005
+	return PackedVector2Array([at - by + on, at + by + on, at + by - on, at - by - on])
+
+
+static func _is_clear(box: PackedVector2Array, taken: Array) -> bool:
+	return taken.all(func(q: PackedVector2Array) -> bool: return Geometry2D.intersect_polygons(q, box).is_empty())
+
+
+## The clear ground nearest a point for a body of this size, among the houses and other bodies.
+static func _room_near(at: Vector2, facing: float, size: Vector2, taken: Array) -> Vector2:
+	for ring in 14:
+		for i in maxi(1, ring * 6):
+			var p := at + Vector2.from_angle(TAU * i / maxi(1, ring * 6)) * ring * 0.10
+			if _is_clear(_box(p, facing, size), taken):
+				return p
+	return at
+
+
+## How a unit holds a village. Its companies are posted along the outer houses, each lining a
+## hedge or bank of its own and facing out, with the way between them covered from both sides;
+## a support stands in the middle and the reserve closed up behind the two ends of the line.
+## Battalions the village has no room for wait in column behind it.
+func _posts(battalions: int) -> Array:
+	var out: Array = []
+	var part := _stretch()
+	var held: float = part[3]
+	var v: Dictionary = combat.villages[_village]
+	var plan: Dictionary = plans[_village] if _village < plans.size() else {}
+	var mid: Vector2 = plan.get("mid", v["at"])
+	var edge: PackedFloat32Array = plan.get("edge", PackedFloat32Array())
+	var taken: Array = plan.get("plots", []).duplicate()
+	var houses := taken.size()
+	for c in counters:
+		if is_instance_valid(c) and c != unit and c.active and c.troops != null and c.troops._village == _village:
+			taken.append_array(c.troops._boxes)
+	var others := taken.size() - houses
+	var middle := deg_to_rad(part[0])
+	var from := deg_to_rad(part[1])
+	var to := deg_to_rad(part[2])
+	var reach := func(a: float) -> float:
+		return float(v["r"]) if edge.is_empty() else edge[posmod(int(round(a / TAU * edge.size())), edge.size())]
+	var men: float = maxf(1.0, maxf(unit.men_start, unit.men))
+	var company: float = COMPANY.get(unit.info["side"], 250.0)
+	var posts := maxi(2, int(round(men * held * ON_THE_EDGE / company)))
+	# even steps along the outline itself, not in angle, so a long side gets more posts
+	var walk := PackedVector2Array()                # [angle, distance gone]
+	var gone := 0.0
+	var last := Vector2.INF
+	for i in 61:
+		var a := middle + lerpf(from, to, i / 60.0)
+		var p: Vector2 = Vector2(sin(a), -cos(a)) * reach.call(a)
+		if last != Vector2.INF:
+			gone += p.distance_to(last)
+		last = p
+		walk.append(Vector2(a, gone))
+	var figures_here: float = men * held * ON_THE_EDGE / posts / MEN_PER_FIGURE["infantry"]
+	var size := Vector2(minf(gone * 100.0 / posts * 0.8, ceilf(figures_here / 2.0) * 4.6), 8.0)
+	var banks: Array = []
+	for i in posts:
+		var want := gone * (i + 0.5) / posts
+		var a := middle
+		for k in walk.size() - 1:
+			if walk[k + 1].y >= want:
+				a = lerpf(walk[k].x, walk[k + 1].x, clampf((want - walk[k].y) / maxf(0.001, walk[k + 1].y - walk[k].y), 0.0, 1.0))
+				break
+		var out_to := Vector2(sin(a), -cos(a))
+		# as near the houses as there is room: from inside the outline outward
+		var at := Vector2.ZERO
+		var d: float = maxf(0.6, reach.call(a) - 0.6)
+		while true:
+			at = mid + out_to * d
+			if _is_clear(_box(at, a, size + Vector2(6.0, 6.0)), taken) and d >= _last_house(mid, a, size.x, plan.get("plots", [])) + POST_CLEAR:
+				break
+			d += 0.05
+			if d > 5.0:
+				break
+		taken.append(_box(at, a, size + Vector2(4.0, 10.0)))
+		out.append({"world": at, "facing": a, "size": size, "share": held * ON_THE_EDGE / posts, "ranks": 2})
+		banks.append([at + out_to * 0.075, a, size.x * 0.01 + 0.05])
+	_line_hedges(banks)
+	var front := Vector2(sin(middle), -cos(middle))
+	var heart := middle + (from + to) * 0.5
+	var heart_to := Vector2(sin(heart), -cos(heart))
+	var column := Vector2(26.0, 16.0)
+	_colour_at = _room_near(mid + heart_to * reach.call(heart) * 0.35, heart, column, taken)
+	taken.append(_box(_colour_at, heart, column + Vector2(4.0, 4.0)))
+	out.append({"world": _colour_at, "facing": heart, "size": Vector2(18.0, 8.0), "share": held * IN_SUPPORT, "ranks": 2})
+	for a in [middle + lerpf(from, to, 0.12), middle + lerpf(from, to, 0.88)]:
+		var at := _room_near(mid + Vector2(sin(a), -cos(a)) * reach.call(a) * 0.6 - front * 0.4, a, column, taken)
+		taken.append(_box(at, a, column + Vector2(4.0, 4.0)))
+		out.append({"world": at, "facing": a, "size": column, "share": held * IN_RESERVE * 0.5, "ranks": 4})
+	_smoke_at = mid + heart_to * (reach.call(heart) + 0.2)
+	_smoke_wide = minf(gone, 5.0)
+	if held < 0.95:
+		var waiting := maxi(1, int(round(battalions * (1.0 - held))))
+		var mass := Vector2(50.0, 32.0)
+		var back: float = reach.call(middle + PI) + 0.7
+		var across := front.orthogonal()
+		for k in waiting:
+			var at := _room_near(mid - front * back + across * (k - (waiting - 1) * 0.5) * 0.9, middle, mass, taken)
+			taken.append(_box(at, middle, mass + Vector2(10.0, 10.0)))
+			out.append({"world": at, "facing": middle, "size": mass, "share": (1.0 - held) / waiting, "ranks": 5})
+	_boxes = taken.slice(houses + others)
+	# from the map into the unit's own frame
+	for b in out:
+		var uv: Vector2 = unit.to_uv(b["world"]) * 100.0
+		b["at"] = uv
+		b["turn"] = wrapf(b["facing"] - deg_to_rad(unit.bearing), -PI, PI)
+	return out
+
+
+## How far out the last house stands on the strip a post would cover, looking out along `a`.
+static func _last_house(mid: Vector2, a: float, wide: float, plots: Array) -> float:
+	var on := Vector2(sin(a), -cos(a))
+	var by := Vector2(cos(a), sin(a))
+	var far := 0.0
+	for plot: PackedVector2Array in plots:
+		for corner in plot:
+			var d := corner - mid
+			if absf(d.dot(by)) < wide * 0.005 and d.dot(on) < 3.6:
+				far = maxf(far, d.dot(on))
+	return far
+
+
+## The hedge or bank in front of each post: [middle, facing, length]. A stand-in: what stood at
+## the edge of each village is not known.
+func _line_hedges(banks: Array) -> void:
+	if cover == null:
+		cover = MultiMeshInstance3D.new()
+		cover.multimesh = MultiMesh.new()
+		cover.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		cover.multimesh.mesh = _hedge_mesh()
+		cover.visibility_range_end = SEEN_WITHIN
+		add_child(cover)
+	var pieces: Array = []
+	for b in banks:                                 # in short lengths, so that they follow the ground
+		var n := maxi(1, int(round(float(b[2]) / 0.08)))
+		for i in n:
+			var along := Vector2(cos(b[1]), sin(b[1])) * float(b[2]) * ((i + 0.5) / n - 0.5)
+			pieces.append([b[0] + along, b[1], float(b[2]) / n * 1.08])
+	cover.multimesh.instance_count = pieces.size()
+	for i in pieces.size():
+		var at: Vector2 = pieces[i][0]
+		cover.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, -float(pieces[i][1]))
+			* Basis.from_scale(Vector3(pieces[i][2], terrain.object_scale() * (0.9 + 0.25 * _rand(i, 5)), 1.0)), terrain.point(at.x, at.y)))
+
+
+## A length of thick low hedge on a bank, one unit long.
+static func _hedge_mesh() -> Mesh:
+	if not _meshes.has("hedge"):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_smooth_group(-1)
+		# the outline of a cut through it: [out from the middle, height, shade]
+		var cut := [[0.034, -0.02, 0.6], [0.022, 0.018, 0.85], [0.008, 0.028, 1.1], [-0.010, 0.026, 1.05], [-0.020, 0.012, 0.8], [-0.026, -0.02, 0.6]]
+		for i in cut.size() - 1:
+			var a: Array = cut[i]
+			var b: Array = cut[i + 1]
+			var quad := [Vector3(-0.5, a[1], -a[0]), Vector3(0.5, a[1], -a[0]), Vector3(0.5, b[1], -b[0]), Vector3(-0.5, b[1], -b[0])]
+			for j in [0, 2, 1, 0, 3, 2]:
+				st.set_color(HEDGE * float(a[2] if j < 2 else b[2]))
+				st.add_vertex(quad[j])
+		for end in [-0.5, 0.5]:                     # its two ends
+			for i in range(1, cut.size() - 1):
+				for c in [cut[0], cut[i], cut[i + 1]]:
+					st.set_color(HEDGE * float(c[2]) * 0.8)
+					st.add_vertex(Vector3(end, c[1], -c[0]))
+		st.generate_normals()
+		var mesh := st.commit()
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.roughness = 1.0
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mesh.surface_set_material(0, mat)
+		_meshes["hedge"] = mesh
+	return _meshes["hedge"]
+
+
+## Where each figure stands in the unit's frame (x, y) and how far it is turned from the unit's
+## front, clockwise (z).
+func _spots(count: int, order: int) -> PackedVector3Array:
 	var bodies := _bodies()
 	var f_m: float = unit.frontage * 100.0
 	var d_m: float = maxf(unit.depth, 0.12) * 100.0
@@ -389,7 +641,8 @@ func _spots(count: int, order: int) -> PackedVector2Array:
 		var n: int = b["n"]
 		var size: Vector2 = b.get("size", Vector2.ZERO)
 		var at: Vector2 = b.get("at", Vector2.ZERO)
-		var list := PackedVector2Array()
+		var list := PackedVector3Array()
+		var turn_by: float = b.get("turn", 0.0)
 		var ranks: int = b.get("ranks", 1)
 		if b.get("open", false) or n <= 1:
 			ranks = 1
@@ -403,10 +656,7 @@ func _spots(count: int, order: int) -> PackedVector2Array:
 			var in_rank := mini(files, n - rank * files)
 			var u := (float(file) + 0.5) / in_rank - 0.5
 			var v := 0.5 - (float(rank) + 0.5) / ranks
-			var p := at + Vector2(u * size.x, v * size.y)
-			if b.has("arc"):                        # round the edge of a village, the middle to the front
-				var turn_to := u * deg_to_rad(240.0)
-				p = Vector2(b["arc"]) + Vector2(sin(turn_to), cos(turn_to)) * float(b["r"])
+			var p := at + Vector2(u * size.x, v * size.y).rotated(-turn_by)
 			var loose := 0.0                        # metres out of place
 			if b.get("open", false):
 				loose = 4.0
@@ -416,11 +666,11 @@ func _spots(count: int, order: int) -> PackedVector2Array:
 				p = Vector2((_rand(index, 2) - 0.5) * f_m * 0.9, (_rand(index, 3) - 0.5) * maxf(d_m, 60.0))
 			else:
 				p += Vector2(_rand(index, 2) - 0.5, _rand(index, 3) - 0.5) * loose
-			list.append(Vector2(p.x / f_m, p.y / d_m))
+			list.append(Vector3(p.x / f_m, p.y / d_m, turn_by))
 			index += 1
 		lists.append(list)
 	# dealt in turn, one from each body, front ranks first
-	var out := PackedVector2Array()
+	var out := PackedVector3Array()
 	var more := true
 	var turn := 0
 	while more:

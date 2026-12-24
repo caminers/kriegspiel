@@ -233,6 +233,7 @@ func _build_world() -> void:
 	staff = Staff.new(self)
 	Troops.combat = combat
 	Troops.counters = counters
+	Troops.plans = scenery.village_plans
 
 	for place in scenario["places"]:
 		var l := _make_label(place["name"], 26, Color(0.12, 0.1, 0.08), Color(1, 1, 1, 0.85))
