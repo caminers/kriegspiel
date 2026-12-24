@@ -2,7 +2,7 @@
 
 Written 23 December 2026. Follows the correction at the end of `what-guns-fired-at-1866.md`.
 With guns firing at the nearest enemy in sight, the 8th Division came to its recorded loss
-but II Corps did not: 267 men in 32 battles against 34 officers and 1,322 men in the record
+but II Corps did not: 267 men in 32 battles against 34 officers and 1,222 men in the record
 (Prussian Staff History, Appendix XXIII).
 
 Sources: the Prussian General Staff's *Campaign of 1866 in Germany* (archive.org
@@ -63,8 +63,8 @@ Swiepwald, the Lipa wood, Chlum and Rosberitz are shelled the same way, by both 
 |---|---|---|---|
 | Prussia | 9,172 | 9,126 | 8,788 |
 | First Army | 5,260 | 3,012 | 2,971 |
-| II Corps | 1,356 | 267 | 474 |
-| 8th Division | about 760 | 712 | 564 |
+| II Corps | 1,256 | 267 | 474 |
+| 8th Division | 751 | 712 | 564 |
 | 7th Division | 2,120 | 1,394 | 1,300 |
 | Second Army | 2,265 | 3,873 | 3,702 |
 | Elbe Army | 1,647 | 2,241 | 2,114 |
@@ -73,7 +73,7 @@ Swiepwald, the Lipa wood, Chlum and Rosberitz are shelled the same way, by both 
 | Losses per Prussian loss | 4.8 | 4.5 | 4.5 |
 
 The loss is now spread over the troops in the wood as the record has it, but the sum did not
-grow: the 8th Division and II Corps together lose about 1,040 against about 2,100. The total
+grow: the 8th Division and II Corps together lose about 1,040 against 2,007. The total
 weight of shell on a wood does not depend on how many men stand in it, and the record's
 wood was crowded (14 battalions and more). That is the open point: how the effect of shell
 grows with the number of men on the ground it beats. Austria's total fell by 1,700; part of

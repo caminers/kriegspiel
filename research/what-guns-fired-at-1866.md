@@ -129,8 +129,8 @@ Results: `tests/history/koniggratz_1866_gun_targets.md`.
 The rule above sent a battery at the enemy's guns whenever no enemy stood inside 1,000 m. On
 the real ground with the gun line on the brow that left the wood of Sadowa (the Holawald on
 this map) almost unshelled: 1,200 to 1,500 m from the battery in front of Lipa, with Prussian
-batteries in sight further off. In 32 battles the 8th Division lost 345 men (record about 760),
-II Corps 167 (record 34 officers and 1,322 men), the First Army 2,367 (record 5,260).
+batteries in sight further off. In 32 battles the 8th Division lost 345 men (record 751),
+II Corps 167 (record 34 officers and 1,222 men), the First Army 2,367 (record 5,260).
 
 Read again, the record does not carry a preference for guns:
 
@@ -167,8 +167,8 @@ Thirty-two battles (`tests/history/koniggratz_1866_guns_at_the_nearest.md`):
 | Prussia | 9,172 | 8,049 | 9,126 |
 | First Army | 5,260 | 2,367 | 3,012 |
 | 7th Division | 2,120 | 1,295 | 1,394 |
-| 8th Division | about 760 | 345 | 712 |
-| II Corps | 1,356 | 167 | 267 |
+| 8th Division | 751 | 345 | 712 |
+| II Corps | 1,256 | 167 | 267 |
 | Second Army | 2,265 | 3,483 | 3,873 |
 | Elbe Army | 1,647 | 2,199 | 2,241 |
 | Austria | 42,812 | 37,628 | 37,903 |
