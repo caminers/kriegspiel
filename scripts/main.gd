@@ -19,6 +19,7 @@ const Staff := preload("res://scripts/staff.gd")
 const HighCommand := preload("res://scripts/high_command.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Fighting := preload("res://scripts/fighting.gd")
+const Balance := preload("res://scripts/balance.gd")
 
 const SCENARIO := "res://data/koniggratz.json"
 const HISTORY := "res://tests/history/koniggratz_1866.json"   # what everyone did on the day
@@ -93,6 +94,7 @@ var sky_mat: ProceduralSkyMaterial
 var rain: GPUParticles3D
 var grass: Grass
 var fighting: Fighting            # gunfire, shell bursts and hand-to-hand fights on the map
+var balance: Balance              # who is winning each fight, as last reported
 var weather_shown := true        # the day as it was (rain and thick air); K shows the field in fair weather
 var env: Environment
 var light_gain := 1.0           # see FORWARD_GAIN
@@ -243,6 +245,8 @@ func _build_world() -> void:
 	Troops.plans = scenery.village_plans
 	fighting = Fighting.new(self)
 	add_child(fighting)
+	balance = Balance.new(self)
+	add_child(balance)
 
 	for place in scenario["places"]:
 		var l := _make_label(place["name"], 26, Color(0.12, 0.1, 0.08), Color(1, 1, 1, 0.85))
@@ -640,6 +644,7 @@ func _process(delta: float) -> void:
 	while _pulse_clock >= Combat.PULSE_MIN * 60.0:
 		_pulse_clock -= Combat.PULSE_MIN * 60.0
 		combat.resolve(counters)
+		balance.note_pulse()
 		_collect_combat_reports()
 		_refresh_sight()
 	if battle_on and game_seconds >= end_seconds:
@@ -796,6 +801,8 @@ func _on_key(key: Key) -> void:
 			_apply_view()
 		KEY_J:
 			fighting.shown = not fighting.shown
+		KEY_N:
+			balance.shown = not balance.shown
 		KEY_K:
 			weather_shown = not weather_shown
 			_light_the_field()
@@ -3406,6 +3413,7 @@ func begin_battle(setup: Dictionary) -> void:
 	true_view = false
 	umpire_mode = false
 	history = HistoryScript.new(self, HISTORY)
+	balance.clear()
 	# Who thinks for himself. The enemy's commander-in-chief and army commanders, if the player
 	# chose that opponent; and the player's own army commanders, who then turn an order to an
 	# army into orders for its corps.
