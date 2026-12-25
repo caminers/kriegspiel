@@ -479,7 +479,8 @@ func _target_for(a, fighters: Array):
 			# A gun line fights to its front: beyond the reach at which a unit turns to meet an
 			# enemy, guns take the nearest enemy before them, and one off to a flank only when
 			# there is nobody in front (research/the-austrian-guns-1866.md).
-			if a.guns <= 0 or float(entry[0]) <= FACE_REACH or _aspect(first, a) == 0:
+			# A battery that has just come up has no front yet: it takes the nearest.
+			if a.guns <= 0 or a.to_front or float(entry[0]) <= FACE_REACH or _aspect(first, a) == 0:
 				break
 	# Of the enemies in front a battery fires at the nearest it sees, whatever he is. The enemy's guns are
 	# its target while nothing nearer shows itself: the duels at 4,000 paces at Lubno and at
@@ -2265,17 +2266,23 @@ func _face_enemy(u, fighters: Array) -> void:
 	if best == null and u.kind == "artillery":
 		# With nobody in front to fire at, a battery changes front to the enemy it can reach. That
 		# batteries changed front in action: Heydenreich's at Tresowitz (Saxon General Staff p. 226).
+		# A battery that has just come up fronts the nearest enemy it can reach, whichever way it
+		# drove to its place, and keeps that front afterwards: "in the enemy infantry that had come
+		# so near" the gun line at Langenhof "found the true target" (Österreichs Kämpfe III
+		# p. 280; research/the-prussian-second-corps-1866.md).
 		best = _target_for(u, fighters)
-		if best != null and _aspect(best, u) == 0:
+		if best != null and _aspect(best, u) == 0 and not u.to_front:
 			return
 	if best == null:
 		return
 	var to: Vector2 = best.center - u.center
 	var want := fposmod(rad_to_deg(atan2(to.x, -to.y)), 360.0)
 	var diff := fposmod(want - u.bearing + 180.0, 360.0) - 180.0
+	var turn := FACE_DEG_PER_MIN * PULSE_MIN
+	if absf(diff) <= turn:
+		u.to_front = false
 	if absf(diff) < 5.0:
 		return
-	var turn := FACE_DEG_PER_MIN * PULSE_MIN
 	u.bearing = fposmod(u.bearing + clampf(diff, -turn, turn), 360.0)
 	u.dirty = true
 
@@ -2496,6 +2503,7 @@ func resolve(counters: Array) -> void:
 					u.speed_mult = 1.0
 			brigade_of(u).leader["exposed"] = false
 			if _moving(u):
+				u.to_front = u.kind == "artillery"
 				_tire(u, FATIGUE_MARCH * PULSE_MIN * maxf(1.0, u.speed_mult * u.speed_mult))
 			u.smoke = u.firing
 			if u.firing:

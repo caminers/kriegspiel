@@ -1302,5 +1302,52 @@ func _process(_delta: float) -> bool:
 	leib.via = null
 	leib.halt()
 
+	print("A battery that comes up fronts the enemy")
+	var ca_a = _unit("3rd Battery Division", "austria")
+	var ca_i = _unit("5th Brigade", "prussia")
+	var ca_g = _unit("Army reserve artillery", "prussia")
+	var ca_keep := [ca_a.center, ca_a.bearing, ca_i.center, ca_g.center]
+	var ca_corn: bool = cb.standing_corn
+	cb.standing_corn = false
+	for x in [ca_a, ca_i, ca_g]:
+		x.halt(); x.blocked = false; x.withdrawing = false; x.morale_state = cb.STEADY
+	var ca_at := Vector2(220.0, 215.0)
+	ca_a.center = ca_at
+	ca_a.bearing = 270.0
+	ca_g.center = ca_at + Vector2(-26.0, 2.0)
+	var ca_all := [ca_a, ca_i, ca_g]
+	var ca_found := false
+	for step in 24:
+		ca_i.center = ca_at + Vector2(0.0, -15.0).rotated(deg_to_rad(-10.0 + step))
+		cb._los_cache.clear()
+		if cb.sees(ca_a, ca_i) and cb.sees(ca_a, ca_g) and cb._aspect(ca_i, ca_a) > 0 and cb._aspect(ca_g, ca_a) == 0 and cb.gap(ca_a, ca_i) > cb.FACE_REACH:
+			ca_found = true
+			break
+	ca_a.to_front = false
+	_check(ca_found and cb._target_for(ca_a, ca_all) == ca_g, "a battery already in action keeps to the enemy in front of it")
+	ca_a.order_march(ca_at + Vector2(-20.0, 0.0))
+	cb.resolve([ca_a])
+	_check(ca_a.to_front, "on the move it has no front")
+	ca_a.halt()
+	cb._los_cache.clear()
+	_check(cb._target_for(ca_a, ca_all) == ca_i, "come up, it takes the nearest enemy, though it drove up facing another way")
+	for turn in 6:
+		cb._face_enemy(ca_a, ca_all)
+	_check(cb._aspect(ca_i, ca_a) == 0 and not ca_a.to_front, "and fronts him (now %d degrees)" % roundi(ca_a.bearing))
+	var ca_front: float = ca_a.bearing
+	cb._face_enemy(ca_a, ca_all)
+	_check(is_equal_approx(ca_a.bearing, ca_front), "that front it keeps")
+	ca_a.center = ca_keep[0]
+	ca_a.bearing = ca_keep[1]
+	ca_a.to_front = false
+	ca_i.center = ca_keep[2]
+	ca_g.center = ca_keep[3]
+	cb.standing_corn = ca_corn
+	cb.events.clear()
+	# The 49th Regiment's village is a place of its own, not a part of the wood of Sadowa beside it.
+	_check(cb.place_at(cb._world([14.5, 10.95])).begins_with("village") and cb.place_at(cb._world([14.7, 11.14])).begins_with("wood"),
+		"Ober Dohalitz and the wood beside it are two places")
+	_check(cb.place_at(cb._world([13.15, 10.55])).begins_with("village"), "Dohalicka is on the map")
+
 	print("FAILURES: %d" % failures)
 	return true

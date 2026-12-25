@@ -5693,6 +5693,24 @@
    ],
    "kind": "village",
    "today": "Charbuzice"
+  },
+  {
+   "name": "Ober Dohalitz",
+   "at": [
+    14.39,
+    10.98
+   ],
+   "kind": "village",
+   "today": "Horní Dohalice"
+  },
+  {
+   "name": "Dohalicka",
+   "at": [
+    13.15,
+    10.55
+   ],
+   "kind": "village",
+   "today": "Dohalička"
   }
  ],
  "sides": {
