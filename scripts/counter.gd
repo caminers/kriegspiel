@@ -122,6 +122,25 @@ var _built_bearing := 0.0
 static var as_figures := false
 var troops: Troops
 
+## True while the map is seen from far off: every unit is then a board-game counter, a square
+## card of one size lying on the map with its sign, its names and two numbers (see _draw_tile).
+static var as_tiles := false
+static var tile_side := 4.0                 # the card's side in map units; grows with the zoom
+static var tile_right := Vector2(1.0, 0.0)  # the screen's right and up on the ground, so cards face the viewer
+static var tile_up := Vector2(0.0, -1.0)
+const TILE_THICK := 0.07          # of the card's side
+const TILE_BEVEL := 0.035
+var tile: Node3D
+var tile_body: MeshInstance3D
+var tile_texts := {}             # the card's lettering: "numbers", "left", "right", "badge"
+var tile_numbers := ""            # the two numbers along the bottom, as the player may know them (set by main)
+var tile_named := true             # false for an enemy the player knows only by sight: the card gives no names
+var stack_top = null              # the counter whose card lies on top of this one; null when its own card shows
+var stack: Array = []             # the counters under this card
+var _tile_sig := ""
+var _tv := PackedVector3Array()
+var _tc := PackedColorArray()
+
 var block: MeshInstance3D         # the solid body of the block, lit by the sun and casting a shadow
 var _bv := PackedVector3Array()
 var _bn := PackedVector3Array()
@@ -212,6 +231,11 @@ func from_uv(u: float, v: float) -> Vector2:
 
 
 func contains(p: Vector2) -> bool:
+	if as_tiles:
+		if stack_top != null:
+			return false
+		var d := p - center
+		return absf(d.dot(tile_right)) <= tile_side * 0.5 and absf(d.dot(tile_up)) <= tile_side * 0.5
 	var q := to_uv(p)
 	return absf(q.x) <= frontage * 0.5 and absf(q.y) <= draw_depth() * 0.5
 
@@ -387,6 +411,9 @@ func rebuild() -> void:
 	# A garrison stands by the houses, not in its footprint, so the box is drawn round it only
 	# when the unit is picked; its banner still names it and tells its state.
 	var housed: bool = as_figures and troops != null and not selected and not in_group and troops.holds_village()
+	if as_tiles:
+		_rebuild_under_tile(hf, hd)
+		return
 	var band := 0.0                                 # depth of the size-mark strip
 	if as_figures:
 		if not housed:
@@ -455,11 +482,40 @@ func rebuild() -> void:
 			_line(-hf, -hd, -hf, -hd * 4.0, lw, INK)          # headquarters staff
 	_raise = 0.0
 	if selected:
-		var hs := handle_size
-		_patch(hf - hs, -hs, hf + hs, hs, HANDLE, 0.02)
-		_patch(-hs, hd - hs, hs, hd + hs, HANDLE, 0.02)
-		_line(0.0, hd, 0.0, hd + hs * 5.0, lw, HANDLE)
-		_disc(0.0, hd + hs * 5.0, hs * 1.2, HANDLE)
+		_draw_handles(hf, hd, lw)
+	_commit()
+	refresh_tile()
+
+
+func _draw_handles(hf: float, hd: float, lw: float) -> void:
+	var hs := handle_size
+	_patch(hf - hs, -hs, hf + hs, hs, HANDLE, 0.02)
+	_patch(-hs, hd - hs, hs, hd + hs, HANDLE, 0.02)
+	_line(0.0, hd, 0.0, hd + hs * 5.0, lw, HANDLE)
+	_disc(0.0, hd + hs * 5.0, hs * 1.2, HANDLE)
+
+
+## What lies on the ground while the unit is a card: its march arrow, the line of its fire, and
+## for the unit picked the true ground it stands on, heavier along its front.
+func _rebuild_under_tile(hf: float, hd: float) -> void:
+	block.visible = false
+	if troops != null:
+		troops.visible = false
+	var lw := clampf(tile_side * 0.02, 0.03, LINE_W * 2.0)
+	if firing:
+		var aim := to_uv(fire_at)
+		_line(0.0, 0.0, aim.x, aim.y, lw * 0.6, Color(1.0, 0.25, 0.1, 0.55))
+	if selected:
+		_line(-hf, -hd, hf, -hd, lw, HANDLE)
+		_line(hf, -hd, hf, hd, lw, HANDLE)
+		_line(hf, hd, -hf, hd, lw * 2.2, HANDLE)
+		_line(-hf, hd, -hf, -hd, lw, HANDLE)
+		_draw_handles(hf, hd, lw)
+	_commit()
+	refresh_tile()
+
+
+func _commit() -> void:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _v
@@ -480,6 +536,301 @@ func rebuild() -> void:
 	var top := terrain.point(center.x, center.y, 0.0)
 	label.position = top + Vector3(0.0, maxf(frontage, draw_depth()) * 0.35 + 0.6, 0.0)
 	hang_banner()
+
+
+# --- the board-game counter shown from far off ---------------------------------------------
+
+## Shows, hides, redraws and places the card as the view and the unit's state require.
+func refresh_tile() -> void:
+	if not (as_tiles and active and stack_top == null):
+		if tile != null:
+			tile.visible = false
+		return
+	if tile == null:
+		_make_tile()
+	tile.visible = true
+	var sig := "%s|%s|%d|%d|%s|%s|%s|%s|%d" % [tile_numbers, tile_named, morale_state, stack.size(), selected, in_group, firing, in_melee, guns]
+	if sig != _tile_sig:
+		_tile_sig = sig
+		_draw_tile()
+	place_tile()
+
+
+## Lays the card on the ground at the unit's middle, tilted with the slope and squared to the screen.
+func place_tile() -> void:
+	if tile == null or not tile.visible:
+		return
+	var s := tile_side
+	var h := s * 0.5
+	var mid := terrain.point(center.x, center.y)
+	var r := center + tile_right * h
+	var l := center - tile_right * h
+	var u := center + tile_up * h
+	var d := center - tile_up * h
+	var yr := terrain.point(r.x, r.y).y
+	var yl := terrain.point(l.x, l.y).y
+	var yu := terrain.point(u.x, u.y).y
+	var yd := terrain.point(d.x, d.y).y
+	var bx := Vector3(tile_right.x * s, yr - yl, tile_right.y * s).normalized()
+	var bz := Vector3(-tile_up.x * s, yd - yu, -tile_up.y * s).normalized()
+	var by := bz.cross(bx).normalized()
+	bz = bx.cross(by)
+	mid.y = maxf(mid.y, (yr + yl + yu + yd) * 0.25) + LIFT + float(uid % 16) * 0.0008 * s
+	tile.transform = Transform3D(Basis(bx * s, by * s, bz * s), mid)
+
+
+func _make_tile() -> void:
+	tile = Node3D.new()
+	add_child(tile)
+	tile_body = MeshInstance3D.new()
+	var card := StandardMaterial3D.new()
+	card.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	card.vertex_color_use_as_albedo = true
+	card.cull_mode = BaseMaterial3D.CULL_DISABLED
+	tile_body.material_override = card
+	tile_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	tile.add_child(tile_body)
+	var look := preload("res://scripts/look.gd")
+	for key in ["numbers", "left", "right", "badge"]:
+		var t := Label3D.new()
+		t.font = look.font(800 if key == "numbers" or key == "badge" else 600)
+		t.font_size = 96
+		t.outline_size = 0
+		t.shaded = false
+		t.double_sided = true
+		t.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		t.modulate = INK
+		# lying on the card and read from the bottom edge; the names at the sides run up and down it
+		var turn := Basis(Vector3.RIGHT, -PI * 0.5)
+		if key == "left":
+			turn = Basis(Vector3.UP, PI * 0.5) * turn
+		elif key == "right":
+			turn = Basis(Vector3.UP, -PI * 0.5) * turn
+		t.basis = turn
+		tile.add_child(t)
+		tile_texts[key] = t
+
+
+## The card's own colour: the side's, lightened where black ink would not read on it.
+func tile_colour() -> Color:
+	var col := fill
+	if col.get_luminance() < 0.45:
+		col = col.lerp(Color.WHITE, 0.3)
+	col.a = 1.0
+	return col
+
+
+## Short forms for the names at the card's sides.
+const SHORT := [["Headquarters", "HQ"], ["Division troops", "Div art"], ["Division", "Div"], ["Brigade", ""],
+	["Bataillon", "Btl"], ["Battalion", "Btl"], ["Infantry", "Inf"], ["Cavalry", "Cav"], ["cavalry", "Cav"],
+	["Artillery", "Art"], ["artillery", "Art"], ["Reserve", "Res"], ["reserve", "Res"], ["Heavy", "Hvy"],
+	["Light", "Lt"], ["Guard", "Gd"], ["Battery", "Bty"], ["-pounder", "-pdr"], ["Landwehr", "Ldw"],
+	["Fusilier", "Fus"], ["Combined", "Comb"], ["Archduke", "Erzh"], ["Saxon", "Sax"], ["troops", "trps"],
+	["Second", "2nd"], ["First", "1st"], ["Royal", "Royal"]]
+
+
+static func short_name(full: String) -> String:
+	var t := full
+	var cut := t.find(" (")
+	if cut >= 0:
+		t = t.substr(0, cut)
+	cut = t.find(": ")
+	if cut >= 0:
+		t = t.substr(cut + 2)
+	t = t.trim_prefix("HQ ")
+	for pair in SHORT:
+		t = t.replace(pair[0], pair[1])
+	if t.ends_with(" Corps") or t.ends_with(" Army"):
+		t = t.substr(0, t.rfind(" "))
+	t = t.trim_prefix("Corps ")
+	while t.contains("  "):
+		t = t.replace("  ", " ")
+	return t.strip_edges()
+
+
+## The formation the unit belongs to, for the left side of its card.
+func tile_parent() -> String:
+	var own := str(info.get("name", ""))
+	if parent_counter != null:
+		return short_name(str(parent_counter.info["name"]))
+	for i in [2, 1, 0]:
+		var part := str(path[i]) if path.size() > i else ""
+		if part == "" or part.begins_with("Army troops") or part.begins_with("Army headquarters"):
+			continue
+		if own.begins_with(part) or (kind == "hq" and i > 0):
+			continue                                # division troops and headquarters name the next formation up
+		if kind == "hq" and short_name(part) == short_name(own):
+			return ""
+		return short_name(part)
+	return ""
+
+
+## The unit's own name, for the right side of its card; a headquarters gives its commander's.
+func tile_own() -> String:
+	if kind == "hq":
+		var who := str(info.get("commander", ""))
+		var cut := who.find(" (")
+		if cut >= 0:
+			who = who.substr(0, cut)
+		if who.length() > 12 and who.contains(" "):
+			who = who.substr(who.rfind(" ") + 1)
+		return who
+	return short_name(str(info.get("name", "")))
+
+
+## Draws the card, in its own frame: one unit square, x to the right, -z up the card, y off the map.
+## Laid out as a cardboard counter of a board wargame: the unit's sign in a frame in the upper
+## middle with its size mark above; its formation up the left side and its own name down the
+## right; two large numbers along the bottom (strength and morale); and, where several units
+## lie under one card, their number on a white tab at the corner.
+func _draw_tile() -> void:
+	_tv = PackedVector3Array()
+	_tc = PackedColorArray()
+	var face := tile_colour()
+	var base := 0.0
+	if not stack.is_empty():
+		# the cards underneath show at two edges
+		_slab(0.07, 0.07, 0.0, face.darkened(0.12))
+		base = TILE_THICK
+	_slab(0.0, 0.0, base, face)
+	var top := base + TILE_THICK
+	var y1 := top + 0.004
+	var y2 := top + 0.008
+	if selected or in_group:
+		var w := 0.05 if selected else 0.028
+		_frame(0.0, 0.0, 0.5 - w * 0.5, 0.5 - w * 0.5, w, HANDLE, y2)
+	# the sign: a frame on paper, standing in the upper middle
+	var bw := 0.21
+	var bh := 0.135
+	var bv := 0.13
+	_rect(-bw, bv - bh, bw, bv + bh, y1, face.lerp(Color.WHITE, 0.7))
+	var lw := 0.022
+	_frame(0.0, bv, bw, bh, lw, INK, y2)
+	match kind:
+		"infantry":
+			_stroke(-bw, bv - bh, bw, bv + bh, lw, INK, y2)
+			_stroke(-bw, bv + bh, bw, bv - bh, lw, INK, y2)
+		"cavalry":
+			_stroke(-bw, bv - bh, bw, bv + bh, lw, INK, y2)
+		"artillery":
+			_dot(0.0, bv, 0.055, INK, y2)
+		"hq":
+			_stroke(-bw, bv - bh, -bw, bv - bh - 0.2, lw, INK, y2)       # the staff of a headquarters
+	if kind != "hq" and kind != "artillery" and guns > 0:
+		_dot(0.0, bv - bh * 0.55, 0.026, INK, y2)                       # guns of its own with the brigade
+	# the size mark above the frame
+	var mark := size_mark()
+	var mh := 0.085
+	var step := mh * (0.95 if mark.begins_with("X") else 0.5)
+	var mv := bv + bh + 0.035 + mh * 0.5
+	for i in mark.length():
+		var u := (float(i) - (mark.length() - 1) * 0.5) * step
+		if mark[i] == "X":
+			_stroke(u - mh * 0.36, mv - mh * 0.5, u + mh * 0.36, mv + mh * 0.5, 0.017, INK, y2)
+			_stroke(u - mh * 0.36, mv + mh * 0.5, u + mh * 0.36, mv - mh * 0.5, 0.017, INK, y2)
+		else:
+			_stroke(u, mv - mh * 0.5, u, mv + mh * 0.5, 0.017, INK, y2)
+	# fighting: a flash at the upper left while it fires, crossed blades while it is hand to hand
+	if in_melee:
+		_dot(-0.37, 0.37, 0.085, Color.WHITE, y1)
+		_stroke(-0.42, 0.32, -0.32, 0.42, 0.028, MELEE, y2)
+		_stroke(-0.42, 0.42, -0.32, 0.32, 0.028, MELEE, y2)
+	elif firing:
+		_dot(-0.37, 0.37, 0.075, Color(0.95, 0.45, 0.05), y1)
+		_dot(-0.37, 0.37, 0.04, Color(1.0, 0.95, 0.6), y2)
+	# the lettering
+	var bottom := tile_numbers
+	if kind == "hq":
+		bottom = short_name(str(info.get("name", ""))) if tile_named else ""
+	var ink: Color = STATE_INK[morale_state] if morale_state == 0 else STATE_INK[morale_state].darkened(0.25)
+	_letter("numbers", bottom, Vector3(0.0, y2, 0.27), 0.46 if kind != "hq" else 0.30, 0.88, ink)
+	_letter("left", tile_parent() if tile_named else "", Vector3(-0.36, y2, -0.11), 0.16, 0.44, INK)
+	_letter("right", tile_own() if tile_named else "", Vector3(0.355, y2, -0.08 if stack.is_empty() else -0.03), 0.16, 0.48 if stack.is_empty() else 0.36, INK)
+	if stack.is_empty():
+		tile_texts["badge"].visible = false
+	else:
+		var y3 := top + 0.03
+		_rect(0.25, 0.25, 0.53, 0.53, y3, INK)
+		_rect(0.27, 0.27, 0.51, 0.51, y3 + 0.004, Color.WHITE)
+		_letter("badge", str(stack.size() + 1), Vector3(0.39, y3 + 0.008, -0.385), 0.3, 0.2, INK)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _tv
+	arrays[Mesh.ARRAY_COLOR] = _tc
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	tile_body.mesh = m
+
+
+## Sets one piece of the card's lettering: `tall` is the height of a line, `room` the length it may take.
+func _letter(key: String, text: String, at: Vector3, tall: float, room: float, col: Color) -> void:
+	var t: Label3D = tile_texts[key]
+	t.visible = text != ""
+	if text == "":
+		return
+	t.text = text
+	t.modulate = col
+	t.position = at
+	var px := tall / float(t.font_size)
+	var wide := t.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, t.font_size).x * px
+	if wide > room:
+		px *= room / wide
+	t.pixel_size = px
+
+
+func _tp(u: float, v: float, y: float) -> Vector3:
+	return Vector3(u, y, -v)
+
+
+func _tquad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
+	_tv.append_array([a, b, c, a, c, d])
+	_tc.append_array([col, col, col, col, col, col])
+
+
+func _rect(u0: float, v0: float, u1: float, v1: float, y: float, col: Color) -> void:
+	_tquad(_tp(u0, v0, y), _tp(u1, v0, y), _tp(u1, v1, y), _tp(u0, v1, y), col)
+
+
+## A rectangular frame about (u, v), `hw` by `hh` to the middle of its strokes.
+func _frame(u: float, v: float, hw: float, hh: float, w: float, col: Color, y: float) -> void:
+	var k := w * 0.5
+	_rect(u - hw - k, v - hh - k, u + hw + k, v - hh + k, y, col)
+	_rect(u - hw - k, v + hh - k, u + hw + k, v + hh + k, y, col)
+	_rect(u - hw - k, v - hh + k, u - hw + k, v + hh - k, y, col)
+	_rect(u + hw - k, v - hh + k, u + hw + k, v + hh - k, y, col)
+
+
+func _stroke(u0: float, v0: float, u1: float, v1: float, w: float, col: Color, y: float) -> void:
+	var a := Vector2(u0, v0)
+	var b := Vector2(u1, v1)
+	var n := (b - a).normalized().orthogonal() * w * 0.5
+	_tquad(_tp(a.x - n.x, a.y - n.y, y), _tp(b.x - n.x, b.y - n.y, y), _tp(b.x + n.x, b.y + n.y, y), _tp(a.x + n.x, a.y + n.y, y), col)
+
+
+func _dot(u: float, v: float, radius: float, col: Color, y: float) -> void:
+	for i in 20:
+		var a0 := TAU * i / 20.0
+		var a1 := TAU * (i + 1) / 20.0
+		_tv.append_array([_tp(u, v, y), _tp(u + cos(a0) * radius, v + sin(a0) * radius, y), _tp(u + cos(a1) * radius, v + sin(a1) * radius, y)])
+		_tc.append_array([col, col, col])
+
+
+## One card as a solid: walls, a raised edge that is light above and to the left and dark below
+## and to the right (painted, as the card always lies squared to the viewer), and its face.
+func _slab(du: float, dv: float, y0: float, face: Color) -> void:
+	var y1 := y0 + TILE_THICK
+	var b := TILE_BEVEL
+	var o := [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]
+	var edge := [face.darkened(0.3), face.darkened(0.2), face.lightened(0.45), face.lightened(0.3)]
+	for i in 4:
+		var p: Vector2 = o[i] + Vector2(du, dv)
+		var q: Vector2 = o[(i + 1) % 4] + Vector2(du, dv)
+		var pi: Vector2 = o[i] * (1.0 - b * 2.0) + Vector2(du, dv)
+		var qi: Vector2 = o[(i + 1) % 4] * (1.0 - b * 2.0) + Vector2(du, dv)
+		_tquad(_tp(p.x, p.y, y0 - 0.05), _tp(q.x, q.y, y0 - 0.05), _tp(q.x, q.y, y1 - b * 0.5), _tp(p.x, p.y, y1 - b * 0.5), face.darkened(0.4))
+		_tquad(_tp(p.x, p.y, y1 - b * 0.5), _tp(q.x, q.y, y1 - b * 0.5), _tp(qi.x, qi.y, y1), _tp(pi.x, pi.y, y1), edge[i])
+	var h := 0.5 - b
+	_rect(du - h, dv - h, du + h, dv + h, y1, face)
 
 
 ## The banner: the unit's name and, under it, its state in words, on cloth of its side's colour.
