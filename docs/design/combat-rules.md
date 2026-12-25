@@ -68,6 +68,8 @@ A firing battalion inflicts casualties per minute equal to firers in hundreds ×
 
 The elastic counter's frontage decides how many men can shoot. Each formation in the Formations tab gets two new numbers: the fire fraction (share of men able to fire) and target density (how easy it is to hit). \[GUESS\] on every value.
 
+A brigade counts as a march column (5% of its men fire, and it is a denser target) only when it is less than half as wide as it is deep. Until 25 Dec 2026 anything narrower than it was deep counted, and that caught the four Saxon brigades, which stand 420 m wide and 429 m deep when formed to fight.
+
 | Formation | Fire fraction | Density as small arms target | Density as artillery target | Mêlée modifier |
 | --- | --- | --- | --- | --- |
 | Line, 2 or 3 ranks | 0.9 | 1.0 | 0.6 | 0 |
@@ -454,6 +456,14 @@ history). Numbers marked *guess* have no source yet.
   if the enemy is on its flank or rear.
 - Pass: it steps 500 m clear, round the enemy if he lies on its road, and marches on. With no cover
   at all it goes disordered. Fail: it fights on where it stands and tries again next pulse.
+- With something to cover the move and the enemy in its front only, it goes without a test
+  (18 Dec 2026, `research/breaking-off-with-cover-1866.md`).
+- **A rearguard of its own** (25 Dec 2026, `research/breaking-off-from-a-weaker-enemy-1866.md`).
+  Infantry with at least twice the men of all the formed enemy infantry and cavalry within 400 m
+  leaves part of itself facing them and goes without a test, wherever they stand and whatever is
+  behind it. It keeps to its road, and where that runs past the enemy it bears off just enough to
+  open the distance. The record gives the act; "twice" is a reading (the part that stays no weaker
+  than the enemy and no larger than the part that goes).
 - The kinds of cover are the ones named in the ten cases in the research note. Their weights (2,
   1, 1), and the distances, are *guesses*.
 - Not built: a test for troops under fire beyond contact range (they simply march and are shot at),
