@@ -248,5 +248,41 @@ func _process(_delta: float) -> bool:
 		"an Austrian brigade of another corps did not march in 90 minutes")
 	_check(_said(said, "asks for orders"), "its commander reported and asked for orders")
 
+	print("A support whose neighbour is out of the fight, in front of the enemy he followed")
+	for u in [p, a, other, foe, s1, s2, guard]:
+		_park(u, far + Vector2(20.0 * [p, a, other, foe, s1, s2, guard].find(u), 0.0))
+	var lone = _unit("31st Brigade", "prussia")             # cut down to a battalion
+	var gone_friend = _unit("29th Brigade", "prussia")
+	var beside = _unit("28th Brigade", "prussia")
+	var lone_men := 950
+	_park(beside, far + Vector2(0.0, 30.0))
+	_park(gone_friend, far + Vector2(0.0, 60.0))
+	for case in ["alone, five to one", "alone, even", "neighbour still there", "a brigade beside it"]:
+		_stage(lone, foe, 240.0, spot)
+		lone.men = foe.men if case == "alone, even" else lone_men
+		var from_here: Vector2 = lone.center - lone.forward() * 10.0
+		rx.note_order([foe], "hold", 1)
+		_park(gone_friend, lone.center - lone.forward() * 1.0 if case == "neighbour still there" else far + Vector2(0.0, 60.0))
+		_park(beside, lone.center - lone.forward() * 3.0 if case == "a brigade beside it" else far + Vector2(0.0, 30.0))
+		lone.order_march(foe.center)
+		rx._start(lone, "support", foe, gone_friend)
+		rx.state[lone]["home"] = from_here
+		said = _pulse(1)
+		var left_him: bool = _said(said, "alone in front of a much stronger enemy")
+		print("      %s: %s" % [case, "goes back" if left_him else "stays with him"])
+		_check(left_him == (case == "alone, five to one"), case + (": he goes back" if case == "alone, five to one" else ": he does not go back"))
+		if left_him:
+			_check(lone.withdrawing and lone.has_order, "it is ordered back, and has to break off like anyone else")
+			for i in 40:
+				lone.morale_state = 0
+				lone.men = maxi(lone.men, lone_men / 2)
+				_pulse(1)
+				if not rx.state.has(lone):
+					break
+			_check(lone.center.distance_to(from_here) < 0.6 and not lone.withdrawing and not lone.has_order, "and ends on the ground it came from")
+		rx.state.erase(lone)
+		lone.withdrawing = false
+		lone.men = lone_men
+
 	print("FAILURES: %d" % failures)
 	return true
