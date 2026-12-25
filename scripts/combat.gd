@@ -74,7 +74,8 @@ const ESCORT_REACH := 1.5
 const LIMBER_MIN := 1.0
 const LIMBERED_PACE := 2.0      # it drives off at a trot, twice the walk (a guess, as for troops running)
 const GUNS_CREDIT := 5.0        # abandoned guns go to a formed enemy within 500 m
-## A halted unit turns to face the nearest enemy it can see within 1 km.
+## A halted unit turns to face the nearest enemy it can see within 1 km; a battery with nobody
+## to fire at in front of it, the nearest it can reach.
 const FACE_REACH := 10.0
 const FACE_DEG_PER_MIN := 30.0
 const CLOSING_FIRE_MIN := 1.5   # minutes of rapid fire an assault has to come through
@@ -466,10 +467,16 @@ func _target_for(a, fighters: Array):
 	near.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
 	var first = null
 	for entry in near:
+		if first != null and _aspect(entry[1], a) > 0:
+			continue
 		if (sees(a, entry[1]) and not hidden_in_corn(a, entry[1])) or (a.guns > 0 and shells_the_place(a, entry[1], fighters)):
 			first = entry[1]
-			break
-	# A battery fires at the nearest enemy it sees, like everybody else. The enemy's guns are
+			# A gun line fights to its front: beyond the reach at which a unit turns to meet an
+			# enemy, guns take the nearest enemy before them, and one off to a flank only when
+			# there is nobody in front (research/the-austrian-guns-1866.md).
+			if a.guns <= 0 or float(entry[0]) <= FACE_REACH or _aspect(first, a) == 0:
+				break
+	# Of the enemies in front a battery fires at the nearest it sees, whatever he is. The enemy's guns are
 	# its target while nothing nearer shows itself: the duels at 4,000 paces at Lubno and at
 	# Horenowes (Prussian Staff History p. 245; Hohenlohe, Letters on Artillery, p. 61). Once
 	# infantry stood nearer, guns further off could not take the fire from it: before the
@@ -2206,6 +2213,12 @@ func _face_enemy(u, fighters: Array) -> void:
 		if g < best_gap and sees(u, e):
 			best_gap = g
 			best = e
+	if best == null and u.kind == "artillery":
+		# With nobody in front to fire at, a battery changes front to the enemy it can reach. That
+		# batteries changed front in action: Heydenreich's at Tresowitz (Saxon General Staff p. 226).
+		best = _target_for(u, fighters)
+		if best != null and _aspect(best, u) == 0:
+			return
 	if best == null:
 		return
 	var to: Vector2 = best.center - u.center
