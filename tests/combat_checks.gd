@@ -1225,5 +1225,82 @@ func _process(_delta: float) -> bool:
 	cb.events.clear()
 	_check(b8.shells < fired_to, "halted again, it fires again")
 
+	print("A brigade in two lines is not a march column")
+	var leib = _unit("Leib Brigade (4th)", "saxony")
+	var saxon_fire := float(cb.ratings["saxony"]["formation"]["fire"])
+	_check(leib.frontage < leib.depth and not cb.in_march_column(leib) and is_equal_approx(float(cb.formation(leib)["fire"]), saxon_fire),
+		"the Leib Brigade, %d m by %d m, fires as a formed brigade" % [roundi(leib.frontage * 100.0), roundi(leib.depth * 100.0)])
+	var formed_shape: float = leib.frontage / leib.depth
+	leib.set_shape(0.35)
+	_check(cb.in_march_column(leib) and float(cb.formation(leib)["fire"]) < saxon_fire, "drawn out on the road it is a march column")
+	leib.set_shape(formed_shape)
+	var on_road := PackedStringArray()
+	for c in game.counters:
+		if c.kind == "infantry" and c.active and c != leib and cb.in_march_column(c):
+			on_road.append(c.info["name"])
+	_check(on_road.is_empty(), "no brigade begins the battle in march column " + ", ".join(on_road))
+
+	print("A force strong enough leaves its own rearguard and goes")
+	var small = _unit("21st Brigade", "prussia")
+	var small_men: int = small.men
+	var small_keep: Vector2 = small.center
+	var leib_keep: Vector2 = leib.center
+	var leib_front: float = leib.bearing
+	var leib_at := Vector2.ZERO
+	_stage(small, leib, 240.0, here)
+	leib_at = leib.center
+	small.morale_state = cb.STEADY
+	var way: Vector2 = (small.center - leib.center).normalized()
+	cb._fighters = [leib, small]
+	var left := {}
+	var nearer := false
+	var along := true
+	for try in [["a quarter", 0.25, 0.0], ["a quarter, on the flank", 0.25, 90.0], ["its equal", 1.0, 0.0]]:
+		small.men = int(leib.men * float(try[1]))
+		leib.bearing = rad_to_deg(atan2(way.x, -way.y)) + float(try[2])
+		left[try[0]] = 0
+		cb._los_cache.clear()
+		for i in 200:
+			cb.seed_value = 8000 + i
+			leib.morale_state = cb.STEADY
+			leib.disordered = false
+			leib.blocked = true
+			leib.withdrawing = true
+			leib.stance = "advance"
+			leib.charge_note = false
+			# Its road runs past the enemy, half towards him.
+			var road := way.rotated(deg_to_rad(60.0))
+			leib.order_march(leib_at + road * 12.0)
+			cb._break_off(leib, small)
+			if not leib.blocked:
+				left[try[0]] += 1
+				if float(try[1]) < 0.5:
+					var step: Vector2 = Vector2(leib.via) - leib.center
+					nearer = nearer or step.dot(way) >= 0.0
+					along = along and step.normalized().dot(road) > 0.5
+	cb.events.clear()
+	cb.seed_value = 1866
+	print("      nothing behind it, it got away %s times in 200" % str(left))
+	_check(left["a quarter"] == 200, "from an enemy a quarter of its strength it always gets away, with nothing behind it")
+	_check(left["a quarter, on the flank"] == 200, "and so it does with him on its flank")
+	_check(left["its equal"] < 160, "from its equal it still has to test")
+	_check(not nearer and along, "it keeps to its road past him and does not go nearer to him")
+	small.men = int(leib.men * 0.25)
+	var both = _unit("22nd Brigade", "prussia")
+	var both_keep: Vector2 = both.center
+	both.center = leib.center - way * 3.0
+	both.morale_state = cb.STEADY
+	cb._fighters = [leib, small, both]
+	_check(not cb.own_rearguard(leib), "with a whole brigade behind it as well it cannot spare a rearguard")
+	both.center = both_keep
+	small.men = small_men
+	small.center = small_keep
+	leib.center = leib_keep
+	leib.bearing = leib_front
+	leib.withdrawing = false
+	leib.blocked = false
+	leib.via = null
+	leib.halt()
+
 	print("FAILURES: %d" % failures)
 	return true

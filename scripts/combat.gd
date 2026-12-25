@@ -20,6 +20,10 @@ const RETREATING := 2
 const ROUTED := 3
 const STATE_NAMES := ["Steady", "Shaken", "Retreating", "Routed"]
 const FIRE_DIE := [0.25, 0.5, 1.0, 1.0, 1.5, 2.0]
+# Infantry narrower than this share of its own depth is in march column. The game draws a
+# march column at 0.35 and no brigade formed to fight is below 0.98; half lies between the two
+# (research/breaking-off-from-a-weaker-enemy-1866.md).
+const MARCH_COLUMN := 0.5
 const OFF_FRONT := 0.5          # fire at a target outside the 120 degree front arc
 ## A firing line is not shooting all the time. In a hot fight (the enemy coming on, or the
 ## first minutes) it fires at this share of its best rate: set so that Prussian infantry empties
@@ -124,6 +128,7 @@ const ALWAYS_SEEN := 3.0        # inside 300 m nothing is hidden
 
 # --- breaking off (first guesses: the record gives the kinds of cover, not their weight) ---
 const BREAK_BARE := 2           # the test is this much harder with nothing covering the move
+const OWN_REARGUARD := 2.0      # times the enemy's men: half stays to face him, half goes (a reading of the cases)
 const BREAK_STEP := 5.0         # it steps 500 m clear, out of effective rifle range
 const RIFLE_SHOT := 6.0         # map units searched for infantry whose rifles reach (long range, 600 m)
 const BREAK_GUNS_REACH := 12.0  # friendly guns within 1,200 m of the enemy and seeing him
@@ -611,13 +616,20 @@ func cover_for(u, from = null) -> Dictionary:
 	return cover
 
 
+## Is this infantry on the road, one battalion behind the other? Only a body drawn out far
+## deeper than it is wide is. A brigade formed to fight in two lines can be about as deep as
+## it is wide: the Saxon brigades, five battalions in two lines, stand 420 m by 429 m.
+func in_march_column(u) -> bool:
+	return u.kind == "infantry" and u.frontage < u.depth * MARCH_COLUMN
+
+
 ## How the unit stands as a firer and as a target: fire fraction and target densities.
 func formation(u) -> Dictionary:
 	if u.kind == "cavalry":
 		return {"name": "cavalry", "fire": 0.0, "d_small": 1.2, "d_art": 1.0}
 	if u.kind != "infantry":
 		return {"name": "battery", "fire": 0.0, "d_small": 1.0, "d_art": 1.0}
-	if u.frontage < u.depth:
+	if in_march_column(u):
 		return {"name": "march column", "fire": 0.05, "d_small": 1.5, "d_art": 2.0}
 	return ratings[u.info["side"]]["formation"]
 
@@ -2154,12 +2166,36 @@ func break_off_cover(u, e) -> PackedStringArray:
 	return out
 
 
+## Can this infantry leave part of itself facing the enemy while the rest draws off? When a
+## Prussian battalion came out of the wood on the flank of the Saxon Leib Brigade, one of its
+## five battalions "faced towards the wood, and the others retreated"; the 2nd Rifles did the
+## same for the 2nd Brigade an hour later (Prussian staff history pp. 247-248; Saxon General
+## Staff pp. 207-208, 214-215). It can when the part that stays is no weaker than the enemy and
+## no larger than the part that goes: when it has OWN_REARGUARD times the men of all the formed
+## enemy within 400 m, wherever they stand (research/breaking-off-from-a-weaker-enemy-1866.md).
+func own_rearguard(u) -> bool:
+	if u.kind != "infantry" or u.morale_state >= RETREATING:
+		return false
+	var against := 0
+	for f in _fighters:
+		if camp(f.info["side"]) == camp(u.info["side"]) or f.morale_state >= RETREATING \
+				or not f.kind in ["infantry", "cavalry"] or gap(f, u) > SUPPORT_NEAR:
+			continue
+		against += f.men
+	return u.men >= OWN_REARGUARD * against
+
+
 ## A formation ordered away while an enemy holds it in contact. With something to cover the
-## move and the enemy in front only, it goes without a test. With nothing to cover it, it tests
-## two harder; taken in flank or rear it tests whatever covers it, one harder, each kind of
-## cover one easier. When it goes it steps clear, round the enemy if he lies on its road.
+## move and the enemy in front only, it goes without a test; so does one strong enough to leave
+## its own rearguard, wherever the enemy stands. With nothing to cover it, it tests two harder;
+## taken in flank or rear it tests whatever covers it, one harder, each kind of cover one
+## easier. When it goes it steps clear, round the enemy if he lies on its road; behind a
+## rearguard of its own it goes on along its road past him.
 func _break_off(u, e) -> void:
 	var cover := break_off_cover(u, e)
+	var rearguard := own_rearguard(u)
+	if rearguard:
+		cover.append("a rearguard of its own")
 	var mod := cover.size() - BREAK_BARE
 	if _aspect(e, u) > 0:
 		mod -= 1
@@ -2174,7 +2210,7 @@ func _break_off(u, e) -> void:
 	var hemmed: bool = cut_off(u, e)
 	if hemmed:
 		mod -= 1
-	var covered: bool = not cover.is_empty() and _aspect(e, u) == 0 and not hemmed
+	var covered: bool = rearguard or (not cover.is_empty() and _aspect(e, u) == 0 and not hemmed)
 	if not covered and morale_test(u, "break off", mod) > 0:
 		if not u.charge_note:
 			u.charge_note = true
@@ -2187,8 +2223,15 @@ func _break_off(u, e) -> void:
 	var dir: Vector2 = away + goal
 	if dir.length() < 0.3:
 		dir = away.orthogonal()                     # the enemy is square on its road: go round him
+	var step: Vector2 = (away + dir.normalized()).normalized()
+	# While its own rearguard holds the enemy the rest keeps to its road. Where the road would
+	# bring it nearer to him it bears off, so as to be clear of him by the end of the step.
+	var aside: Vector2 = goal - away * goal.dot(away)
+	if rearguard and aside.length() >= 0.3:
+		var gain := CONTACT / BREAK_STEP
+		step = goal if goal.dot(away) >= gain else aside.normalized() * sqrt(1.0 - gain * gain) + away * gain
 	u.blocked = false
-	u.via = _away(u, u.center - (away + dir.normalized()).normalized(), BREAK_STEP)
+	u.via = _away(u, u.center - step, BREAK_STEP)
 	if cover.is_empty():
 		u.disordered = true                         # pulling out with nothing behind is never tidy
 		u.intermixed = false

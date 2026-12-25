@@ -2919,7 +2919,7 @@ func _next_step(m: Dictionary) -> void:
 			var t := _within_limits(m, slot["at"] if not slot.is_empty() else target + (c.center - mid))
 			t.x = clampf(t.x, 0.0, terrain.size.x)
 			t.y = clampf(t.y, 0.0, terrain.size.y)
-			if m["response"] == "judgement" and c.kind == "infantry" and c.frontage > c.depth and c.center.distance_to(t) > 10.0:
+			if m["response"] == "judgement" and c.kind == "infantry" and not combat.in_march_column(c) and c.center.distance_to(t) > 10.0:
 				c.deploy_ratio = c.frontage / c.depth   # marches in column, deploys again on arrival
 				c.set_shape(0.35)
 			var attacking: bool = s["task"] == "attack" or (last and m["response"] == "exceed")
