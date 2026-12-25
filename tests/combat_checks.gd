@@ -1111,6 +1111,42 @@ func _process(_delta: float) -> bool:
 	var on_guns: float = cb.fire_per_minute(gt_a, gt_g, 1500.0)
 	var on_foot: float = cb.fire_per_minute(gt_a, gt_i, 1500.0)
 	_check(on_guns > 0.0 and on_guns < on_foot * 0.25, "at 1,500 m its shell does a battery in action under a quarter of the harm it does a brigade (%.2f against %.2f a minute)" % [on_guns, on_foot])
+	# A gun line fights to its front, and an enemy close by is met wherever he is.
+	var gf_spot := Vector2.INF
+	for step in 24:
+		gt_i.center = gt_at + Vector2(0.0, -15.0).rotated(deg_to_rad(-10.0 + step))
+		gt_g.center = gt_at + Vector2(-26.0, 2.0)
+		cb._los_cache.clear()
+		if cb.sees(gt_a, gt_i) and cb.sees(gt_a, gt_g) and cb._aspect(gt_i, gt_a) > 0 and cb._aspect(gt_g, gt_a) == 0 and cb.gap(gt_a, gt_i) > cb.FACE_REACH:
+			gf_spot = gt_i.center
+			break
+	_check(gf_spot != Vector2.INF and cb.gap(gt_a, gt_i) < cb.gap(gt_a, gt_g) and cb._target_for(gt_a, gt_all) == gt_g,
+		"a battery fires at the enemy in front of it (%d m), not at a nearer one off to its flank (%d m)" % [roundi(cb.gap(gt_a, gt_g) * 100.0), roundi(cb.gap(gt_a, gt_i) * 100.0)])
+	_check(cb._target_for(gt_a, [gt_a, gt_i]) == gt_i, "with nobody in front it fires at the one on its flank")
+	cb._face_enemy(gt_a, gt_all)
+	_check(is_equal_approx(gt_a.bearing, 270.0), "and keeps its front while there is somebody before it")
+	cb._face_enemy(gt_a, [gt_a, gt_i])
+	_check(not is_equal_approx(gt_a.bearing, 270.0), "with nobody in front it changes front to him (now %d degrees)" % roundi(gt_a.bearing))
+	gt_a.bearing = 270.0
+	gt_i.center = gt_at + (gf_spot - gt_at).normalized() * 9.0
+	cb._los_cache.clear()
+	_check(cb.gap(gt_a, gt_i) <= cb.FACE_REACH and cb._aspect(gt_i, gt_a) > 0 and cb.sees(gt_a, gt_i) and cb._target_for(gt_a, gt_all) == gt_i, "an enemy inside 1 km is its target wherever he is")
+	# Troops that go back in hand front to the enemy again where they halt; men who run do not.
+	for state in [cb.STEADY, cb.RETREATING, cb.ROUTED]:
+		gt_i.halt(); gt_i.blocked = false; gt_i.center = gt_at + Vector2(-15.0, 0.0); gt_i.bearing = 90.0
+		gt_i.morale_state = state
+		gt_i.withdrawing = state == cb.STEADY
+		gt_i.has_order = true
+		gt_i.order_target = gt_i.center + Vector2(-3.0, 0.0)
+		gt_i.via = null
+		for minute in 60:
+			if gt_i.has_order:
+				gt_i.advance(60.0)
+		var gf_front := absf(gt_i.bearing - 90.0) < 5.0
+		_check(not gt_i.has_order and gf_front == (state != cb.ROUTED),
+			"%s, halted after going back 300 m, %s" % [{cb.STEADY: "a brigade ordered back", cb.RETREATING: "a brigade beaten back in hand", cb.ROUTED: "a routed brigade"}[state],
+			"fronts to the enemy" if state != cb.ROUTED else "still has its back to him"])
+	gt_i.halt(); gt_i.morale_state = cb.STEADY; gt_i.withdrawing = false; gt_i.bearing = 90.0
 	# Shell on a wood falls on everybody of that side in it.
 	var sw_o = _unit("6th Brigade", "prussia")
 	var sw_keep: Vector2 = sw_o.center

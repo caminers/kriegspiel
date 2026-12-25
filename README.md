@@ -245,9 +245,12 @@ Every 3 minutes of battle time the umpire resolves a combat pulse (rules in `scr
 1. Fire. Every unit fires at the nearest enemy it can reach and see, all at once. Infantry fire
    depends on men able to shoot (formation), the rifle's rating and range bands, the target's
    density and cover. Guns add shell, shrapnel or canister by range. Fire at a target off to a
-   flank counts half. Red lines show who is firing at whom. A halted unit turns to face the
-   nearest enemy it can see within 1 km (30 degrees a minute); troops in field works keep
-   the front the works were dug for. Placeholder markers show the fighting: grey powder
+   flank counts half, so beyond 1 km guns take the nearest enemy in front of them first. Red
+   lines show who is firing at whom. A halted unit turns to face the nearest enemy it can see
+   within 1 km (30 degrees a minute); a battery with nobody in front of it turns to the
+   nearest enemy it can reach. Troops that fall back in good order face front again where
+   they halt; routed troops do not. Troops in field works keep the front the works were dug
+   for. Placeholder markers show the fighting: grey powder
    smoke along the front of infantry that is firing, a yellow muzzle flash and smoke in
    front of guns, and red crossed bayonets on a white disc over units in a mêlée.
 2. Morale. A unit that loses a tenth of its men in one pulse, or passes 25% or 50% losses,

@@ -335,6 +335,10 @@ func advance(dt: float) -> void:
 	var dist := to.length()
 	if dist < 0.05:
 		has_order = false
+		# Troops that have gone back in hand halt and front to the enemy again ("halted and
+		# fronted", as below); men who run do not.
+		if (withdrawing and morale_state < 2) or morale_state == 2:
+			bearing = fposmod(bearing + 180.0, 360.0)
 		if deploy_ratio > 0.0:
 			var ratio := deploy_ratio
 			deploy_ratio = 0.0
