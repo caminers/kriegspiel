@@ -141,8 +141,7 @@ Everything can be done with the mouse; the keys are short cuts (F1 lists them).
   is doing, and a row of buttons for who the order goes to (the brigade, its division, corps or
   army: what Tab steps through). Write an order opens the order form. The enemy gets a kind and a
   rough strength only. In the true view the umpire's figures follow in small type.
-- **The fighting on the map.** A unit in action carries a sign, on the corner of its card seen from
-  afar and beside its banner close to: crossed blades on red, hand to hand; a burst on orange, firing;
+- **The fighting on the map.** A unit in action carries a sign on the corner of its card: crossed blades on red, hand to hand; a burst on orange, firing;
   an open burst on a pale ground, under fire and not firing back. On a stack the sign is the weightiest
   of the units in it. A line in the firer's colour runs to what he fires on, with rifle fire streaking
   along it; shells fly over and burst where they fall, on the whole of a village when guns shell one.
@@ -152,6 +151,23 @@ Everything can be done with the mouse; the keys are short cuts (F1 lists them).
   where the battery stands. The pictures keep moving while the clock is stopped. J, or View, turns the
   fire off; the signs stay. One streak or shell stands for many (`scripts/fighting.gd`, display only;
   `res://tests/fighting_checks.gd` checks it).
+- **Where units are.** At every zoom each unit has a card on a staff, and the staff's foot marks the
+  middle of the unit. The ground it holds is tinted in its side's colour, its front edge heavier.
+  Cards stay in sight over woods and hills. Clicking a card, or the ground under it, picks the unit;
+  resting the pointer on it gives its name and state (an enemy known only by sight stays unnamed).
+- **Cover, rises and what a unit sees.** The strip under a card shows a tree, a house or a bank for a wood,
+  a village or a field work that covers it (none: in the open); a brown peak for a rise or a blue one
+  upside down for a hollow (none: level); and beside the eye, how many of the enemy units in sight of your
+  side this one sees itself. The selection card says the same in words. A rise is ground 5 m or more above the mean
+  height within 1 km, a hollow as much below: a measure of this game for the display only. Height gives no
+  bonus in a fight; it decides what is seen and how fast infantry marches.
+- **What it sees (Z)** darkens the ground, and the enemy units, that the picked unit cannot see (or the whole
+  formation, when the order would go to one). **Side view (X)** cuts through the ground from the picked unit to
+  wherever you point and shows what hides the one from the other, trees and houses included. Both ask the same
+  question as the rules (`scripts/sight.gd`, display only; `res://tests/sight_checks.gd` checks them).
+
+  ![What a unit sees](docs/images/sight-shaded.jpg)
+  ![Side view](docs/images/sight-side-view.jpg)
 - **How each fight is going.** A bar at each fight sets your side against the enemy's, with a word:
   winning, even or losing. It is the last word of the commander on the spot (`scripts/balance.gd`):
   a division's under Moltke, a corps' under Benedek, a brigade's under an Austrian corps commander. He
@@ -411,7 +427,7 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   ground) and the map table of the earlier builds (flat-on isometric).
 - M changes the ground: landscape, landscape with contour lines, or the topographic map.
 - In the 3D view, closer than about 2.5 km of ground on the screen, troops stand as figures
-  in formation with their smoke; further off they are board-game counters (below). G turns the figures off and on. K turns the day's rain and thick air off and on.
+  in formation with their smoke; over them, and alone further off, stand board-game counters (below). G turns the figures off and on. K turns the day's rain and thick air off and on.
   Under about 1.2 km of ground on the screen corn stands on the fields and grass on the meadows,
   sinking into the ground as the view widens; within about 4 km of the eye trees have leaves.
 
@@ -464,9 +480,9 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   *Seven Weeks' War*) and fog and rain that "prevented any extensive view" in the morning
   (Prussian Staff History); that it thins from 15:00 and ends at 17:00, and the 6 km, are
   guesses. It is a picture only: the rules still see 5 km all day.
-  Seen from far off (more than about 2.5 km of ground on the screen, in every view) each unit is
-  a board-game counter: a square card of one size on the screen, in its side's colour, lying
-  squared to the viewer whichever way the map is turned. In the upper middle stands the
+  Each unit has a board-game counter, near and far and in every view: a square card of about one size
+  on the screen, in its side's colour, standing on a staff over the unit and squared to the viewer
+  whichever way the map is turned. In the upper middle stands the
   standard sign in a frame (crossed belts for foot, one belt for horse, a shot for guns, a
   staff for headquarters; a small shot under the belts where a brigade has guns of its own)
   with the size mark above it (I, II, III, X, XX, XXX, XXXX; for guns read from their number:
@@ -478,10 +494,10 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   left shows it firing, crossed blades that it is hand to hand. Of an enemy known only by
   sight the card gives a round strength and "?" and no names. Cards of one side that would
   lie on one another form a stack, the strongest on top with the number of cards on a white
-  tab at its corner; a second click on a stack turns up the next card. The unit picked shows
-  its true ground, front edge heavier, under its card. Nearer than that the counters keep
-  their true frontage and depth as before (figures in the 3D view; bevelled blocks on the map
-  table or with G).
+  tab at its corner; a second click on a stack turns up the next card. Every
+  unit's true ground is tinted under its card, front edge heavier. Nearer than about 2.5 km of
+  ground on the screen the troops themselves are shown on it (figures in the 3D view; bevelled
+  blocks on the map table or with G).
 - The figures are placeholders until the project's own artwork is in: blocky men, horses, guns
   and limbers built in code, with a token of each army's dress (Prussian spiked helmet,
   Austrian shako, Saxon cap) that is not a researched uniform. They step, and foot levels
@@ -493,9 +509,6 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   attack and green otherwise (this game's colours). Troops moving over dry ground trail dust
   (none while the ground is wet, so on this day only toward evening or with K off); how wet
   stops it is a guess, and the dust has not been checked on screen.
-- Each unit's label is a banner in its side's colour: its name and, under it, its state in
-  words (steady, shaken, on the move, in action; of the enemy only what can be seen). Strength
-  in numbers is added in the true view only.
 - The fields are a pattern, not a survey: irregular blocks of strips, blocky plots and a few
   great fields, bent and laid along the slopes. The kinds follow Fanta et al. (Scientific
   Reports 12, 2022) on old Czech field systems; the sizes are measured off the real plots of

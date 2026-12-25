@@ -304,11 +304,10 @@ func _box(mid: Vector2) -> Rect2:
 ## Moves each bar aside from the cards near it, no further than it must.
 func _find_room() -> void:
 	var cards: Array = []
-	if Counter.as_tiles:
-		var half: float = Counter.tile_side / game.cam.size * _pad.size.y * 0.5
-		for c in game.counters:
-			if c.active and c.visible and c.stack_top == null and _in_view(c.center):
-				cards.append(Rect2(_screen(c.center) - Vector2(half, half), Vector2(half, half) * 2.0))
+	for c in game.counters:
+		if c.active and c.visible and c.stack_top == null and _in_view(c.center):
+			var r: Rect2 = game._card_rect(c)
+			cards.append(r.grow_side(SIDE_BOTTOM, r.size.y * 0.3))      # with the strip under it
 	for n in showing():
 		if not _in_view(n["at"]):
 			continue

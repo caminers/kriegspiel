@@ -1,7 +1,7 @@
 extends Node3D
 ## The fighting as it is seen on the map: who fires on whom, shells bursting where they fall, and
 ## where two bodies are hand to hand. It also gives each unit its sign (Counter.fight_sign), which
-## the counter shows on its card or beside its banner.
+## the counter shows on its card.
 ##
 ## Display only. It reads what the umpire settled in the last pulse and changes nothing. In the
 ## reported view the player sees no more than his side does: of an enemy battery nobody sees,
@@ -216,12 +216,10 @@ func _stream(from, to, origin_known: bool, s: Dictionary, view: float, tiles: bo
 	var wa := _half_width(from, on)
 	var wb := _half_width(to, on)
 	if tiles:
-		# from the edge of one card to the edge of the other
+		# the cards stand over the ground, so the line runs from the front of the one to the near edge of the other
 		var side: float = Counter.tile_side
-		var clear := maxf(0.0, far - side * 0.4)
-		var trim := minf(side * 0.42, clear * 0.5)
-		a += on * trim
-		b -= on * trim * 0.8
+		a += on * minf(absf(from.forward().dot(on)) * from.draw_depth() * 0.5, far * 0.3)
+		b -= on * minf(absf(to.forward().dot(on)) * to.draw_depth() * 0.5, far * 0.3)
 		wa = side * 0.30
 		wb = side * 0.30
 	else:
