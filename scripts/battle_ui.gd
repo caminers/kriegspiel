@@ -19,6 +19,7 @@ const ENEMY_CHOICES := [
 const HELP_TABLE := [
 	["Command", [
 		["Left-click", "Select a formation (or pick it in Your command, on the left)"],
+		["Click a dispatch", "Go to the troops it is about"],
 		["Tab", "Address the order to its brigade, division, corps or army"],
 		["O or Enter", "Write an order in your own words; a courier carries it"],
 		["Right-click the map", "Begin an order to go there. With your own headquarters selected: ride there yourself"],
@@ -50,7 +51,7 @@ const HELP_TABLE := [
 
 const HELP := """KEYS
 
-Left-click: select a formation.   Tab: address its brigade, division, corps or army.
+Left-click: select a formation.   Click a dispatch: go to the troops it is about.   Tab: address its brigade, division, corps or army.
 O or Enter: write an order in your own words. It travels by courier.
    While writing: click a place or a unit to put its name in; right-click marks a point.
 Right-click the map: begin an order to go there.
@@ -180,6 +181,10 @@ func _build_reports() -> void:
 	reports.custom_minimum_size = Vector2(470.0, 214.0)
 	reports.scroll_following = true
 	reports.selection_enabled = false
+	reports.meta_underlined = false                 # a page of underlined text would be hard to read
+	reports.meta_clicked.connect(func(id): game.go_to_report(int(str(id))))
+	reports.meta_hover_started.connect(func(id): reports.tooltip_text = game.report_subject(int(str(id))))
+	reports.meta_hover_ended.connect(func(_id): reports.tooltip_text = "")
 	reports.focus_mode = Control.FOCUS_NONE
 	reports.add_theme_font_size_override("normal_font_size", 16)
 	reports.add_theme_font_size_override("bold_font_size", 16)
@@ -189,19 +194,22 @@ func _build_reports() -> void:
 
 func show_reports() -> void:
 	var entries: Array = game.report_entries()
-	var sig := "%d|%s|%s" % [entries.size(), entries[entries.size() - 1]["text"] if entries.size() > 0 else "", str(game.true_view)]
+	var sig := "%d|%d|%s|%s" % [entries.size(), entries[0]["id"] if entries.size() > 0 else -1, entries[entries.size() - 1]["text"] if entries.size() > 0 else "", str(game.true_view)]
 	if sig == _reports_sig:
 		return
 	_reports_sig = sig
-	reports_title.text = "DISPATCHES AND THE UMPIRE'S NOTES" if game.true_view else "DISPATCHES (NEWEST LAST)"
+	reports_title.text = "DISPATCHES AND THE UMPIRE'S NOTES" if game.true_view else "DISPATCHES (CLICK ONE TO GO THERE)"
 	var brass := Look.BRASS.lightened(0.3).to_html(false)
 	var faint := Look.FAINT.darkened(0.1).to_html(false)
 	var out := PackedStringArray()
 	for e in entries:
+		var text := _plain(str(e["text"]))
+		if e["goes"]:
+			text = "[url=%d]%s[/url]" % [e["id"], text]      # a click goes to the troops it is about
 		if e["umpire"]:
-			out.append("[color=#%s]Umpire: %s[/color]" % [faint, _plain(str(e["text"]))])
+			out.append("[color=#%s]Umpire: %s[/color]" % [faint, text])
 		else:
-			out.append("[color=#%s][b]%s[/b][/color]  %s" % [brass, e["time"], _plain(str(e["text"]))])
+			out.append("[color=#%s][b]%s[/b][/color]  %s" % [brass, e["time"], text])
 	reports.text = "\n[font_size=6] [/font_size]\n".join(out)
 
 

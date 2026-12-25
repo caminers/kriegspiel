@@ -169,9 +169,71 @@ func _play(who: String) -> void:
 			game._select(c)
 			print("      enemy: ", game.selection_view()["title"])
 			break
+	_dispatches()
 	game._select(null)
 	hud.refresh()
 	_check("with nothing selected the card says so", hud.card_title.text == "Nothing selected")
 	ui.show_reports()
 	game.end_battle("The test ended the battle.")
 	_check("the result is up and the panels away", ui.result_screen.visible and not hud.card.visible)
+
+
+## A click on a dispatch goes to the troops it is about.
+func _dispatches() -> void:
+	var bodies: Array = game.counters.filter(func(c): return c.active and c.kind == "infantry" and game.commands(c) \
+		and c.parent_counter == null and c.info.get("battalions", []).size() > 1)
+	var u = bodies[bodies.size() - 1]
+	# A report about one brigade, seen from far off.
+	game._select(null)
+	game._say("One brigade.", -1.0, "", game.dispatches.about_unit(u))
+	var id: int = game.messages.size() - 1
+	_check("the dispatch can be clicked", game.report_entries().back()["goes"])
+	game.ui.show_reports()
+	_check("the report book carries the link", game.ui.reports.text.contains("[url=%d]" % id))
+	_check("its hint names the brigade", game.report_subject(id).contains(str(u.info["name"])))
+	game._zoom(1000.0)
+	game.look_at_point(Vector2(5.0, 5.0))
+	game.ui.reports.meta_clicked.emit(str(id))
+	for i in 10:
+		game._process(0.1)
+	_check("a click selects the brigade", game.selected == u and game.scope == 0)
+	_check("the view is on it", Vector2(game.rig.position.x, game.rig.position.z).distance_to(u.center) < 1.0)
+	_check("the view has come close enough to see it", game.cam.size <= game.dispatches.WIDEST + 0.01)
+	# The brigade has since deployed: the click finds its battalions.
+	game._select(u)
+	game._toggle_breakdown()
+	game._select(null)
+	game.go_to_report(id)
+	_check("a brigade that has deployed is still found", game.selected != null and game.selected.parent_counter == u and game.scope == 1)
+	game._say("One battalion.", -1.0, "", game.dispatches.about_unit(u.sub_counters[0]))
+	game._regroup(u)
+	game._select(null)
+	game.go_to_report(game.messages.size() - 1)
+	_check("a battalion that has re-formed leads to its brigade", game.selected == u)
+	# A report from a formation: all of it is selected and in view.
+	var about: Dictionary = game.dispatches.about_units(bodies.filter(func(c): return c.path[0] == u.path[0]))
+	game._select(null)
+	game.dispatches.go_to(about)
+	for i in 10:
+		game._process(0.1)
+	_check("a formation's report selects the formation", game.selected != null and game.scope > 0 and game._group_prefix() == about["prefix"])
+	# An order is being written: the click must not put it away or change who it goes to.
+	game._select(u)
+	game._open_order_panel("Hold Lipa.")
+	var to = game.pending_order["to"]
+	game.dispatches.go_to(about)
+	_check("a click leaves an order being written alone", game.order_panel.visible and game.selected == u and game.pending_order["to"] == to)
+	game._close_order_panel()
+	# Every real dispatch so far leads somewhere, bar the opening words and the estimates.
+	var lost := 0
+	for m in game.messages:
+		if str(m["text"]).contains(" written ") or str(m["tag"]) == "combat" or str(m["text"]).begins_with("Order sent"):
+			lost += 1 if m["about"].is_empty() or game.dispatches.units_of(m["about"]).is_empty() else 0
+	_check("every report and order leads to its troops", lost == 0)
+	var last := -INF
+	var in_order := true
+	for e in game.report_entries():
+		in_order = in_order and e["at"] >= last
+		last = e["at"]
+	_check("the dispatches stand in the order they came in", in_order)
+	game.dispatches.stop()

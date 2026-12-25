@@ -143,7 +143,9 @@ Everything can be done with the mouse; the keys are short cuts (F1 lists them).
   rough strength only. In the true view the umpire's figures follow in small type.
 - **The small map** (bottom) is the whole field with every body you know of and the part on the
   screen; click or drag on it to look there.
-- **Dispatches** (bottom right): reports as they reach you, with the hour each arrived.
+- **Dispatches** (bottom right): reports as they reach you, with the hour each arrived. Click one to go to the
+  troops it is about: they are selected and the view moves to them, coming closer or going further
+  off only as far as it takes to show them. While you write an order only the view moves.
 - **The order form** opens on the right: who it goes to and how long the ride is, your words, the
   chief of staff's read-back, and Send by courier (Ctrl+Enter).
 - F2 puts every panel away for a clear view of the field and brings them back.

@@ -18,6 +18,7 @@ const Look := preload("res://scripts/look.gd")
 const Staff := preload("res://scripts/staff.gd")
 const HighCommand := preload("res://scripts/high_command.gd")
 const Hud := preload("res://scripts/hud.gd")
+const Dispatches := preload("res://scripts/dispatches.gd")
 
 const SCENARIO := "res://data/koniggratz.json"
 const HISTORY := "res://tests/history/koniggratz_1866.json"   # what everyone did on the day
@@ -119,7 +120,8 @@ var seat_hq := {}               # side -> the player's own headquarters counter
 var hq_by_key := {}             # formation key -> headquarters counter
 var couriers: Array = []        # orders on their way
 var pending: Array = []         # orders received, waiting out the commander's decision time
-var messages: Array = []        # {"text", "visible_at"}; INF = only the umpire knows
+var messages: Array = []        # {"text", "visible_at", "about"}; INF = only the umpire knows
+var dispatches := Dispatches.new(self)      # what each message is about, and the way there (scripts/dispatches.gd)
 var queries := {}               # recipient key -> the question he sent back and the order it was about
 var missions: Array = []        # orders being carried out, step by step
 var pending_order := {}
@@ -584,6 +586,7 @@ func _build_hud() -> void:
 func _process(delta: float) -> void:
 	if panels != null:
 		panels.tick(delta)
+	dispatches.tick(delta)
 	var move := Vector3.ZERO
 	var typing := order_text != null and order_text.has_focus()
 	if typing:
@@ -597,6 +600,7 @@ func _process(delta: float) -> void:
 	if not typing and (Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)):
 		move.x += 1.0
 	if move != Vector3.ZERO:
+		dispatches.stop()
 		rig.position += rig.basis * move.normalized() * cam.size * 0.9 * delta
 		_clamp_rig()
 	var tilt := 0.0
@@ -672,6 +676,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_mouse_button(event: InputEventMouseButton) -> void:
+	dispatches.stop()                               # a hand on the map ends a move to a dispatch
 	match event.button_index:
 		MOUSE_BUTTON_WHEEL_UP:
 			if event.pressed:
@@ -1492,15 +1497,32 @@ func view_corners() -> PackedVector2Array:
 	return out
 
 
-## The report book as entries the panel can dress: [{"time", "text", "umpire"}].
+## The report book as entries the panel can dress: [{"time", "text", "umpire", "id", "goes"}].
+## `id` is the message's number for go_to_report; `goes` says whether there is anywhere to go.
 func report_entries() -> Array:
 	var shown: Array = []
-	for m in messages:
-		if float(m["visible_at"]) <= game_seconds:
-			shown.append({"time": _clock(m["visible_at"]), "text": str(m["text"]), "umpire": false})
-		elif true_view:
-			shown.append({"time": "", "text": str(m["text"]), "umpire": true})
+	for i in messages.size():
+		var m: Dictionary = messages[i]
+		var here: bool = float(m["visible_at"]) <= game_seconds
+		if here or true_view:
+			shown.append({"time": _clock(m["visible_at"]) if here else "", "text": str(m["text"]), "umpire": not here,
+				"id": i, "goes": not m["about"].is_empty(), "at": float(m["visible_at"]) if here else float(m["at"])})
+	# In the order they came in: a rider from close by overtakes one who set out before him.
+	shown.sort_custom(func(a, b): return a["id"] < b["id"] if a["at"] == b["at"] else a["at"] < b["at"])
 	return shown.slice(maxi(0, shown.size() - REPORT_LINES))
+
+
+## A click on a dispatch: select the troops it is about and bring them into view.
+func go_to_report(id: int) -> void:
+	if id >= 0 and id < messages.size():
+		dispatches.go_to(messages[id]["about"])
+
+
+## The hint under the mouse over a dispatch.
+func report_subject(id: int) -> String:
+	if id < 0 or id >= messages.size() or messages[id]["about"].is_empty():
+		return ""
+	return "Go to %s" % dispatches.name_of(messages[id]["about"])
 
 
 ## A word for the weather at this hour, for the top bar.
@@ -1689,11 +1711,15 @@ func _leader_note(c: Counter) -> String:
 
 # ---------------------------------------------------------------- command ----
 
-func _say(text: String, visible_at: float = -1.0, tag: String = "") -> void:
+## `about` is what the message is about (scripts/dispatches.gd), so that a click on it can go
+## there; left out, it is the formation whose order is being dealt with, if any.
+func _say(text: String, visible_at: float = -1.0, tag: String = "", about: Dictionary = {}) -> void:
+	if about.is_empty() and _reporting != null:
+		about = dispatches.about_order(_reporting)
 	if _reporting != null and _reporting.get("ai", false) and visible_at != INF:
 		visible_at = INF                            # between two headquarters the player is not: the umpire's notes only
 	messages.append({"text": text, "visible_at": game_seconds if visible_at < 0.0 else visible_at,
-		"at": game_seconds, "tag": tag})
+		"at": game_seconds, "tag": tag, "about": about})
 
 
 func _command_side(side: String) -> String:
@@ -2233,7 +2259,7 @@ func _send_order() -> void:
 	var dest: Counter = o["dest"]
 	var km := seat.center.distance_to(dest.center) / 10.0
 	_say("Order sent to %s (%s): \"%s\" Read as: %s, freedom level %d. The courier has %.1f km to ride." % [
-		cmd["name"], o["label"], o["text"], p["summary"], o["level"], km])
+		cmd["name"], o["label"], o["text"], p["summary"], o["level"], km], -1.0, "", dispatches.about_order(o))
 	var roll := command.dice2()
 	if roll <= (3 if km > 10.0 else 2):
 		_say("The courier to %s never arrives (2d6 = %d)." % [cmd["name"], roll], INF)
@@ -2263,7 +2289,8 @@ func _tick_command(dt: float) -> void:
 			if not couriers.has(quarry):
 				couriers.erase(cr)
 				cr["node"].queue_free()
-				_say("The rider was too late: the order to %s had been delivered." % quarry["order"]["to"]["name"], game_seconds + back)
+				_say("The rider was too late: the order to %s had been delivered." % quarry["order"]["to"]["name"], game_seconds + back,
+					"", dispatches.about_order(quarry["order"]))
 				continue
 			var to: Vector2 = quarry["pos"]
 			var gap := pos.distance_to(to)
@@ -2277,7 +2304,8 @@ func _tick_command(dt: float) -> void:
 					if other.has("copy_for") and other["order"] == quarry["order"]:
 						couriers.erase(other)
 						other["node"].queue_free()
-				_say("The order to %s has been recalled before it reached him." % quarry["order"]["to"]["name"], game_seconds + back)
+				_say("The order to %s has been recalled before it reached him." % quarry["order"]["to"]["name"], game_seconds + back,
+					"", dispatches.about_order(quarry["order"]))
 			else:
 				pos += (to - pos) / gap * fast
 				cr["pos"] = pos
@@ -3154,7 +3182,7 @@ func _thousands(n: float) -> String:
 
 ## Send a report from a commander back to the player. It carries the time it was written
 ## and arrives when a courier could bring it.
-func _send_report(cmd_name: String, from: Vector2, body: String, extra_delay: float = 0.0, tag: String = "") -> void:
+func _send_report(cmd_name: String, from: Vector2, body: String, extra_delay: float = 0.0, tag: String = "", about: Dictionary = {}) -> void:
 	if body == "":
 		return
 	if _reporting != null and _reporting.get("ai", false):
@@ -3167,7 +3195,7 @@ func _send_report(cmd_name: String, from: Vector2, body: String, extra_delay: fl
 		return
 	var seat: Counter = seat_hq[player_side]
 	_say("%s to %s, written %s. %s" % [cmd_name, seat.info["name"], _clock(game_seconds + extra_delay), body],
-		game_seconds + extra_delay + from.distance_to(seat.center) / COURIER_SPEED)
+		game_seconds + extra_delay + from.distance_to(seat.center) / COURIER_SPEED, "", about)
 
 
 func _mid_of(units: Array) -> Vector2:
@@ -3267,7 +3295,8 @@ func _tick_routine_reports() -> void:
 		if sig == str(st["sig"]) or sit["text"] == "":
 			continue
 		st["sig"] = sig
-		_send_report(cmd["name"], _mid_of(g["units"]), sit["text"])
+		_send_report(cmd["name"], _mid_of(g["units"]), sit["text"], 0.0, "",
+			dispatches.about_formation(g["prefix"], str(g["side"]), _mid_of(g["units"])))
 
 
 ## True when the player's seat is above every army (the Royal Headquarters), false when it
@@ -3290,10 +3319,11 @@ func _collect_combat_reports() -> void:
 			or str(e["text"]).contains("is broken")
 		if history != null:
 			history.note_event(e)
+		var about: Dictionary = dispatches.about_unit(e.get("order_dead", unit))     # a broken brigade, not the battalion that began it
 		if weighty and commands(unit):
-			_say(e["text"], game_seconds + unit.center.distance_to(seat.center) / COURIER_SPEED, "combat")
+			_say(e["text"], game_seconds + unit.center.distance_to(seat.center) / COURIER_SPEED, "combat", about)
 		else:
-			_say(e["text"], INF, "combat")
+			_say(e["text"], INF, "combat", about)
 		if e.has("leader_lost"):
 			# Orders he was weighing pass to his successor, who needs time to pick them up.
 			# A general is known by his formation's key; a brigadier (empty key) by his brigade.
@@ -3502,7 +3532,7 @@ func order_from_above(e: Dictionary, units: Array) -> void:
 				verb = "is to fall back towards %s" % place
 			_:
 				verb = "is to advance towards %s" % place
-	_say("ORDER from %s: %s %s." % [boss["name"], who, verb])
+	_say("ORDER from %s: %s %s." % [boss["name"], who, verb], -1.0, "", dispatches.about_units(units))
 	_update_hud()
 
 

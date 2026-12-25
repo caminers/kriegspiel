@@ -652,6 +652,7 @@ class Minimap extends Control:
 			go = true
 		if go:
 			accept_event()
+			game.dispatches.stop()
 			game.look_at_point(Vector2(event.position.x / size.x * game.terrain.size.x,
 				event.position.y / size.y * game.terrain.size.y))
 			queue_redraw()
