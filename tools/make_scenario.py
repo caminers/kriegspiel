@@ -138,7 +138,9 @@ PLACED = {
     ("X Corps", "Brigade Knebel"): (13.9, 11.35, 290),
     ("X Corps", "Brigade Grivicic"): (13.2, 10.6, 280),
     ("X Corps", "Brigade Wimpffen"): (13.0, 9.95, 270),
-    ("X Corps", "Brigade Mondel"): (15.45, 8.8, 285),
+    # Mondel "on the height before Langenhof", his battery between the battalions of his first
+    # line (Österreichs Kämpfe III p. 263, note): that line on the brow, not 200 m behind it.
+    ("X Corps", "Brigade Mondel"): (15.22, 8.8, 285),
     ("X Corps", "Corps cavalry"): (13.6, 10.4, 280),
     # On the brow west of Langenhof, where the ground falls to the Bistritz: 350 m further back
     # (15.45) the battery sees nothing of the valley (research/the-gun-line-at-langenhof-1866.md).
