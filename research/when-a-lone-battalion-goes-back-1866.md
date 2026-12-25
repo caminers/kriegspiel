@@ -16,7 +16,7 @@ marked as such.
   p. 208). I found no battalion that followed it. The Prussians came on again when the 15th Division was up.
 - **Gitschin, 29 June.** Stolting's battalion ran into the Saxon Leib Brigade in the town. It pressed
   forward once more to free any men cut off; when the fire showed the town "was occupied in force", Werder
-  recalled it (Staff p. 139).
+  recalled it (Staff p. 142).
 - **Cistowes, 3 July.** Two detachments of the 67th pursued on their own. "Fresh columns of the enemy
   compelled both of them ... to fall back to their former positions". Bothmer later withdrew the
   detachments there, "much diminished in numbers and perfectly isolated" (Staff p. 234).
