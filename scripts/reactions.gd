@@ -10,6 +10,8 @@ extends RefCounted
 ##      The brigadier tests on Initiative and his army's habit of acting unasked. One who
 ##      fails reports the trouble and asks for orders instead. So does one whose neighbour
 ##      belongs to another corps, unless his army's habit of initiative is high.
+##      With the neighbour out of the fight he goes back, if he is alone in front of an
+##      enemy of twice his strength.
 ##   4. Afterwards the unit goes back to the ground it was given.
 ## A unit that is carrying out an order is never diverted. "Hold" at freedom level 1 forbids
 ## leaving the position at all; at level 2 it allows the counter-charge only.
@@ -26,6 +28,8 @@ const SUPPORT_REACH := 15.0     # supports come from within 1.5 km
 const OWN_FRONT := 6.0          # a unit with a formed enemy within 600 m of itself stays put
 const COUNTER_LEASH := 4.0      # a counter-charge follows up no further than 400 m
 const SUPPORT_LEASH := 20.0
+const ALONE_REACH := 4.0        # who stands in front of a support, and beside it: within 400 m
+const ALONE_ODDS := 2.0         # a support left alone in front of this many times its strength goes back
 const COUNTER_PULSES := 2       # pulses a counter-charge is kept up
 const CALM_PULSES := 2          # quiet pulses before a support goes home
 const RETEST_PULSES := 5        # a brigadier who decided against moving up thinks again after 15 minutes
@@ -171,9 +175,37 @@ func _send_home(u) -> void:
 	st["set"] = u.order_target
 
 
+## Are the formed enemy within 400 m at least ALONE_ODDS times the men of its own side there?
+func _left_alone(u, fighters: Array) -> bool:
+	var own := 0
+	var against := 0
+	for f in fighters:
+		if not f.kind in ["infantry", "cavalry"] or not _formed(f) or combat.gap(u, f) > ALONE_REACH:
+			continue
+		if _mine(u, f):
+			own += f.men
+		else:
+			against += f.men
+	return against >= ALONE_ODDS * own
+
+
+## Back to its own ground from in front of an enemy too strong for it. In contact it has to
+## break off first, like any other body ordered back.
+func _draw_back(u, friend, in_contact: bool) -> void:
+	combat.events.append({
+		"unit": u, "reaction": "draw_back",
+		"text": "%s takes %s back: %s is out of the fight and he is alone in front of a much stronger enemy." % [
+			_who(u), u.info["name"], friend.info["name"] if is_instance_valid(friend) else "the neighbour he came to help"]})
+	_send_home(u)
+	if state.has(u):
+		u.withdrawing = true
+		u.blocked = in_contact
+
+
 func _stay(u) -> void:
 	state.erase(u)
 	u.stance = "advance"
+	u.withdrawing = false
 	u.blocked = false
 	u.halt()
 
@@ -192,9 +224,10 @@ func _carry_on(fighters: Array) -> void:
 		var close = combat._formed_enemy_near(u, combat.storm_reach(u), false)
 		match str(st["mode"]):
 			"return":
-				if close != null:
+				if close != null and not u.withdrawing:
 					_stay(u)                            # caught on the way back: turn and face him
 				elif not u.has_order:
+					u.withdrawing = false
 					u.bearing = float(st["bearing"])
 					state.erase(u)
 					u.rebuild()
@@ -223,7 +256,11 @@ func _carry_on(fighters: Array) -> void:
 						_send_home(u)
 					continue
 				st["calm"] = 0
-				if u.center.distance_to(st["home"]) > support_leash:
+				# He came to help his neighbour. With the neighbour out of it he may follow an
+				# enemy he can deal with, but not alone after one of twice his strength.
+				if (not friend_ok or combat.gap(friend, foe) > OWN_FRONT) and _left_alone(u, fighters):
+					_draw_back(u, friend, close != null)
+				elif u.center.distance_to(st["home"]) > support_leash:
 					if u.has_order and not u.blocked:
 						u.halt()                        # far enough from its own ground
 				elif u.has_order and not u.blocked:
