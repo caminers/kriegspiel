@@ -24,6 +24,7 @@ const SCENARIO := "res://data/koniggratz.json"
 const HISTORY := "res://tests/history/koniggratz_1866.json"   # what everyone did on the day
 const KEY_PLACE := "Chlum"         # the place the day turned on, for the verdict
 const REPORT_LINES := 200
+const REPORT_WRITTEN := 300.0      # seconds a commander takes to write an account of his situation
 const ORDER_WIDTH := 480.0         # of the order form, in pixels of the design size
 const GHOST_SECONDS := 3600.0      # how long the mark of an enemy last seen stays on the map
 const HEIGHTS := "res://data/height.bin"
@@ -852,6 +853,9 @@ func _on_key(key: Key) -> void:
 				_toggle_breakdown()
 		KEY_F1:
 			ui.toggle_help()
+		KEY_I:
+			if battle_on:
+				ui.board.toggle()
 		KEY_F2:
 			panels.toggle_all()
 		KEY_F10:
@@ -881,6 +885,9 @@ func _on_key(key: Key) -> void:
 				for c in group:
 					c.halt()
 		KEY_ESCAPE:
+			if ui.board.is_open():
+				ui.board.close()
+				return
 			_close_order_panel()
 			_select(null)
 	_update_hud()
@@ -1506,7 +1513,7 @@ func report_entries() -> Array:
 		var here: bool = float(m["visible_at"]) <= game_seconds
 		if here or true_view:
 			shown.append({"time": _clock(m["visible_at"]) if here else "", "text": str(m["text"]), "umpire": not here,
-				"id": i, "goes": not m["about"].is_empty(), "at": float(m["visible_at"]) if here else float(m["at"])})
+				"id": i, "goes": m["about"].has("at"), "at": float(m["visible_at"]) if here else float(m["at"])})
 	# In the order they came in: a rider from close by overtakes one who set out before him.
 	shown.sort_custom(func(a, b): return a["id"] < b["id"] if a["at"] == b["at"] else a["at"] < b["at"])
 	return shown.slice(maxi(0, shown.size() - REPORT_LINES))
@@ -1520,7 +1527,7 @@ func go_to_report(id: int) -> void:
 
 ## The hint under the mouse over a dispatch.
 func report_subject(id: int) -> String:
-	if id < 0 or id >= messages.size() or messages[id]["about"].is_empty():
+	if id < 0 or id >= messages.size() or not messages[id]["about"].has("at"):
 		return ""
 	return "Go to %s" % dispatches.name_of(messages[id]["about"])
 
@@ -2259,7 +2266,7 @@ func _send_order() -> void:
 	var dest: Counter = o["dest"]
 	var km := seat.center.distance_to(dest.center) / 10.0
 	_say("Order sent to %s (%s): \"%s\" Read as: %s, freedom level %d. The courier has %.1f km to ride." % [
-		cmd["name"], o["label"], o["text"], p["summary"], o["level"], km], -1.0, "", dispatches.about_order(o))
+		cmd["name"], o["label"], o["text"], p["summary"], o["level"], km], -1.0, "", dispatches.about_sent(o))
 	var roll := command.dice2()
 	if roll <= (3 if km > 10.0 else 2):
 		_say("The courier to %s never arrives (2d6 = %d)." % [cmd["name"], roll], INF)
@@ -2290,7 +2297,7 @@ func _tick_command(dt: float) -> void:
 				couriers.erase(cr)
 				cr["node"].queue_free()
 				_say("The rider was too late: the order to %s had been delivered." % quarry["order"]["to"]["name"], game_seconds + back,
-					"", dispatches.about_order(quarry["order"]))
+					"", dispatches.about_order(quarry["order"]).merged({"kind": "late", "who": quarry["order"]["to"]["name"]}))
 				continue
 			var to: Vector2 = quarry["pos"]
 			var gap := pos.distance_to(to)
@@ -2348,7 +2355,8 @@ func _tick_command(dt: float) -> void:
 			_reporting = o
 			_say("%s has had no answer to his question and acts on his own reading of the order." % o["to"]["name"], INF)
 			_say("%s reports: having had no answer to my question, I am acting on your order as I understand it." % o["to"]["name"],
-				game_seconds + from.distance_to(_sender(o).center) / COURIER_SPEED)
+				game_seconds + from.distance_to(_sender(o).center) / COURIER_SPEED, "",
+				dispatches.about_order(o).merged({"kind": "own_way", "who": o["to"]["name"]}))
 			_reporting = null
 			_execute(o, res)
 
@@ -2378,7 +2386,8 @@ func _deliver_now(o: Dictionary, at: Vector2) -> void:
 	if o["parsed"]["report"]:
 		# "Report your situation": he writes at once; it costs a courier each way.
 		var sit := _situation(_order_units(o), cmd)
-		_send_report(cmd["name"], at, sit["text"] if sit["text"] != "" else "I have nothing to report.", 300.0)
+		_send_report(cmd["name"], at, sit["text"] if sit["text"] != "" else "I have nothing to report.", REPORT_WRITTEN, "", {},
+			"state", sit if sit["text"] != "" else {})
 		if o["parsed"]["steps"].is_empty() and o["parsed"]["limits"].is_empty() and o["parsed"]["reserve"].is_empty():
 			_say("%s receives the request for a report at %s and writes it." % [cmd["name"], _clock(game_seconds)], INF)
 			_update_hud()
@@ -2416,12 +2425,13 @@ func _deliver_now(o: Dictionary, at: Vector2) -> void:
 		queries[o["key"]] = {
 			"order": o, "result": result, "question": question,
 			"deadline": game_seconds + 2.0 * ride + (ANSWER_WRITTEN if o.get("ai", false) else QUERY_PATIENCE)}
-		_say(question, game_seconds + ride)
+		_say(question, game_seconds + ride, "", dispatches.about_order(o).merged({"kind": "question", "query": o["key"], "who": cmd["name"]}))
 	else:
 		pending.append({"at": game_seconds + float(result["delay_min"]) * 60.0, "order": o, "result": result})
 		var text := command.report_text(o, result)
 		if text != "":
-			_say(text, game_seconds + ride)
+			_say(text, game_seconds + ride, "", dispatches.about_order(o).merged({"who": cmd["name"],
+				"kind": "own_way" if result["response"] in ["substitute", "partial"] else "answer"}))
 	if high != null and o.get("ai", false):
 		high.acknowledged(o, game_seconds + ride)
 	_update_hud()
@@ -2672,7 +2682,7 @@ func _carry_out(o: Dictionary, result: Dictionary) -> void:
 		combat.reactions.note_order(units, "hold" if response == "substitute" else str(o["task"]), int(o["level"]))
 	if response == "exceed" and not plan["steps"].is_empty():
 		_send_report(o["to"]["name"], _mid_of(units), "I judge the moment favourable and mean to press on beyond %s." % (
-			plan["steps"][plan["steps"].size() - 1]["label"]))
+			plan["steps"][plan["steps"].size() - 1]["label"]), 0.0, "", {}, "own_way")
 	for nt in plan["notes"]:
 		_say("%s: %s" % [o["to"]["name"], nt], INF)
 	var prev = _mission_for(str(o["key"]))
@@ -3143,8 +3153,10 @@ func _situation(units: Array, cmd: Dictionary) -> Dictionary:
 	elif shaken > 0:
 		parts.append("My men are shaken.")
 	var guess := 0.0
+	var foe_near := ""
 	if foes > 0:
 		foe_mid /= float(foes)
+		foe_near = parser.near_name(foe_mid)
 		var staff := float(cmd.get("staff", 5))
 		var pressure := clampf(loss * 2.0 + float(gone) / float(mine.size()), 0.0, 1.0)
 		var factor := 1.0 + (10.0 - staff) * 0.05 * command.rng.randf_range(-0.6, 1.4) + pressure * command.rng.randf_range(0.2, 0.8)
@@ -3161,7 +3173,7 @@ func _situation(units: Array, cmd: Dictionary) -> Dictionary:
 		elif guess < 45000.0:
 			size = "at least two corps"
 		parts.append("The enemy before me by %s is %s, some %s men." % [
-			parser.near_name(foe_mid), size, _thousands(guess)])
+			foe_near, size, _thousands(guess)])
 	elif engaged == 0:
 		parts.append("No enemy is in sight.")
 	if dry > 0:
@@ -3169,7 +3181,9 @@ func _situation(units: Array, cmd: Dictionary) -> Dictionary:
 	var need := engaged > 0 and (gone > 0 or loss >= 0.25 or (guess > float(men) * 1.5 and shaken > 0))
 	if need:
 		parts.append("I request support.")
-	return {"text": " ".join(parts), "engaged": engaged > 0, "loss": loss, "need": need, "gone": gone}
+	return {"text": " ".join(parts), "engaged": engaged > 0, "loss": loss, "need": need, "gone": gone,
+		"of": mine.size(), "bodies": unit_word, "shaken": shaken, "marching": marching > 0, "dry": dry > 0,
+		"where": where, "foe": _thousands(guess) if foes > 0 else "", "foe_near": foe_near, "who": str(cmd["name"])}
 
 
 func _thousands(n: float) -> String:
@@ -3181,8 +3195,10 @@ func _thousands(n: float) -> String:
 
 
 ## Send a report from a commander back to the player. It carries the time it was written
-## and arrives when a courier could bring it.
-func _send_report(cmd_name: String, from: Vector2, body: String, extra_delay: float = 0.0, tag: String = "", about: Dictionary = {}) -> void:
+## and arrives when a courier could bring it. `facts` is the account of his situation it was
+## written from (_situation), for the ranking of the dispatches and the state of the army.
+func _send_report(cmd_name: String, from: Vector2, body: String, extra_delay: float = 0.0, tag: String = "", about: Dictionary = {},
+		kind: String = "state", facts: Dictionary = {}) -> void:
 	if body == "":
 		return
 	if _reporting != null and _reporting.get("ai", false):
@@ -3194,6 +3210,10 @@ func _send_report(cmd_name: String, from: Vector2, body: String, extra_delay: fl
 			high.report(o, cmd_name, body, tag, game_seconds + extra_delay + from.distance_to(to.center) / COURIER_SPEED)
 		return
 	var seat: Counter = seat_hq[player_side]
+	if about.is_empty() and _reporting != null:
+		about = dispatches.about_order(_reporting)
+	if not about.is_empty():
+		about = about.merged({"kind": kind, "facts": facts, "body": body, "who": cmd_name}, true)
 	_say("%s to %s, written %s. %s" % [cmd_name, seat.info["name"], _clock(game_seconds + extra_delay), body],
 		game_seconds + extra_delay + from.distance_to(seat.center) / COURIER_SPEED, "", about)
 
@@ -3245,13 +3265,13 @@ func _tick_order_reports() -> void:
 		var from := _mid_of(units)
 		if sit["engaged"] and not st["contact"]:
 			st["contact"] = true
-			_send_report(cmd["name"], from, "I have met the enemy. " + sit["text"])
+			_send_report(cmd["name"], from, "I have met the enemy. " + sit["text"], 0.0, "", {}, "met", sit)
 		elif sit.get("need", false) and game_seconds - float(st["help_at"]) > 1800.0:
 			st["help_at"] = game_seconds
-			_send_report(cmd["name"], from, sit["text"])
+			_send_report(cmd["name"], from, sit["text"], 0.0, "", {}, "state", sit)
 		if all_done and not st["done"]:
 			st["done"] = true
-			_send_report(cmd["name"], from, "Your order is carried out. " + sit["text"])
+			_send_report(cmd["name"], from, "Your order is carried out. " + sit["text"], 0.0, "", {}, "done", sit)
 	_reporting = null
 
 
@@ -3259,44 +3279,100 @@ func _tick_order_reports() -> void:
 ## his whole command, and only when something has changed. Energetic commanders with good
 ## staffs write more often.
 func _tick_routine_reports() -> void:
-	var seat: Counter = seat_hq[player_side]
-	var seat_prefix: Array = Array(str(seat.info["hq_of"]).split("|"))
-	var depth := 1 if seat_prefix.size() == 1 and _top_level_seat(seat) else seat_prefix.size() + 1
-	var groups := {}
-	for c in counters:
-		if not c.active or c.kind == "hq" or c.parent_counter != null or _command_side(c.info["side"]) != player_side:
-			continue
-		if depth > 1 and not _under(c, seat_prefix):
-			continue
-		if c.path.size() < depth or str(c.path[depth - 1]) == "":
-			continue
-		var prefix: Array = c.path.slice(0, depth)
-		var key := Command.key_of(prefix)
-		if key == str(seat.info["hq_of"]):
-			continue
-		if not groups.has(key):
-			groups[key] = {"prefix": prefix, "side": c.info["side"], "units": []}
-		groups[key]["units"].append(c)
+	var groups := direct_groups()
 	for key in groups:
 		var g: Dictionary = groups[key]
-		if not scenario["commanders"].has(key):
+		if g["cmd"].is_empty() or (g["unit"] != null and not battle_on):
 			continue                                # no commander of his own at this level
-		var cmd := command.commander_for(g["prefix"], g["side"])
+		var cmd: Dictionary = g["cmd"]
 		var every := (100.0 - 5.0 * float(cmd["energy"])) * 60.0       # 50 to 95 minutes
-		var st: Dictionary = routine_state.get(key, {"next": START_SECONDS + every * command.rng.randf_range(0.5, 1.0), "sig": ""})
+		var st: Dictionary = routine_state.get(key, {"next": START_SECONDS + every * command.rng.randf_range(0.5, 1.0), "sig": "", "bad": 0})
 		routine_state[key] = st
+		var about: Dictionary = dispatches.about_unit(g["unit"]) if g["unit"] != null \
+			else dispatches.about_formation(g["prefix"], str(g["side"]), _mid_of(g["units"]))
+		# In trouble he does not wait for the hour: he writes when it begins, and when it grows worse.
+		var bad := _trouble(g["units"]) if battle_on else 0
+		if bad > int(st["bad"]):
+			st["bad"] = bad
+			var cry := _situation(g["units"], cmd)
+			if cry["text"] != "":
+				st["next"] = game_seconds + every
+				st["sig"] = ""
+				_send_report(cmd["name"], _mid_of(g["units"]), cry["text"], REPORT_WRITTEN, "", about, "state", cry)
+			continue
 		if game_seconds < float(st["next"]):
 			continue
 		st["next"] = game_seconds + every
 		var sit := _situation(g["units"], cmd)
-		# Nothing new to say: no courier is wasted on it.
+		# Nothing new to say: no courier is wasted on it. In a battle a man who is fighting always has news.
 		var where := parser.near_name(_mid_of(g["units"]))
 		var sig := "%s|%s|%d|%d" % [where, str(sit["engaged"]), int(float(sit["loss"]) * 10.0), int(sit.get("gone", 0))]
-		if sig == str(st["sig"]) or sit["text"] == "":
+		if sit["text"] == "" or (sig == str(st["sig"]) and not (battle_on and sit["engaged"])):
 			continue
 		st["sig"] = sig
-		_send_report(cmd["name"], _mid_of(g["units"]), sit["text"], 0.0, "",
-			dispatches.about_formation(g["prefix"], str(g["side"]), _mid_of(g["units"])))
+		_send_report(cmd["name"], _mid_of(g["units"]), sit["text"], 0.0, "", about, "state", sit)
+
+
+## The formations and units directly under the player, in the order of the scenario, each with
+## its troops: key -> {"prefix", "side", "units", "unit", "cmd"}. A formation without a headquarters
+## of its own stands aside for the divisions in it. "unit" is set where a single unit answers to
+## the player directly; "cmd" is empty where nobody is named to report.
+func direct_groups() -> Dictionary:
+	var seat: Counter = seat_hq[player_side]
+	var under: Array = Array(str(seat.info["hq_of"]).split("|"))
+	var top := under.size() == 1 and _top_level_seat(seat)
+	var depth := 1 if top else under.size() + 1
+	var groups := {}
+	for c in counters:
+		if not c.active or c.kind == "hq" or c.parent_counter != null or _command_side(c.info["side"]) != player_side:
+			continue
+		if not top and not _under(c, under):
+			continue
+		var key := ""
+		var at := 0
+		for i in range(depth, c.path.size() + 1):
+			if str(c.path[i - 1]) == "":
+				continue
+			var k := Command.key_of(c.path.slice(0, i))
+			if at == 0 or scenario["commanders"].has(k):
+				key = k
+				at = i
+			if scenario["commanders"].has(k):
+				break
+		if key == str(seat.info["hq_of"]):
+			continue
+		if at == 0:
+			key = "u%d" % c.uid
+		if not groups.has(key):
+			var cmd := {}
+			if at == 0:
+				cmd = command.unit_commander(c.info, c.leader)
+			elif scenario["commanders"].has(key):
+				cmd = command.commander_for(c.path.slice(0, at), c.info["side"])
+			groups[key] = {"prefix": c.path.slice(0, at) if at > 0 else c.path, "side": c.info["side"], "units": [],
+				"unit": c if at == 0 else null, "cmd": cmd}
+		groups[key]["units"].append(c)
+	return groups
+
+
+## How badly a command stands, as steps its commander would write about: one for each unit out of
+## the fight and for each tenth of its men lost, while it is in action. 0 when all is well.
+func _trouble(units: Array) -> int:
+	var men := 0
+	var start := 0
+	var gone := 0
+	var engaged := false
+	for c in units:
+		if not is_instance_valid(c) or not c.active or c.kind == "hq":
+			continue
+		men += c.men
+		start += c.men_start
+		engaged = engaged or c.firing or c.blocked or c.in_melee or c.lost_pulse > 0
+		if c.morale_state >= Combat.RETREATING or combat.brigade_of(c).broken:
+			gone += 1
+	if not engaged:
+		return 0
+	return gone + int(10.0 * (1.0 - float(men) / float(maxi(1, start))))
 
 
 ## True when the player's seat is above every army (the Royal Headquarters), false when it
@@ -3319,7 +3395,7 @@ func _collect_combat_reports() -> void:
 			or str(e["text"]).contains("is broken")
 		if history != null:
 			history.note_event(e)
-		var about: Dictionary = dispatches.about_unit(e.get("order_dead", unit))     # a broken brigade, not the battalion that began it
+		var about: Dictionary = dispatches.about_event(e)
 		if weighty and commands(unit):
 			_say(e["text"], game_seconds + unit.center.distance_to(seat.center) / COURIER_SPEED, "combat", about)
 		else:
@@ -3440,9 +3516,10 @@ func begin_battle(setup: Dictionary) -> void:
 	var boss := superior()
 	_say("The morning of 3 July 1866. You are %s. %s" % [seat.info["commander"],
 		"Your formations wait for your orders." if boss.is_empty() else
-		"You answer to %s; his orders will reach you here. The rest of the army acts on its own orders." % boss["name"]])
+		"You answer to %s; his orders will reach you here. The rest of the army acts on its own orders." % boss["name"]],
+		-1.0, "", {"kind": "word"})
 	_say("Select one of your formations, on the map or in the list of your command. Its card says who the order will go to; then write the order.%s" % (
-		" The clock is stopped: the button at the top, or Space, starts the day." if paused else ""))
+		" The clock is stopped: the button at the top, or Space, starts the day." if paused else ""), -1.0, "", {"kind": "word"})
 	# Start over the player's own troops.
 	var mid := Vector2.ZERO
 	var n := 0
@@ -3532,7 +3609,8 @@ func order_from_above(e: Dictionary, units: Array) -> void:
 				verb = "is to fall back towards %s" % place
 			_:
 				verb = "is to advance towards %s" % place
-	_say("ORDER from %s: %s %s." % [boss["name"], who, verb], -1.0, "", dispatches.about_units(units))
+	_say("ORDER from %s: %s %s." % [boss["name"], who, verb], -1.0, "",
+		dispatches.about_units(units).merged({"kind": "order", "who": boss["name"], "body": "%s %s." % [who, verb]}))
 	_update_hud()
 
 

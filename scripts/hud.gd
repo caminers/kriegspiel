@@ -28,6 +28,7 @@ var weather_label: Label
 var run_button: Button
 var rate_buttons: Array = []
 var true_button: Button
+var state_button: Button            # the state of the army (scripts/army_board.gd)
 var view_menu: MenuButton
 var game_menu: MenuButton
 
@@ -163,7 +164,13 @@ func _build_bar() -> void:
 	right_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(right_gap)
 
-	# Right: how the field is shown.
+	# Right: the state of the army, and how the field is shown.
+	state_button = Button.new()
+	state_button.text = " Summary "
+	state_button.toggle_mode = true
+	_quiet(state_button, "The state of your command, as last reported: one line for each formation (I)")
+	state_button.pressed.connect(func(): game._on_key(KEY_I))
+	row.add_child(state_button)
 	view_menu = MenuButton.new()
 	view_menu.text = " View "
 	view_menu.flat = false
@@ -741,6 +748,10 @@ func refresh() -> void:
 	for i in rate_buttons.size():
 		rate_buttons[i].button_pressed = i == game.rate_index
 	true_button.button_pressed = game.true_view
+	state_button.visible = game.battle_on
+	if game.ui != null:
+		state_button.button_pressed = game.ui.board.is_open()
+		game.ui.board.refresh(on)
 	var vm := view_menu.get_popup()
 	vm.set_item_checked(vm.get_item_index(0), game.perspective)
 	vm.set_item_text(vm.get_item_index(1), "Ground: %s (M changes it)" % game.terrain.STYLE_NAMES[game.terrain.style])

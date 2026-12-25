@@ -143,9 +143,20 @@ Everything can be done with the mouse; the keys are short cuts (F1 lists them).
   rough strength only. In the true view the umpire's figures follow in small type.
 - **The small map** (bottom) is the whole field with every body you know of and the part on the
   screen; click or drag on it to look there.
-- **Dispatches** (bottom right): reports as they reach you, with the hour each arrived. Click one to go to the
-  troops it is about: they are selected and the view moves to them, coming closer or going further
-  off only as far as it takes to show them. While you write an order only the view moves.
+- **Dispatches** (bottom right) are ranked as they come in. *Needs you now*: a commander asks for
+  support or puts a question, a unit directly under you is in trouble, an order arrives from above.
+  *Worth knowing*: who is in action, and bad news from single brigades folded into one line for their
+  corps; it goes after 45 minutes. *Routine*, shut until you open it: all the rest. A line leaves the
+  top tray when the man writes a calmer report, when you write to him, when you order somebody to
+  support him, or when you press Seen. "All, by time" shows every dispatch in the order it came in.
+  Click one to go to the troops it is about: they are selected and the view moves to them, coming
+  closer or going further off only as far as it takes to show them. While you write an order only the
+  view moves.
+- **Summary** (top bar, or I) is the state of your command as last reported to you: a line for each
+  formation directly under you, worst first, with its losses, the enemy before it, what its commander
+  asks for and when you last heard from him. Click a line to go there.
+- In a battle a commander writes when he is first in trouble and each time it grows worse, and
+  at his usual hours as long as he is fighting.
 - **The order form** opens on the right: who it goes to and how long the ride is, your words, the
   chief of staff's read-back, and Send by courier (Ctrl+Enter).
 - F2 puts every panel away for a clear view of the field and brings them back.
