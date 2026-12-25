@@ -29,7 +29,7 @@ NAMES = {"Sadowa": "Sadová", "Chlum": "Chlum", "Lipa": "Lípa", "Maslowed": "M�
     "Hradek": "Hrádek", "Stezer": "Stěžery", "Sendrasitz": "Sendražice", "Racitz": "Račice nad Trotinou",
     "Lochenitz": "Lochenice", "Predmeritz": "Předměřice nad Labem", "Cerekwitz": "Cerekvice nad Bystřicí",
     "Milowitz": "Milovice u Hořic", "Wrchownitz": "Vrchovnice", "Zizelowes": "Žíželeves", "Tresowitz": "Třesovice",
-    "Popowitz": "Popovice", "Charbusitz": "Charbuzice"}
+    "Popowitz": "Popovice", "Charbusitz": "Charbuzice", "Ober Dohalitz": "Horní Dohalice"}
 
 
 def get(url, params):

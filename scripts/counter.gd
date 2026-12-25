@@ -105,6 +105,7 @@ var in_melee := false
 var close_mind := {}             # what its commander last decided about storming the enemy in front
 var guns_taken := 0
 var guns_left := 0               # guns standing in the position with their teams shot down by rifle fire
+var to_front := false            # a battery that has moved and not yet fronted the enemy
 var limbered := false            # a battery that has limbered up under rifle fire and is driving off
 var broken := false              # a brigade that failed its break test
 var break_tested := false
