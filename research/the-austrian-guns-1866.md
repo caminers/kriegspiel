@@ -98,9 +98,8 @@ In the one battle traced, the guns' time on targets to flank or rear fell from 5
 ## Open
 
 - **II Corps is still 700 short**, nearly all of it now in the 4th Division (356 against 861) and
-  the 3rd (178 against 393). The guns now fire at the right men; whether a shell does enough at
-  1,500 to 2,200 m has no source of its own (the rifled gun's rating is a guess, see
-  `artillery-1866.md`), and guns already cause more of the Prussian loss than the 16% Balck gives.
+  the 3rd (178 against 393). The guns now fire at the right men, and a stronger shell is not the
+  answer: see `how-much-harm-a-shell-did-1866.md`.
 - Saxony's loss, now twice the record.
 - The game has Grivicic's brigade at 5,148 men; the Austrian history calls it dissolved, with one
   combined battalion standing by Mondel (ÖK p. 263, note).
