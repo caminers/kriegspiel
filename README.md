@@ -387,7 +387,7 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   ground) and the map table of the earlier builds (flat-on isometric).
 - M changes the ground: landscape, landscape with contour lines, or the topographic map.
 - In the 3D view, closer than about 2.5 km of ground on the screen, troops stand as figures
-  in formation with their smoke; further off they are counters. G turns the figures off and on. K turns the day's rain and thick air off and on.
+  in formation with their smoke; further off they are board-game counters (below). G turns the figures off and on. K turns the day's rain and thick air off and on.
   Under about 1.2 km of ground on the screen corn stands on the fields and grass on the meadows,
   sinking into the ground as the view widens; within about 4 km of the eye trees have leaves.
 
@@ -440,14 +440,24 @@ guns hurt troops an eighth as much as first guessed. The rest are still first gu
   *Seven Weeks' War*) and fog and rain that "prevented any extensive view" in the morning
   (Prussian Staff History); that it thins from 15:00 and ends at 17:00, and the 6 km, are
   guesses. It is a picture only: the rules still see 5 km all day.
-  Counters seen from far off are blocks standing on the ground (hills hide them): the top
-  carries the standard sign (crossed belts for foot, one belt for horse, a shot for guns, a
-  staff for headquarters) and, in a strip along the front edge, the size mark (I, II, III, X,
-  XX, XXX, XXXX). A unit in too thin a line for that flies its sign on an upright card. The
-  scenario gives guns no size mark, so theirs is read from the number of guns (up to 8 one
-  battery I, up to 32 a group II, more III), which is a convention of this game. The blocks
-  have bevelled edges and are lit by the sun of the hour, so they shade and throw shadows like
-  the trees and houses; on the flat map table they keep their plain colours.
+  Seen from far off (more than about 2.5 km of ground on the screen, in every view) each unit is
+  a board-game counter: a square card of one size on the screen, in its side's colour, lying
+  squared to the viewer whichever way the map is turned. In the upper middle stands the
+  standard sign in a frame (crossed belts for foot, one belt for horse, a shot for guns, a
+  staff for headquarters; a small shot under the belts where a brigade has guns of its own)
+  with the size mark above it (I, II, III, X, XX, XXX, XXXX; for guns read from their number:
+  up to 8 one battery I, up to 32 a group II, more III, a convention of this game). The
+  formation it belongs to runs up the left side and its own name down the right. The two large
+  numbers along the bottom are **strength and morale**: hundreds of men (for guns, the number
+  of guns) and the morale rating out of ten from the unit stats workbook. The numbers turn
+  orange when the unit is shaken and red when it is going back or routed; a flash at the upper
+  left shows it firing, crossed blades that it is hand to hand. Of an enemy known only by
+  sight the card gives a round strength and "?" and no names. Cards of one side that would
+  lie on one another form a stack, the strongest on top with the number of cards on a white
+  tab at its corner; a second click on a stack turns up the next card. The unit picked shows
+  its true ground, front edge heavier, under its card. Nearer than that the counters keep
+  their true frontage and depth as before (figures in the 3D view; bevelled blocks on the map
+  table or with G).
 - The figures are placeholders until the project's own artwork is in: blocky men, horses, guns
   and limbers built in code, with a token of each army's dress (Prussian spiked helmet,
   Austrian shako, Saxon cap) that is not a researched uniform. They step, and foot levels
