@@ -18,6 +18,7 @@ const Look := preload("res://scripts/look.gd")
 const Staff := preload("res://scripts/staff.gd")
 const HighCommand := preload("res://scripts/high_command.gd")
 const Hud := preload("res://scripts/hud.gd")
+const Fighting := preload("res://scripts/fighting.gd")
 
 const SCENARIO := "res://data/koniggratz.json"
 const HISTORY := "res://tests/history/koniggratz_1866.json"   # what everyone did on the day
@@ -91,6 +92,7 @@ var sun: DirectionalLight3D
 var sky_mat: ProceduralSkyMaterial
 var rain: GPUParticles3D
 var grass: Grass
+var fighting: Fighting            # gunfire, shell bursts and hand-to-hand fights on the map
 var weather_shown := true        # the day as it was (rain and thick air); K shows the field in fair weather
 var env: Environment
 var light_gain := 1.0           # see FORWARD_GAIN
@@ -239,6 +241,8 @@ func _build_world() -> void:
 	Troops.combat = combat
 	Troops.counters = counters
 	Troops.plans = scenery.village_plans
+	fighting = Fighting.new(self)
+	add_child(fighting)
 
 	for place in scenario["places"]:
 		var l := _make_label(place["name"], 26, Color(0.12, 0.1, 0.08), Color(1, 1, 1, 0.85))
@@ -790,6 +794,8 @@ func _on_key(key: Key) -> void:
 		KEY_G:
 			figures_wanted = not figures_wanted
 			_apply_view()
+		KEY_J:
+			fighting.shown = not fighting.shown
 		KEY_K:
 			weather_shown = not weather_shown
 			_light_the_field()
@@ -1104,12 +1110,23 @@ func _clock(seconds: float) -> String:
 	return "%02d:%02d" % [(t / 3600) % 24, (t / 60) % 60]
 
 
+## What a unit that is not on the move is doing.
+func _action_words(c: Counter) -> String:
+	if c.in_melee:
+		return "hand to hand"
+	if c.firing:
+		return "firing"
+	return "under fire" if c.lost_pulse > 0 else "halted"
+
+
 ## What a unit's banner says under its name: its state in words, as the player would be told
 ## it. Numbers only in the true view. Of the enemy only what can be seen: moving, fighting, halted.
 func _banner_words(c: Counter) -> String:
 	if c.kind == "hq":
 		return ""
-	var doing := "on the move" if c.has_order and not c.blocked else ("in action" if c.firing or c.in_melee else "halted")
+	var doing := _action_words(c)
+	if c.has_order and not c.blocked and not c.in_melee:
+		doing = "on the move" + (", under fire" if doing == "under fire" else "")
 	var own := _command_side(c.info["side"]) == player_side
 	var words := doing.capitalize() if not own else "%s, %s" % [Combat.STATE_NAMES[c.morale_state], doing]
 	if own and c.disordered:
