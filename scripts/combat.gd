@@ -666,6 +666,12 @@ func _moving(u) -> bool:
 	return u.has_order and not u.blocked
 
 
+## Guns on the move are behind their teams and cannot fire; they fire again where they halt.
+## (research/guns-on-the-move-1866.md)
+func _guns_limbered(u) -> bool:
+	return u.guns > 0 and _moving(u)
+
+
 func _state_factor(u) -> float:
 	var s := 1.0
 	if _moving(u):
@@ -833,7 +839,7 @@ func fire_per_minute(a, t, range_override: float = -1.0, volley: bool = false) -
 		var tempo := 1.0 if volley else RIFLE_TEMPO * _slack(a, t)
 		total += firers / 100.0 * float(a.rating["fire"]) * tempo * r * float(form_t["d_small"]) * float(cover["c"]) * rifle_state * supply
 	_rifle_part = total
-	if a.guns > 0:
+	if a.guns > 0 and not _guns_limbered(a):
 		var in_cover: bool = float(cover["c"]) < 1.0
 		var shelter := 0.5 if cover["works"] else 1.0
 		var supply := _ammo_factor(ammo_state(a.shells, a.shells_full))
@@ -906,7 +912,7 @@ func _spend(a, range_m: float, t = null) -> void:
 		var rate := _slack(a, t) if t != null else 1.0
 		var per_man: float = fire_fraction(a) * _front_share(a) * float(side_supply.get("rpm", 1.5))
 		a.rounds = maxf(0.0, a.rounds - per_man * rate * rate_factor(a) * RIFLE_TEMPO * PULSE_MIN)
-	if a.guns > 0 and range_m <= float(a.gun_rating["long_m"]) and a.shells > 0.0:
+	if a.guns > 0 and range_m <= float(a.gun_rating["long_m"]) and a.shells > 0.0 and not _guns_limbered(a):
 		var rate := 1.0 if range_m <= float(a.gun_rating["effective_m"]) else LONG_RANGE_RATE
 		var in_range := 0.0                             # smooth-bores out of range stay silent
 		for part in gun_parts(a):

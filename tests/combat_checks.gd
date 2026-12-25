@@ -1206,5 +1206,24 @@ func _process(_delta: float) -> bool:
 		float(wim.rating["morale"]), float(gri.rating["melee"])])
 	_check(float(wim.rating["morale"]) < float(gri.rating["morale"]), "Wimpffen's brigade is shakier than Grivicic's")
 
+	print("Guns on the move are limbered and silent")
+	put.call(800.0)
+	b8.shells = b8.shells_full
+	cb.resolve([b8, po])
+	cb.events.clear()
+	var fired_to: float = b8.shells
+	_check(fired_to < b8.shells_full and cb.fire_per_minute(b8, po) > 0.0, "a battery halted within range of the enemy fires")
+	put.call(800.0)
+	b8.has_order = true; b8.order_target = spot + Vector2(20.0, 0.0)
+	b8.firing = false
+	cb.resolve([b8, po])
+	cb.events.clear()
+	_check(cb.fire_per_minute(b8, po) == 0.0 and b8.shells == fired_to and not b8.firing, "driving, it does not fire and spends no shells")
+	_check(po.men == po.men_start, "and its target loses nobody")
+	put.call(800.0)
+	cb.resolve([b8, po])
+	cb.events.clear()
+	_check(b8.shells < fired_to, "halted again, it fires again")
+
 	print("FAILURES: %d" % failures)
 	return true
