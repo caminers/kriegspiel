@@ -605,6 +605,9 @@ every side.
     lost when it went in time, seven or eight when it did not.
   - *Guesses:* the minute to limber up, the trot at twice the walk, and the 500 m (the break-off
     step). No source gave a time to limber up or a rate of teams shot.
+- **Guns on the move do not fire** (24 Dec 2026). A gun fires only when it has halted and
+  unlimbered, so a unit's guns are silent and spend no shells while it moves, and fire again where
+  it halts. A brigade's battery is silent while the brigade advances. *`research/guns-on-the-move-1866.md`.*
 - **Only the escort standing with the guns counts for them.** The escort is formed infantry or
   cavalry halted within 150 m of the battery. In an assault on the battery the escort is weighed
   at its full weight behind its cover, and nothing else is: troops 300 m off, or marching up on
