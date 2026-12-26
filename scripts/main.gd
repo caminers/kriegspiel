@@ -18,6 +18,9 @@ const Look := preload("res://scripts/look.gd")
 const Staff := preload("res://scripts/staff.gd")
 const HighCommand := preload("res://scripts/high_command.gd")
 const Hud := preload("res://scripts/hud.gd")
+const Fighting := preload("res://scripts/fighting.gd")
+const Sight := preload("res://scripts/sight.gd")
+const Balance := preload("res://scripts/balance.gd")
 const Dispatches := preload("res://scripts/dispatches.gd")
 
 const SCENARIO := "res://data/koniggratz.json"
@@ -44,10 +47,11 @@ const RAIN_ENDS := 17.0            # o'clock: "late in the afternoon" (a guess a
 const RAIN_SLANT := 12.0          # a drop falling about 8 m/s in the light air of Troops.wind (a guess)
 const RAIN_THINS_OVER := 2.0       # hours over which it thins before it ends (a guess)
 const FIGURES_BELOW := 26.0     # closer than this the 3D view shows troops as figures; further off, as counters
-## Further off than that, in every view, a unit is a board-game counter: a square card of one
-## size on the screen, this share of the height of ground in view.
-const TILE_SHARE := 0.085
+## At every zoom a unit carries a board-game counter: a card of about one size on the screen, this
+## share of the height of ground in view.
+const TILE_SHARE := 0.074
 const TILE_STACKS_WITHIN := 0.8   # cards of one side nearer than this share of a card lie in one stack
+const EDGE_STEP := 1.5            # the edges of the tinted ground are redrawn when the zoom changes by this much
 const LATITUDE := 50.3          # of the field, for the height of the sun
 const DECLINATION := 23.0       # of the sun on 3 July
 const EXAGGERATIONS := [1.0, 3.0, 5.0, 8.0]
@@ -57,7 +61,6 @@ const START_SECONDS := 8.0 * 3600.0
 const TIME_RATES := [1.0, 10.0, 60.0, 300.0]
 ## Camera size (map units visible top to bottom) below which labels appear.
 const BRIGADE_LABELS_BELOW := 50.0   # further out the corps names stand alone
-const BATTALION_LABELS_BELOW := 30.0
 ## The same lamps come out darker in the Forward+ renderer than in the OpenGL one: on Chris's
 ## machine (screenshot, 22 December 2026, the rainy morning) the ground had under half the light
 ## of the same view drawn in OpenGL. This makes most of that up; the rest is left as a dull day.
@@ -93,6 +96,9 @@ var sun: DirectionalLight3D
 var sky_mat: ProceduralSkyMaterial
 var rain: GPUParticles3D
 var grass: Grass
+var sight: Sight                  # cover, the lie of the ground, and what a unit can see
+var fighting: Fighting            # gunfire, shell bursts and hand-to-hand fights on the map
+var balance: Balance              # who is winning each fight, as last reported
 var weather_shown := true        # the day as it was (rain and thick air); K shows the field in fair weather
 var env: Environment
 var light_gain := 1.0           # see FORWARD_GAIN
@@ -242,6 +248,12 @@ func _build_world() -> void:
 	Troops.combat = combat
 	Troops.counters = counters
 	Troops.plans = scenery.village_plans
+	fighting = Fighting.new(self)
+	add_child(fighting)
+	sight = Sight.new(self)
+	add_child(sight)
+	balance = Balance.new(self)
+	add_child(balance)
 
 	for place in scenario["places"]:
 		var l := _make_label(place["name"], 26, Color(0.12, 0.1, 0.08), Color(1, 1, 1, 0.85))
@@ -357,13 +369,15 @@ func _apply_view() -> void:
 	if figures != Counter.as_figures or tiles != Counter.as_tiles:
 		Counter.as_figures = figures
 		Counter.as_tiles = tiles
-		_face_tiles()
-		_stack_tiles()
+		Counter.edge_zoom = _edge_zoom()
 		for c in counters:
 			c.rebuild()
 		_scale_labels()
-	else:
-		_lay_tiles()
+	elif Counter.edge_zoom != _edge_zoom():
+		Counter.edge_zoom = _edge_zoom()
+		for c in counters:
+			if c.active:
+				c.draw_ground()
 	sun.shadow_enabled = not map_style
 	if perspective:
 		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
@@ -394,20 +408,36 @@ func _apply_view() -> void:
 		if rain != null:
 			rain.emitting = false
 	_keep_above()
+	_lay_tiles()
 	if grass != null:
 		grass.follow(Vector2(rig.position.x, rig.position.z), rig.position + rig.basis * cam.position, cam.size,
 			perspective and not map_style, _weather() if weather_shown else 0.0)
 
 
-## The cards' size for this zoom and the way they must lie to face the viewer.
+func _edge_zoom() -> float:
+	return pow(EDGE_STEP, roundf(log(cam.size) / log(EDGE_STEP)))
+
+
+## Tells the cards where the viewer stands and how large they are to be.
 func _face_tiles() -> void:
 	Counter.tile_side = cam.size * TILE_SHARE
-	Counter.tile_right = Vector2(rig.basis.x.x, rig.basis.x.z).normalized()
-	Counter.tile_up = Vector2(-rig.basis.z.x, -rig.basis.z.z).normalized()
+	Counter.eye = rig.transform * cam.transform
+	Counter.eye_flat = not perspective
+	Counter.eye_far = maxf(0.1, cam.position.length())
 
 
-## Cards of one side that would lie on one another are gathered into a stack: the strongest
-## (or the unit picked) on top, the rest counted on its corner tab.
+## Where a unit's card lies on the screen (without the strip and the staff below it).
+func _card_rect(c: Counter) -> Rect2:
+	var mid: Vector3 = c.card_at()
+	if perspective and (mid - Counter.eye.origin).dot(-Counter.eye.basis.z) <= 0.05:
+		return Rect2(-1.0e6, -1.0e6, 0.0, 0.0)      # behind the viewer
+	var at := cam.unproject_position(mid)
+	var tall := at.distance_to(cam.unproject_position(mid + Counter.eye.basis.y * c.card_side))
+	return Rect2(at - Vector2(tall, tall) * 0.5, Vector2(tall, tall))
+
+
+## Cards of one side that would lie on one another on the screen are gathered into a stack: the
+## strongest (or the unit picked) on top, the rest counted on its corner tab.
 func _stack_tiles() -> void:
 	var order: Array = []
 	for c in counters:
@@ -415,8 +445,6 @@ func _stack_tiles() -> void:
 		c.stack = []
 		if c.active and c.visible:
 			order.append(c)
-	if not Counter.as_tiles:
-		return
 	order.sort_custom(func(a, b):
 		if a.selected != b.selected:
 			return a.selected
@@ -425,18 +453,21 @@ func _stack_tiles() -> void:
 		if a.men != b.men:
 			return a.men > b.men
 		return a.uid < b.uid)
-	var reach := Counter.tile_side * TILE_STACKS_WITHIN
-	var tops: Array = []
+	var tops: Array = []                            # [counter, side, middle of its card on the screen, size]
 	for c in order:
+		var side := _command_side(c.info["side"])
+		var r := _card_rect(c)
+		if r.size.x <= 0.0:
+			continue
+		var at := r.get_center()
 		var under: Counter = null
 		for t in tops:
-			var d: Vector2 = c.center - t.center
-			if _command_side(t.info["side"]) == _command_side(c.info["side"]) \
-					and absf(d.dot(Counter.tile_right)) < reach and absf(d.dot(Counter.tile_up)) < reach:
-				under = t
+			var reach: float = (r.size.x + t[3]) * 0.5 * TILE_STACKS_WITHIN
+			if t[1] == side and absf(at.x - t[2].x) < reach and absf(at.y - t[2].y) < reach:
+				under = t[0]
 				break
 		if under == null:
-			tops.append(c)
+			tops.append([c, side, at, r.size.x])
 		else:
 			c.stack_top = under
 			under.stack.append(c)
@@ -444,27 +475,41 @@ func _stack_tiles() -> void:
 
 ## Sizes, turns, stacks and redraws the cards (after the view, the troops or their state changed).
 func _lay_tiles() -> void:
-	_face_tiles()
-	if not Counter.as_tiles:
+	if not is_inside_tree() or not cam.is_inside_tree():
 		return
+	_face_tiles()
 	_stack_tiles()
 	for c in counters:
 		c.refresh_tile()
 
 
-## The unit whose counter lies under a point of the map: the smallest footprint where counters
-## overlap; among cards, the nearest. A second click on a stack turns up the next card in it.
+## The unit at a point of the map: the smallest footprint where they overlap.
 func _counter_at(p: Vector2, seen_only: bool) -> Counter:
 	var hit: Counter = null
-	var best := INF
 	for c in counters:
 		if not c.active or (seen_only and not c.visible) or not c.contains(p):
 			continue
-		var score: float = c.center.distance_to(p) if Counter.as_tiles else c.area
-		if score < best:
+		if hit == null or c.area < hit.area:
 			hit = c
-			best = score
 	return hit
+
+
+## The unit at a point of the screen: the card there, the nearest to the viewer where cards overlap;
+## failing that, the unit on the ground there.
+func _unit_at(screen: Vector2) -> Counter:
+	var hit: Counter = null
+	var best := INF
+	for c in counters:
+		if not c.active or not c.visible or c.stack_top != null:
+			continue
+		var r := _card_rect(c)
+		r.size.y *= 1.0 + Counter.STRIP               # the strip of signs belongs to the card
+		if r.size.x > 0.0 and r.has_point(screen):
+			var off: float = (c.card_at() - Counter.eye.origin).dot(-Counter.eye.basis.z)
+			if off < best:
+				hit = c
+				best = off
+	return hit if hit != null else _counter_at(_ground(screen), true)
 
 
 func _next_in_stack(top: Counter) -> Counter:
@@ -615,7 +660,7 @@ func _process(delta: float) -> void:
 	var yaw_was := rig.rotation_degrees.y
 	rig.rotation_degrees.y = lerpf(rig.rotation_degrees.y, yaw_target, minf(1.0, delta * 8.0))
 	tiles_due -= delta
-	if Counter.as_tiles and (absf(rig.rotation_degrees.y - yaw_was) > 0.01 or tiles_due <= 0.0):
+	if absf(rig.rotation_degrees.y - yaw_was) > 0.01 or tiles_due <= 0.0:
 		tiles_due = 0.5                             # troops on the move join and leave stacks
 		_lay_tiles()
 	if battle_over:
@@ -641,6 +686,7 @@ func _process(delta: float) -> void:
 	while _pulse_clock >= Combat.PULSE_MIN * 60.0:
 		_pulse_clock -= Combat.PULSE_MIN * 60.0
 		combat.resolve(counters)
+		balance.note_pulse()
 		_collect_combat_reports()
 		_refresh_sight()
 	if battle_on and game_seconds >= end_seconds:
@@ -663,6 +709,8 @@ func _clamp_rig() -> void:
 	rig.position.y = terrain.y_at(rig.position.x, rig.position.z)       # the view turns about a point on the ground
 	if perspective:
 		_apply_view()
+	else:
+		_lay_tiles()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -698,7 +746,7 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 					_right_click(event.position, event.shift_pressed)
 		MOUSE_BUTTON_LEFT:
 			if event.pressed:
-				_press(_ground(event.position))
+				_press(event.position)
 			else:
 				drag = ""
 
@@ -719,9 +767,11 @@ func _order_march(target: Vector2, attack: bool) -> void:
 	_update_hud()
 
 
-func _press(p: Vector2) -> void:
+func _press(screen: Vector2) -> void:
+	var p := _ground(screen)
+	var hit := _unit_at(screen)
 	if order_panel.visible:
-		_insert_from_map(p)                         # clicking the map fills in a name
+		_insert_from_map(p, hit)                    # clicking the map fills in a name
 		return
 	if selected != null and umpire_mode:
 		var hs: Dictionary = selected.handles()
@@ -729,8 +779,7 @@ func _press(p: Vector2) -> void:
 			if p.distance_to(hs[key]) <= selected.handle_size * 2.0:
 				drag = key
 				return
-	var hit := _counter_at(p, true)
-	if hit != null and hit == selected and Counter.as_tiles and not hit.stack.is_empty():
+	if hit != null and hit == selected and not hit.stack.is_empty():
 		hit = _next_in_stack(hit)
 	_select(hit)
 	if hit != null and umpire_mode:
@@ -740,6 +789,10 @@ func _press(p: Vector2) -> void:
 
 func _on_mouse_motion(event: InputEventMouseMotion) -> void:
 	if drag == "":
+		var under := _unit_at(event.position)
+		panels.show_tag(under, event.position)
+		if sight.cut_on:
+			sight.aim(_ground(event.position), under)
 		return
 	if drag == "pan":
 		right_travel += event.relative.length()
@@ -796,6 +849,14 @@ func _on_key(key: Key) -> void:
 		KEY_G:
 			figures_wanted = not figures_wanted
 			_apply_view()
+		KEY_Z:
+			sight.toggle_shade()
+		KEY_X:
+			sight.toggle_cut()
+		KEY_J:
+			fighting.shown = not fighting.shown
+		KEY_N:
+			balance.shown = not balance.shown
 		KEY_K:
 			weather_shown = not weather_shown
 			_light_the_field()
@@ -906,6 +967,7 @@ func _select(c: Counter, keep_scope: bool = false) -> void:
 		c.handle_size = cam.size * 0.007
 	_refresh_group()
 	_lay_tiles()
+	sight.picked()
 	_update_hud()
 
 
@@ -1093,10 +1155,6 @@ func _zoom(factor: float) -> void:
 func _scale_labels() -> void:
 	for l in get_tree().get_nodes_in_group("map_labels"):
 		l.pixel_size = cam.size * LABEL_SCALE
-	for c in counters:
-		var limit := BATTALION_LABELS_BELOW if c.parent_counter != null else BRIGADE_LABELS_BELOW
-		c.label.visible = cam.size < limit and not Counter.as_tiles    # a card carries its own names
-		c.hang_banner()
 	_place_corps_labels()
 	for l in get_tree().get_nodes_in_group("place_labels"):
 		l.visible = cam.size < 200.0
@@ -1116,12 +1174,23 @@ func _clock(seconds: float) -> String:
 	return "%02d:%02d" % [(t / 3600) % 24, (t / 60) % 60]
 
 
-## What a unit's banner says under its name: its state in words, as the player would be told
+## What a unit that is not on the move is doing.
+func _action_words(c: Counter) -> String:
+	if c.in_melee:
+		return "hand to hand"
+	if c.firing:
+		return "firing"
+	return "under fire" if c.lost_pulse > 0 else "halted"
+
+
+## What the tag at the pointer says under a unit's name: its state in words, as the player would be told
 ## it. Numbers only in the true view. Of the enemy only what can be seen: moving, fighting, halted.
-func _banner_words(c: Counter) -> String:
+func _state_words(c: Counter) -> String:
 	if c.kind == "hq":
 		return ""
-	var doing := "on the move" if c.has_order and not c.blocked else ("in action" if c.firing or c.in_melee else "halted")
+	var doing := _action_words(c)
+	if c.has_order and not c.blocked and not c.in_melee:
+		doing = "on the move" + (", under fire" if doing == "under fire" else "")
 	var own := _command_side(c.info["side"]) == player_side
 	var words := doing.capitalize() if not own else "%s, %s" % [Combat.STATE_NAMES[c.morale_state], doing]
 	if own and c.disordered:
@@ -1154,10 +1223,6 @@ func _tile_numbers(c: Counter) -> String:
 
 func _update_hud() -> void:
 	for c in counters:
-		var words := _banner_words(c)
-		if words != c.banner_words:
-			c.banner_words = words
-			c.hang_banner()
 		var numbers := _tile_numbers(c)
 		var named := _known(c)
 		if numbers != c.tile_numbers or named != c.tile_named:
@@ -1207,6 +1272,8 @@ func selection_view() -> Dictionary:
 		_hud_brief(lines)
 		v["title"] = lines[0].trim_suffix(".")
 		lines.remove_at(0)
+		if selected.kind != "hq":
+			lines.append_array(sight.ground_words(selected))
 		v["lines"] = lines
 		return v
 	v["title"] = str(u["name"])
@@ -1242,6 +1309,10 @@ func selection_view() -> Dictionary:
 		elif selected.has_order:
 			doing = "Marching, %.1f km to go" % (selected.distance_to_go() / 10.0)
 		v["lines"].append("%s near %s." % [doing, parser.near_name(selected.center)])
+		v["lines"].append_array(sight.ground_words(selected))
+		if _known(selected):
+			v["lines"].append("Sees %d of the %d enemy units your side has in sight." % [maxi(0, selected.sees_count), sight.foes_of(selected).size()]
+				if own else "Sees %d units of the other side." % maxi(0, selected.sees_count))
 	if true_view or umpire_mode:
 		var all := PackedStringArray()
 		_hud_detail(all)
@@ -2048,8 +2119,9 @@ func _insert_words(words: String) -> void:
 
 ## While an order is being written, a click on the map writes in the name of the unit,
 ## village, wood or stream under the cursor, or marks the point if there is none.
-func _insert_from_map(p: Vector2) -> void:
-	var hit := _counter_at(p, false)
+func _insert_from_map(p: Vector2, hit: Counter = null) -> void:
+	if hit == null:
+		hit = _counter_at(p, true)
 	if hit != null:
 		var unit: Counter = hit if hit.parent_counter == null else hit.parent_counter
 		var name := str(unit.info["name"])
@@ -3495,6 +3567,7 @@ func begin_battle(setup: Dictionary) -> void:
 	true_view = false
 	umpire_mode = false
 	history = HistoryScript.new(self, HISTORY)
+	balance.clear()
 	# Who thinks for himself. The enemy's commander-in-chief and army commanders, if the player
 	# chose that opponent; and the player's own army commanders, who then turn an order to an
 	# army into orders for its corps.

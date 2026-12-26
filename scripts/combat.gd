@@ -401,14 +401,14 @@ func line_of_sight(p: Vector2, q: Vector2, mark_m: float = EYE_M) -> bool:
 		var t := float(i) / float(steps)
 		var s := p.lerp(q, t)
 		var ground: float = terrain.metres_at(s.x, s.y)
-		var along := t * d
-		if along > END_CLEAR and d - along > END_CLEAR:
-			if _in_wood(s):
-				ground += WOOD_SCREEN_M
-			elif _in_village(s):
-				ground += VILLAGE_SCREEN_M
-		if ground > lerpf(hp, hq, t):
+		var line := lerpf(hp, hq, t)
+		if ground > line:
 			return false
+		var along := t * d
+		if along > END_CLEAR and d - along > END_CLEAR and ground + WOOD_SCREEN_M > line:
+			# only where something as tall as a tree would reach the line is it worth asking what stands there
+			if _in_wood(s) or (ground + VILLAGE_SCREEN_M > line and _in_village(s)):
+				return false
 	return true
 
 
@@ -417,8 +417,14 @@ func sees(a, b) -> bool:
 	var lo: int = mini(a.uid, b.uid)
 	var hi: int = maxi(a.uid, b.uid)
 	var key := lo * 100000 + hi
-	if _los_cache.has(key):
-		return _los_cache[key]
+	if not _los_cache.has(key):
+		_los_cache[key] = looks(a, b)
+	return _los_cache[key]
+
+
+## The same, worked out afresh and not remembered: for the map, which may ask at any moment
+## and must not change what the umpire remembers.
+func looks(a, b) -> bool:
 	# Men line the edge of the ground they hold, so a unit also sees, and is seen, from the
 	# point of its footprint nearest the other unit: a brigade back from a crest still has
 	# its leading battalions and skirmishers looking down the slope.
@@ -427,7 +433,6 @@ func sees(a, b) -> bool:
 		var pa := _edge_towards(a, b.center)
 		var pb := _edge_towards(b, a.center)
 		result = line_of_sight(pa, pb) or line_of_sight(pa, b.center) or line_of_sight(a.center, pb)
-	_los_cache[key] = result
 	return result
 
 
@@ -1478,12 +1483,16 @@ func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: 
 	var cap_a := minf(1.0, engaged_d / maxf(1.0, engaged_a))
 	var cap_d := minf(1.0, engaged_a / maxf(1.0, engaged_d))
 	var lost_a := 0
+	d.fought_at = d.center                          # where they met, for the map: the beaten side goes at once
 	for x in group:
+		x.fought_at = x.center
 		lost_a += _lose(x, int(round(x.men * float(row[0]) * _front_share(x) * steel * cap_a)))
 		if not x.disordered:
 			x.intermixed = true
 		x.disordered = true
 		x.in_melee = true
+		x.melee_with = d
+		x.melee_steel = steel > 0.0
 		x.dirty = true
 		_tire(x, FATIGUE_MELEE)
 	var lost_d := _lose(d, int(round(d.men * float(row[1]) * _front_share(d) * steel * cap_d)))
@@ -1491,6 +1500,8 @@ func _melee(a, d, va: float, vd: float, where: String, side_text: String, verb: 
 		d.intermixed = true
 	d.disordered = true
 	d.in_melee = true
+	d.melee_with = a
+	d.melee_steel = steel > 0.0
 	d.dirty = true
 	_tire(d, FATIGUE_MELEE)
 	match result:
@@ -1786,6 +1797,9 @@ func _assault(a, d) -> void:
 		if shot > 0:
 			d.firing = true
 			d.fire_at = a.center
+			d.fire_on = a
+			d.fire_rifles = true
+			d.fire_guns = d.guns > 0
 			d.dirty = true
 	# Attacker's closing test: -1 for every 5% lost to fire in this pulse.
 	var hurt := int(floor(20.0 * float(a.lost_pulse) / float(maxi(1, a.men + a.lost_pulse))))
@@ -2496,6 +2510,7 @@ func resolve(counters: Array) -> void:
 			u.lost_pulse = 0
 			if u.in_melee:
 				u.in_melee = false
+				u.melee_with = null
 				u.dirty = true                      # the crossed bayonets come off the counter
 			if u.limbered and not _moving(u):
 				u.limbered = false                  # it has come into action again
@@ -2506,6 +2521,7 @@ func resolve(counters: Array) -> void:
 				u.to_front = u.kind == "artillery"
 				_tire(u, FATIGUE_MARCH * PULSE_MIN * maxf(1.0, u.speed_mult * u.speed_mult))
 			u.smoke = u.firing
+			u.fire_on = null
 			if u.firing:
 				u.firing = false
 				u.dirty = true
@@ -2569,6 +2585,9 @@ func resolve(counters: Array) -> void:
 		shooter[t] = a
 		a.firing = true
 		a.fire_at = t.center
+		a.fire_on = t
+		a.fire_rifles = _rifle_part > 0.0
+		a.fire_guns = by_guns > 0.0
 		a.dirty = true
 		var range_m := gap(a, t) * 100.0
 		_rifles_silent = silent

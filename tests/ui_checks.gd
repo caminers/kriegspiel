@@ -263,8 +263,10 @@ func _trays() -> void:
 	# The board shows a row for each, and a click on one goes there.
 	game._on_key(KEY_I)
 	_check("I opens the state of the army, a line for each formation", game.ui.board.visible and game.ui.board.list.get_child_count() == groups.size())
+	_check("the unit's card makes room for it", not game.panels.card.visible)
 	game.ui.board.pick(row)
 	_check("a click on a line goes there and shuts it", not game.ui.board.visible and game.selected != null)
+	_check("and the unit's card is back", game.panels.card.visible)
 	# An older report that arrives late does not take its place; a newer one does.
 	var calm := facts.duplicate()
 	calm["need"] = false

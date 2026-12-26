@@ -58,6 +58,14 @@ var order_button: Button
 var split_button: Button
 var recall_button: Button
 var centre_button: Button
+var card_looks: HBoxContainer       # what the unit sees: the shade and the side view
+var shade_button: Button
+var cut_button: Button
+var cut_panel: PanelContainer       # the side view (sight.gd)
+var cut_view: CutView
+var tag: PanelContainer             # the name at the pointer
+var tag_name: Label
+var tag_words: Label
 
 var map_panel: PanelContainer
 var minimap: Minimap
@@ -71,6 +79,8 @@ func _init(p_game) -> void:
 	_build_oob()
 	_build_card()
 	_build_minimap()
+	_build_cut()
+	_build_tag()
 	refresh()
 
 
@@ -183,6 +193,10 @@ func _build_bar() -> void:
 	vm.add_item("", 2)                              # relief
 	vm.add_check_item("Close to, troops stand as figures (G)", 3)
 	vm.add_check_item("The day's rain and thick air (K)", 4)
+	vm.add_check_item("Gunfire and shells on the map (J)", 7)
+	vm.add_check_item("Shade the ground the picked unit cannot see (Z)", 8)
+	vm.add_check_item("Side view from the picked unit to the pointer (X)", 9)
+	vm.add_check_item("How each fight is going, as last reported (N)", 10)
 	vm.add_separator()
 	vm.add_item("Turn the view left (Q)", 5)
 	vm.add_item("Turn the view right (E)", 6)
@@ -231,6 +245,14 @@ func _view_menu(id: int) -> void:
 			game._on_key(KEY_Q)
 		6:
 			game._on_key(KEY_E)
+		7:
+			game._on_key(KEY_J)
+		8:
+			game._on_key(KEY_Z)
+		9:
+			game._on_key(KEY_X)
+		10:
+			game._on_key(KEY_N)
 
 
 ## The play and pause mark, drawn, so that it does not depend on a typeface having the signs.
@@ -522,6 +544,23 @@ func _build_card() -> void:
 	card_to.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card_to.custom_minimum_size = Vector2(CARD_WIDTH, 0.0)
 	box.add_child(card_to)
+	card_looks = HBoxContainer.new()
+	card_looks.add_theme_constant_override("separation", 6)
+	box.add_child(card_looks)
+	shade_button = Button.new()
+	shade_button.text = "What it sees (Z)"
+	shade_button.toggle_mode = true
+	shade_button.add_theme_font_size_override("font_size", 16)
+	_quiet(shade_button, "Darken the ground it cannot see, and the enemy units it cannot see")
+	shade_button.pressed.connect(func(): game._on_key(KEY_Z))
+	card_looks.add_child(shade_button)
+	cut_button = Button.new()
+	cut_button.text = "Side view (X)"
+	cut_button.toggle_mode = true
+	cut_button.add_theme_font_size_override("font_size", 16)
+	_quiet(cut_button, "A cut through the ground from it to wherever you point on the map,\nshowing what hides the one from the other")
+	cut_button.pressed.connect(func(): game._on_key(KEY_X))
+	card_looks.add_child(cut_button)
 	card_actions = HBoxContainer.new()
 	card_actions.add_theme_constant_override("separation", 6)
 	box.add_child(card_actions)
@@ -561,6 +600,9 @@ func _refresh_card() -> void:
 	card_mark.visible = str(v["mark"]) != ""
 	card_mark.text = str(v["mark"])
 	centre_button.visible = not none
+	card_looks.visible = not none and game.selected.kind != "hq"
+	shade_button.button_pressed = game.sight.shade_on
+	cut_button.button_pressed = game.sight.cut_on
 	if none:
 		card_title.text = "Nothing selected"
 		card_chain.text = "Click a formation on the map, or a line of your command on the left."
@@ -691,6 +733,128 @@ class Minimap extends Control:
 		draw_rect(Rect2(Vector2.ZERO, size), Look.BRASS.darkened(0.3), false, 1.0)
 
 
+# ------------------------------------------------------- what the ground does ----
+
+func _build_cut() -> void:
+	cut_panel = PanelContainer.new()
+	layer.add_child(cut_panel)
+	var box := _titled(cut_panel, "", 10)
+	cut_view = CutView.new()
+	cut_view.custom_minimum_size = Vector2(620.0, 190.0)
+	cut_view.tooltip_text = "The ground from the picked unit (left) to where you point (right), heights drawn larger than life.\nGreen: woods. Red: villages."
+	box.add_child(cut_view)
+	cut_panel.position = Vector2(EDGE * 2.0 + OOB_WIDTH + 24.0, BAR_HEIGHT + EDGE + 8.0)
+	cut_panel.visible = false
+
+
+## The side view has changed (sight.gd). An empty cut puts it away.
+func show_cut(cut: Dictionary) -> void:
+	cut_view.cut = cut
+	cut_panel.visible = not cut.is_empty() and bar.visible and not (game.ui != null and game.ui.board != null and game.ui.board.is_open())
+	cut_view.queue_redraw()
+
+
+## A cut through the ground: its line, the woods and villages on it, and the line of sight.
+class CutView extends Control:
+	const Look := preload("res://scripts/look.gd")
+	const LEFT := 10.0
+	const TOP := 58.0
+	const FOOT := 26.0
+	var cut := {}
+
+	func _draw() -> void:
+		if cut.is_empty():
+			return
+		var font := Look.font(600)
+		var seen: bool = cut["seen"]
+		draw_string(font, Vector2(LEFT, 20.0), cut["title"], HORIZONTAL_ALIGNMENT_LEFT, size.x - LEFT * 2.0, 19, Look.INK)
+		draw_string(font, Vector2(LEFT, 42.0), cut["verdict"], HORIZONTAL_ALIGNMENT_LEFT, size.x - LEFT * 2.0, 17, Look.tone("good" if seen else "warn"))
+		var pts: Array = cut["points"]
+		var low: float = minf(cut["eye"], cut["mark"])
+		var high: float = maxf(cut["eye"], cut["mark"])
+		for p in pts:
+			low = minf(low, p[1])
+			high = maxf(high, p[1] + p[2])
+		high = maxf(high, low + 20.0)               # nearly flat ground is drawn nearly flat
+		var far: float = maxf(1.0, pts[-1][0])
+		var foot := size.y - FOOT
+		var at := func(along: float, metres: float) -> Vector2:
+			return Vector2(lerpf(LEFT, size.x - LEFT, along / far), lerpf(foot - 8.0, TOP, (metres - low) / (high - low)))
+		for i in pts.size() - 1:
+			var a: Array = pts[i]
+			var b: Array = pts[i + 1]
+			var pa: Vector2 = at.call(a[0], a[1])
+			var pb: Vector2 = at.call(b[0], b[1])
+			_piece(pa, pb, Vector2(pb.x, foot), Vector2(pa.x, foot), Color(0.50, 0.42, 0.24))
+			if a[2] > 0.0 and b[2] > 0.0:
+				_piece(at.call(a[0], a[1] + a[2]), at.call(b[0], b[1] + b[2]), pb, pa,
+					Color(0.18, 0.40, 0.17) if a[2] > 8.0 else Color(0.58, 0.24, 0.16))
+		var eye: Vector2 = at.call(0.0, cut["eye"])
+		var mark: Vector2 = at.call(far, cut["mark"])
+		var stop: int = cut["stop"]
+		var end := mark if seen else (eye if stop < 0 else eye.lerp(mark, float(pts[stop][0]) / far))
+		if end != eye:
+			draw_line(eye, end, Color(0.55, 0.90, 0.45), 2.5, true)
+		if not seen:
+			draw_dashed_line(end, mark, Color(0.95, 0.35, 0.20), 2.0, 7.0)
+			if stop >= 0:
+				draw_circle(end, 5.0, Color(0.95, 0.35, 0.20))
+		draw_circle(eye, 5.0, Look.BRASS.lightened(0.5))
+		draw_circle(mark, 5.0, Color.WHITE)
+		var each := 1000.0 if far > 2500.0 else (500.0 if far > 1000.0 else 200.0)
+		for i in int(far / each) + 1:
+			var x: float = at.call(i * each, low).x
+			draw_line(Vector2(x, foot), Vector2(x, foot + 4.0), Look.FAINT)
+			var words := "%d m" % int(i * each) if each < 1000.0 else "%d km" % i
+			draw_string(font, Vector2(clampf(x - 18.0, 0.0, size.x - 40.0), size.y - 4.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Look.FAINT)
+
+	## A four-cornered piece as two triangles, leaving out the empty ones (which the engine refuses).
+	func _piece(a: Vector2, b: Vector2, c: Vector2, d: Vector2, col: Color) -> void:
+		for t in [[a, b, c], [a, c, d]]:
+			if absf((t[1] - t[0]).cross(t[2] - t[0])) > 0.01:
+				draw_primitive(PackedVector2Array(t), PackedColorArray([col, col, col]), PackedVector2Array())
+
+
+func _build_tag() -> void:
+	tag = PanelContainer.new()
+	tag.add_theme_stylebox_override("panel", Look.solid_style())
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.z_index = 10
+	layer.add_child(tag)
+	var pad := MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right"]:
+		pad.add_theme_constant_override("margin_" + side, 8)
+	tag.add_child(pad)
+	var lines := VBoxContainer.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_theme_constant_override("separation", -2)
+	pad.add_child(lines)
+	tag_name = Label.new()
+	tag_name.add_theme_font_override("font", Look.font(600))
+	tag_name.add_theme_font_size_override("font_size", 17)
+	lines.add_child(tag_name)
+	tag_words = Label.new()
+	tag_words.add_theme_font_size_override("font_size", 15)
+	tag_words.add_theme_color_override("font_color", Look.FAINT)
+	lines.add_child(tag_words)
+	tag.visible = false
+
+
+## The unit under the pointer: its name and its state in words. An enemy known only by sight has no name.
+func show_tag(c, at: Vector2) -> void:
+	tag.visible = c != null and bar.visible
+	if not tag.visible:
+		return
+	tag_name.text = str(c.info["name"]) if game._known(c) else "Enemy %s" % {"infantry": "infantry", "cavalry": "cavalry",
+		"artillery": "guns", "hq": "headquarters"}.get(c.kind, "troops")
+	tag_words.text = game._state_words(c)
+	tag_words.visible = tag_words.text != ""
+	tag.reset_size()
+	var room: Vector2 = game.get_viewport().get_visible_rect().size - tag.get_combined_minimum_size()
+	tag.position = (at + Vector2(16.0, 14.0)).clamp(Vector2.ZERO, room)
+
+
 # ------------------------------------------------------------------ upkeep ----
 
 func toggle_all() -> void:
@@ -700,6 +864,8 @@ func toggle_all() -> void:
 
 ## Called every frame: the small map follows the camera and the troops.
 func tick(delta: float) -> void:
+	if tag.visible and game.get_viewport().gui_get_hovered_control() != null:
+		tag.visible = false                         # the pointer has gone on to a panel
 	_map_clock += delta
 	if _map_clock >= 0.12 and map_panel.visible:
 		_map_clock = 0.0
@@ -712,8 +878,11 @@ func refresh() -> void:
 	var on: bool = shown and not covered
 	bar.visible = not covered
 	oob_panel.visible = on
-	card.visible = on
+	# The state of the army takes the room of the unit's card and of the side view while it is open.
+	var board_open: bool = game.ui != null and game.ui.board != null and game.ui.board.is_open() and game.battle_on
+	card.visible = on and not board_open
 	map_panel.visible = on
+	cut_panel.visible = not covered and not board_open and not cut_view.cut.is_empty()
 	if game.ui != null and game.ui.reports_panel != null:
 		game.ui.reports_panel.visible = on
 		# The small map stands to the left of the dispatches.
@@ -758,6 +927,10 @@ func refresh() -> void:
 	vm.set_item_text(vm.get_item_index(2), "Relief: heights ×%d (V changes it)" % int(game.terrain.exaggeration))
 	vm.set_item_checked(vm.get_item_index(3), game.figures_wanted)
 	vm.set_item_checked(vm.get_item_index(4), game.weather_shown)
+	vm.set_item_checked(vm.get_item_index(7), game.fighting.shown)
+	vm.set_item_checked(vm.get_item_index(8), game.sight.shade_on)
+	vm.set_item_checked(vm.get_item_index(9), game.sight.cut_on)
+	vm.set_item_checked(vm.get_item_index(10), game.balance.shown)
 	if not on:
 		return
 	_refresh_card()

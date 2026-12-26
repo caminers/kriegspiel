@@ -80,8 +80,11 @@ func toggle() -> void:
 
 
 func close() -> void:
+	if not _open:
+		return
 	_open = false
 	visible = false
+	game.panels.refresh()                           # the unit's card comes back
 
 
 ## Called with the other panels; `on` is false while a screen covers the map.
