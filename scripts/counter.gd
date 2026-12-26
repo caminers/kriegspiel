@@ -56,9 +56,6 @@ var formation_key := ""
 var parent_counter = null         # the brigade this battalion belongs to, if any
 var sub_counters: Array = []
 var handle_size := 0.6
-var label: Label3D
-var plate: MeshInstance3D        # the banner's cloth behind the label, in the side's colour
-var banner_words := ""            # second line of the banner: the unit's state in words (set by main)
 var has_order := false
 # --- fighting state, set up and changed by combat.gd ---
 var uid := 0
@@ -96,7 +93,6 @@ var melee_with = null
 var melee_steel := false         # blades were crossed; false when one side went before that
 var fought_at := Vector2.INF
 var fight_sign := 0              # Fighting.QUIET, UNDER_FIRE, FIRING or HAND_TO_HAND
-var sign_mark: Sprite3D          # the sign beside its banner
 var dirty := false
 var gun_rating := {}             # fire and ranges of the unit's own guns
 var leader := {}                 # the brigade commander: name, traits and any ratings of his own
@@ -132,14 +128,33 @@ var _built_bearing := 0.0
 static var as_figures := false
 var troops: Troops
 
-## True while the map is seen from far off: every unit is then a board-game counter, a square
-## card of one size lying on the map with its sign, its names and two numbers (see _draw_tile).
+## True while the map is seen from far off: a unit is then only its card (below) and the ground it
+## holds; nearer in the card stands over its figures or its block.
 static var as_tiles := false
-static var tile_side := 4.0                 # the card's side in map units; grows with the zoom
-static var tile_right := Vector2(1.0, 0.0)  # the screen's right and up on the ground, so cards face the viewer
-static var tile_up := Vector2(0.0, -1.0)
+
+## At every zoom a unit carries a board-game counter: a square card with its sign, its names and
+## two numbers (see _draw_tile), standing on a staff over the unit's middle and facing the viewer.
+static var tile_side := 4.0                 # the card's side in map units at the point looked at; grows with the zoom
+static var eye := Transform3D.IDENTITY      # the camera, set by main whenever the view changes
+static var eye_far := 100.0                 # its distance from the point looked at
+static var eye_flat := false                # the map table: the camera draws without perspective
+static var edge_zoom := 20.0               # the zoom the edges of the tinted ground are drawn for (goes in steps)
 const TILE_THICK := 0.07          # of the card's side
 const TILE_BEVEL := 0.035
+const CARD_UP := 1.2              # the card's middle stands this many sides above the unit, up the screen
+const STRIP := 0.32               # height of the strip of signs under the card, in sides
+const NEAR_BIG := 0.6             # cards nearer and further than the point looked at grow and shrink by less than
+                                  # perspective would have it: 1 would make them all one size on the screen
+const CARD_PULL := 0.25           # drawn this far along the way from the eye to the unit, and as much smaller: it looks
+                                  # the same, and no hill, wood or house can stand in front of it
+const TINT := 0.30                # how strongly the ground a unit holds is coloured
+var card_side := 4.0              # this card's own side, in map units where the unit stands
+var ground: MeshInstance3D        # the ground the unit holds, tinted in its side's colour (see draw_ground)
+# the signs on the strip under the card (sight.gd sets them)
+var cover_sign := ""              # "", "wood", "village" or "works"
+var rise_sign := 0                # 1 on a rise, -1 in a hollow, 0 on level ground
+var sees_count := -1              # enemy units it can see; -1 where the player is not told
+var dimmed := false               # the unit picked cannot see this one, while the map shows what it sees
 var tile: Node3D
 var tile_body: MeshInstance3D
 var tile_texts := {}             # the card's lettering: "numbers", "left", "right", "badge"
@@ -189,30 +204,17 @@ func setup(p_terrain: Terrain, unit: Dictionary, sides: Dictionary) -> void:
 	block.material_override = wood
 	block.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(block)
-	label = Label3D.new()
-	label.text = ("%s  %s" % [unit["echelon"], unit["name"]]).strip_edges()
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.font = preload("res://scripts/look.gd").font(600)
-	label.no_depth_test = true
-	label.render_priority = 3
-	label.outline_render_priority = 2
-	label.font_size = 28
-	label.outline_size = 8
-	label.modulate = Color.WHITE
-	label.outline_modulate = Color(0, 0, 0, 0.9)
-	label.add_to_group("map_labels")
-	add_child(label)
-	plate = MeshInstance3D.new()
-	plate.mesh = QuadMesh.new()
-	var cloth := StandardMaterial3D.new()
-	cloth.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	cloth.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	cloth.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	cloth.no_depth_test = true
-	cloth.render_priority = 1
-	plate.material_override = cloth
-	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(plate)
+	ground = MeshInstance3D.new()
+	var tint := StandardMaterial3D.new()
+	tint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tint.vertex_color_use_as_albedo = true
+	tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	tint.disable_fog = true
+	tint.render_priority = -1
+	ground.material_override = tint
+	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ground)
 	if terrain.material != null:
 		troops = Troops.new()
 		add_child(troops)
@@ -240,12 +242,8 @@ func from_uv(u: float, v: float) -> Vector2:
 	return center + right() * u + forward() * v
 
 
+## Whether a point of the map lies on the ground the unit holds.
 func contains(p: Vector2) -> bool:
-	if as_tiles:
-		if stack_top != null:
-			return false
-		var d := p - center
-		return absf(d.dot(tile_right)) <= tile_side * 0.5 and absf(d.dot(tile_up)) <= tile_side * 0.5
 	var q := to_uv(p)
 	return absf(q.x) <= frontage * 0.5 and absf(q.y) <= draw_depth() * 0.5
 
@@ -422,19 +420,14 @@ func rebuild() -> void:
 	_bv = PackedVector3Array()
 	_bn = PackedVector3Array()
 	_bc = PackedColorArray()
-	# A garrison stands by the houses, not in its footprint, so the box is drawn round it only
-	# when the unit is picked; its banner still names it and tells its state.
+	# A garrison stands by the houses, not in its footprint, so close to the ground is tinted
+	# only when the unit is picked; its card still stands over it.
 	var housed: bool = as_figures and troops != null and not selected and not in_group and troops.holds_village()
 	if as_tiles:
 		_rebuild_under_tile(hf, hd)
 		return
 	var band := 0.0                                 # depth of the size-mark strip
-	if as_figures:
-		if not housed:
-			var body := fill
-			body.a = 0.22
-			_patch(-hf, -hd, hf, hd, body, 0.0)
-	else:
+	if not as_figures:
 		# The body is a solid lit by the sun: walls, a bevel round the top, and the top face.
 		# The sign is inked on the face, inside the bevel.
 		var thick := block_height()
@@ -454,19 +447,19 @@ func rebuild() -> void:
 	# Lines thin out on small counters so the symbol stays readable.
 	var lw := clampf(minf(frontage, draw_depth()) * 0.07, 0.025, LINE_W)
 	if as_figures:
-		lw = minf(lw, 0.015)                        # under figures only a fine outline is wanted
-	var ink: Color = HANDLE if (selected or in_group) else STATE_INK[morale_state]
+		lw = minf(lw, 0.015)
+	var edge: Color = HANDLE if (selected or in_group) else STATE_INK[morale_state]
 	var w := lw * (1.6 if selected else 1.0)
-	if not housed:
-		_line(-hf, -hd, hf, -hd, w, ink)
-		_line(hf, -hd, hf, hd, w, ink)
-		_line(hf, hd, -hf, hd, w * 2.2, ink)      # heavier front edge shows the facing
-		_line(-hf, hd, -hf, -hd, w, ink)
+	if not as_figures:                              # under figures the tinted ground has its own edge
+		_line(-hf, -hd, hf, -hd, w, edge)
+		_line(hf, -hd, hf, hd, w, edge)
+		_line(hf, hd, -hf, hd, w * 2.2, edge)      # heavier front edge shows the facing
+		_line(-hf, hd, -hf, -hd, w, edge)
 	# The unit's sign fills the box behind the strip: crossed belts for foot, one belt for
 	# horse, a shot for guns (the standard military symbols; headquarters carry a staff).
 	var box_top := hd - band
 	if band > 0.0 and not as_figures:
-		_line(-hf, box_top, hf, box_top, lw * 0.7, ink)
+		_line(-hf, box_top, hf, box_top, lw * 0.7, edge)
 	match kind if not as_figures else "":
 		"infantry":
 			_line(-hf, -hd, hf, box_top, lw, INK)
@@ -475,8 +468,6 @@ func rebuild() -> void:
 			_line(-hf, -hd, hf, box_top, lw, INK)
 		"artillery":
 			_disc(0.0, (box_top - hd) * 0.5, minf(hf, (box_top + hd) * 0.5) * 0.42, INK)
-	if band == 0.0 and not as_figures and kind != "hq":
-		_sign_card(block_height())                  # a line too thin to carry its sign flies it on a card
 	_combat_markers(hf, hd)
 	if troops != null:
 		troops.visible = as_figures
@@ -506,18 +497,14 @@ func _draw_handles(hf: float, hd: float, lw: float) -> void:
 	_disc(0.0, hd + hs * 5.0, hs * 1.2, HANDLE)
 
 
-## What lies on the ground while the unit is a card: its march arrow, and
-## for the unit picked the true ground it stands on, heavier along its front.
+## What lies on the ground while the unit is only a card: its march arrow, and handles for the unit
+## picked. The ground it holds is draw_ground's.
 func _rebuild_under_tile(hf: float, hd: float) -> void:
 	block.visible = false
 	if troops != null:
 		troops.visible = false
 	var lw := clampf(tile_side * 0.02, 0.03, LINE_W * 2.0)
 	if selected:
-		_line(-hf, -hd, hf, -hd, lw, HANDLE)
-		_line(hf, -hd, hf, hd, lw, HANDLE)
-		_line(hf, hd, -hf, hd, lw * 2.2, HANDLE)
-		_line(-hf, hd, -hf, -hd, lw, HANDLE)
 		_draw_handles(hf, hd, lw)
 	_commit()
 	refresh_tile()
@@ -541,50 +528,134 @@ func _commit() -> void:
 		body_arrays[Mesh.ARRAY_COLOR] = _bc
 		solid.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, body_arrays)
 	block.mesh = solid
-	var top := terrain.point(center.x, center.y, 0.0)
-	label.position = top + Vector3(0.0, maxf(frontage, draw_depth()) * 0.35 + 0.6, 0.0)
-	hang_banner()
+	draw_ground()
 
 
-# --- the board-game counter shown from far off ---------------------------------------------
+## The colour the unit's ground is tinted in: its side's, strengthened so that it tells on fields.
+func side_tint() -> Color:
+	if fill.get_luminance() > 0.7:
+		return Color(1.0, 1.0, 0.97)
+	return Color.from_hsv(fill.h, minf(1.0, fill.s * 1.7), clampf(fill.v, 0.55, 0.85))
+
+
+## Tints the ground the unit holds: its true frontage and depth, with an edge, a heavy bar along
+## the front and a point showing which way it faces. Where it stands among trees or houses the
+## colour shows through them, so that a brigade in a wood can be found.
+func draw_ground() -> void:
+	var housed: bool = as_figures and troops != null and not selected and not in_group and troops.holds_village()
+	ground.visible = active and kind != "hq" and (as_figures or as_tiles) and not housed
+	if not ground.visible:
+		ground.mesh = null
+		return
+	(ground.material_override as StandardMaterial3D).no_depth_test = as_figures and _among_trees_or_houses()
+	var hf := frontage * 0.5
+	var hd := maxf(draw_depth() * 0.5, edge_zoom * 0.003)
+	var lift := 0.0 if as_figures else 0.15
+	var step := 0.5 if as_figures else 1.0
+	var nu := clampi(int(ceil(hf * 2.0 / step)), 1, 60)
+	var nv := clampi(int(ceil(hd * 2.0 / step)), 1, 60)
+	var verts := PackedVector3Array()
+	var cols := PackedColorArray()
+	var picks := PackedInt32Array()
+	var tint := side_tint()
+	var body := Color(tint, TINT)
+	for j in nv + 1:
+		for i in nu + 1:
+			verts.append(_at(lerpf(-hf, hf, float(i) / nu), lerpf(-hd, hd, float(j) / nv), lift))
+			cols.append(body)
+	for j in nv:
+		for i in nu:
+			var a := j * (nu + 1) + i
+			picks.append_array([a, a + 1, a + nu + 2, a, a + nu + 2, a + nu + 1])
+	var edge: Color = HANDLE if selected or in_group else (tint.darkened(0.15) if tint.get_luminance() < 0.8 else Color(0.98, 0.97, 0.90))
+	var w := edge_zoom * 0.0028
+	var bar := w * 3.0
+	_band(verts, cols, picks, Vector2(-hf - w, -hd - w), Vector2(hf + w, -hd - w), Vector2(0.0, w), nu, edge, lift)
+	_band(verts, cols, picks, Vector2(-hf - w, hd), Vector2(hf + w, hd), Vector2(0.0, bar), nu, edge, lift)
+	_band(verts, cols, picks, Vector2(-hf - w, -hd), Vector2(-hf - w, hd), Vector2(w, 0.0), nv, edge, lift)
+	_band(verts, cols, picks, Vector2(hf, -hd), Vector2(hf, hd), Vector2(w, 0.0), nv, edge, lift)
+	var at := verts.size()
+	verts.append_array([_at(-bar * 1.6, hd + bar, lift), _at(bar * 1.6, hd + bar, lift), _at(0.0, hd + bar * 2.8, lift)])
+	cols.append_array([edge, edge, edge])
+	picks.append_array([at, at + 1, at + 2])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_INDEX] = picks
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	ground.mesh = m
+
+
+## One edge of the tinted ground, from a to b and `across` wide, cut into n pieces to follow the relief.
+func _band(verts: PackedVector3Array, cols: PackedColorArray, picks: PackedInt32Array, a: Vector2, b: Vector2, across: Vector2, n: int, col: Color, lift: float) -> void:
+	var at := verts.size()
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / n)
+		verts.append(_at(p.x, p.y, lift))
+		verts.append(_at(p.x + across.x, p.y + across.y, lift))
+		cols.append(col)
+		cols.append(col)
+	for i in n:
+		var k := at + i * 2
+		picks.append_array([k, k + 1, k + 3, k, k + 3, k + 2])
+
+
+## Any of the ground it holds (corners, sides, middle) under trees or among houses.
+func _among_trees_or_houses() -> bool:
+	if Troops.combat == null:
+		return false
+	for u in [-0.5, 0.0, 0.5]:
+		for v in [-0.5, 0.0, 0.5]:
+			if Troops.combat.place_at(from_uv(u * frontage, v * depth)) != "":
+				return true
+	return false
+
+
+# --- the board-game counter over every unit ------------------------------------------------
 
 ## Shows, hides, redraws and places the card as the view and the unit's state require.
 func refresh_tile() -> void:
-	if not (as_tiles and active and stack_top == null):
+	if not (active and stack_top == null):
 		if tile != null:
 			tile.visible = false
 		return
 	if tile == null:
 		_make_tile()
 	tile.visible = true
-	var sig := "%s|%s|%d|%d|%s|%s|%d|%s|%d" % [tile_numbers, tile_named, morale_state, stack.size(), selected, in_group, stack_sign(), tile_own(), guns]
+	var sig := "%s|%s|%d|%d|%s|%s|%d|%s|%d|%s|%d|%d|%s" % [tile_numbers, tile_named, morale_state, stack.size(), selected, in_group,
+		stack_sign(), tile_own(), guns, cover_sign, rise_sign, sees_count, dimmed]
 	if sig != _tile_sig:
 		_tile_sig = sig
 		_draw_tile()
 	place_tile()
 
 
-## Lays the card on the ground at the unit's middle, tilted with the slope and squared to the screen.
+## Where the middle of the card stands, in the world, for the present view; also works out its size.
+func card_at() -> Vector3:
+	var foot := terrain.point(center.x, center.y)
+	card_side = tile_side
+	if not eye_flat:
+		var off := (foot - eye.origin).dot(-eye.basis.z)
+		card_side *= pow(clampf(off / eye_far, 0.2, 10.0), NEAR_BIG)
+	return foot + eye.basis.y * card_side * CARD_UP
+
+
+## Stands the card over the unit, facing the viewer. Units behind the viewer show none.
 func place_tile() -> void:
-	if tile == null or not tile.visible:
+	if tile == null or not (active and stack_top == null):
 		return
-	var s := tile_side
-	var h := s * 0.5
-	var mid := terrain.point(center.x, center.y)
-	var r := center + tile_right * h
-	var l := center - tile_right * h
-	var u := center + tile_up * h
-	var d := center - tile_up * h
-	var yr := terrain.point(r.x, r.y).y
-	var yl := terrain.point(l.x, l.y).y
-	var yu := terrain.point(u.x, u.y).y
-	var yd := terrain.point(d.x, d.y).y
-	var bx := Vector3(tile_right.x * s, yr - yl, tile_right.y * s).normalized()
-	var bz := Vector3(-tile_up.x * s, yd - yu, -tile_up.y * s).normalized()
-	var by := bz.cross(bx).normalized()
-	bz = bx.cross(by)
-	mid.y = maxf(mid.y, (yr + yl + yu + yd) * 0.25) + LIFT + float(uid % 16) * 0.0008 * s
-	tile.transform = Transform3D(Basis(bx * s, by * s, bz * s), mid)
+	var mid := card_at()
+	tile.visible = eye_flat or (mid - eye.origin).dot(-eye.basis.z) > 0.05
+	var s := card_side
+	mid += eye.basis.z * float(uid % 16) * 0.002 * s
+	if eye_flat:
+		mid += eye.basis.z * (tile_side * 10.0 + 20.0)
+	else:
+		mid = eye.origin + (mid - eye.origin) * CARD_PULL
+		s *= CARD_PULL
+	tile.transform = Transform3D(Basis(eye.basis.x * s, eye.basis.z * s, -eye.basis.y * s), mid)
 
 
 func _make_tile() -> void:
@@ -595,19 +666,26 @@ func _make_tile() -> void:
 	card.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	card.vertex_color_use_as_albedo = true
 	card.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# drawn after the tinted ground and the shade over unseen ground, yet hiding what lies behind it
+	card.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	card.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
+	card.render_priority = 6
+	card.disable_fog = true
 	tile_body.material_override = card
-	tile_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	tile_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	tile.add_child(tile_body)
 	var look := preload("res://scripts/look.gd")
-	for key in ["numbers", "left", "right", "badge"]:
+	for key in ["numbers", "left", "right", "badge", "sees"]:
 		var t := Label3D.new()
-		t.font = look.font(800 if key == "numbers" or key == "badge" else 600)
+		t.font = look.font(800 if key in ["numbers", "badge", "sees"] else 600)
 		t.font_size = 96
 		t.outline_size = 0
 		t.shaded = false
 		t.double_sided = true
 		t.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		t.modulate = INK
+		t.render_priority = 7
+		t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# lying on the card and read from the bottom edge; the names at the sides run up and down it
 		var turn := Basis(Vector3.RIGHT, -PI * 0.5)
 		if key == "left":
@@ -690,12 +768,16 @@ func tile_own() -> String:
 ## Laid out as a cardboard counter of a board wargame: the unit's sign in a frame in the upper
 ## middle with its size mark above; its formation up the left side and its own name down the
 ## right; two large numbers along the bottom (strength and morale); and, where several units
-## lie under one card, their number on a white tab at the corner.
+## lie under one card, their number on a white tab at the corner. Below hangs a strip of signs: the
+## cover it has (none drawn: none), a rise or a hollow (none drawn: level), and how many of the enemy it sees.
 func _draw_tile() -> void:
 	_tv = PackedVector3Array()
 	_tc = PackedColorArray()
 	var face := tile_colour()
 	var base := 0.0
+	# the staff, from the unit's place on the ground up to the card
+	_rect(-0.022, -CARD_UP, 0.022, -0.5, 0.0, INK)
+	_dot(0.0, -CARD_UP, 0.05, INK, 0.0)
 	if not stack.is_empty():
 		# the cards underneath show at two edges
 		_slab(0.07, 0.07, 0.0, face.darkened(0.12))
@@ -757,6 +839,12 @@ func _draw_tile() -> void:
 		_rect(0.25, 0.25, 0.53, 0.53, y3, INK)
 		_rect(0.27, 0.27, 0.51, 0.51, y3 + 0.004, Color.WHITE)
 		_letter("badge", str(stack.size() + 1), Vector3(0.39, y3 + 0.008, -0.385), 0.3, 0.2, INK)
+	_draw_strip()
+	if dimmed:
+		for i in _tc.size():
+			_tc[i] = _tc[i].lerp(DIM, 0.62)
+		for key in tile_texts:
+			tile_texts[key].modulate = (tile_texts[key].modulate as Color).lerp(DIM, 0.3)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _tv
@@ -764,6 +852,62 @@ func _draw_tile() -> void:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	tile_body.mesh = m
+
+
+const DIM := Color(0.05, 0.07, 0.12)
+const PAPER := Color(0.96, 0.93, 0.84)
+const SIGN_WOOD := Color(0.10, 0.42, 0.14)
+const SIGN_HOUSE := Color(0.60, 0.20, 0.12)
+const SIGN_EARTH := Color(0.45, 0.28, 0.10)
+const SIGN_RISE := Color(0.72, 0.38, 0.05)
+const SIGN_HOLLOW := Color(0.10, 0.35, 0.65)
+
+
+## The strip under the card. Left, its cover: a tree, a house, the bank of a field work, or a thin
+## line for open ground. Middle, how the ground lies: a peak for a rise, a peak turned down for a
+## hollow, a bar for level ground. Right, for the player's own troops, an eye and the number of
+## enemy units they see.
+func _draw_strip() -> void:
+	tile_texts["sees"].visible = false
+	if kind == "hq" or (sees_count < 0 and cover_sign == "" and rise_sign == 0):
+		return                                      # in the open on level ground: nothing to say
+	var top := -0.5
+	var low := top - STRIP
+	var mid := top - STRIP * 0.5
+	var wide := 0.5 if sees_count >= 0 else 0.09
+	var y := TILE_THICK
+	_rect(-0.5, low, wide, top, y, INK)
+	_rect(-0.48, low + 0.02, wide - 0.02, top, y + 0.01, PAPER)
+	y += 0.02
+	match cover_sign:
+		"wood":
+			_rect(-0.35, mid - 0.13, -0.31, mid - 0.06, y, SIGN_EARTH)
+			_peak(-0.33, mid - 0.07, 0.12, 0.13, SIGN_WOOD, y)
+			_peak(-0.33, mid, 0.09, 0.13, SIGN_WOOD, y)
+		"village":
+			_rect(-0.43, mid - 0.12, -0.23, mid + 0.01, y, SIGN_HOUSE)
+			_peak(-0.33, mid, 0.14, 0.13, SIGN_HOUSE, y)
+		"works":
+			_tquad(_tp(-0.47, mid - 0.09, y), _tp(-0.19, mid - 0.09, y), _tp(-0.26, mid + 0.08, y), _tp(-0.40, mid + 0.08, y), SIGN_EARTH)
+	if rise_sign > 0:
+		_peak(-0.07, mid - 0.11, 0.11, 0.23, SIGN_RISE, y)
+	elif rise_sign < 0:
+		_peak(-0.07, mid + 0.11, 0.11, -0.23, SIGN_HOLLOW, y)
+	if sees_count >= 0:
+		var eye_ink := INK if sees_count > 0 else Color(0.5, 0.5, 0.48)
+		for i in 20:                                # a long eye with its pupil
+			var a := Vector2.from_angle(TAU * i / 20.0)
+			var b := Vector2.from_angle(TAU * (i + 1) / 20.0)
+			_tv.append_array([_tp(0.14, mid, y), _tp(0.14 + a.x * 0.085, mid + a.y * 0.052, y), _tp(0.14 + b.x * 0.085, mid + b.y * 0.052, y)])
+			_tc.append_array([eye_ink, eye_ink, eye_ink])
+		_dot(0.14, mid, 0.032, Color.WHITE, y + 0.01)
+		_letter("sees", str(sees_count), Vector3(0.355, y + 0.01, -mid), 0.30, 0.21, eye_ink)
+
+
+## A triangle standing on (u, v), `half` wide to either side and `tall` high (below nought: pointing down).
+func _peak(u: float, v: float, half: float, tall: float, col: Color, y: float) -> void:
+	_tv.append_array([_tp(u - half, v, y), _tp(u + half, v, y), _tp(u, v + tall, y)])
+	_tc.append_array([col, col, col])
 
 
 ## The weightiest sign among the units lying under this card, itself included.
@@ -803,34 +947,12 @@ func show_sign(to: int) -> void:
 	if to == fight_sign:
 		return
 	fight_sign = to
-	hang_banner()
-	if as_tiles:
-		(stack_top if stack_top != null and is_instance_valid(stack_top) else self).refresh_tile()
+	show_card()
 
 
-## The same three signs as pictures, for the banners.
-static var _sign_pictures := {}
-
-
-static func sign_picture(fight: int) -> Texture2D:
-	if not _sign_pictures.has(fight):
-		var back: String = ["", "#f5ebd1", "#f2730d", "#bf0d0d"][fight]
-		var body := ""
-		if fight == 3:
-			body = '<g stroke="#fff" stroke-width="8" stroke-linecap="round"><path d="M16 48 L50 14 M48 48 L14 14"/><path stroke-width="6" d="M14 36 L28 50 M50 36 L36 50"/></g>'
-		else:
-			var ray: String = "#ffffff" if fight == 2 else "#cc4d05"
-			for i in 8:
-				var w := Vector2.from_angle(TAU * i / 8.0 + PI / 8.0) * 24.0
-				body += '<path stroke="%s" stroke-width="7" d="M32 32 L%.1f %.1f"/>' % [ray, 32.0 + w.x, 32.0 + w.y]
-			body += '<circle cx="32" cy="32" r="13" fill="%s"/>' % ray
-			if fight == 1:
-				body += '<circle cx="32" cy="32" r="8" fill="%s"/>' % back
-		var img := Image.new()
-		img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect x="2" y="2" width="60" height="60" fill="%s" stroke="#14141a" stroke-width="4"/>%s</svg>' % [back, body], 1.0)
-		img.generate_mipmaps()
-		_sign_pictures[fight] = ImageTexture.create_from_image(img)
-	return _sign_pictures[fight]
+## Brings the card up to date after a change in what it shows: its own, or the one it lies under.
+func show_card() -> void:
+	(stack_top if stack_top != null and is_instance_valid(stack_top) else self).refresh_tile()
 
 
 ## Sets one piece of the card's lettering: `tall` is the height of a line, `room` the length it may take.
@@ -904,44 +1026,6 @@ func _slab(du: float, dv: float, y0: float, face: Color) -> void:
 	_rect(du - h, dv - h, du + h, dv + h, y1, face)
 
 
-## The banner: the unit's name and, under it, its state in words, on cloth of its side's colour.
-## Called when the label moves, changes size or changes words.
-func hang_banner() -> void:
-	var title := ("%s  %s" % [info["echelon"], info["name"]]).strip_edges()
-	var text := title if banner_words == "" else "%s\n%s" % [title, banner_words]
-	if label.text != text:
-		label.text = text
-	plate.visible = label.visible
-	if sign_mark != null:
-		sign_mark.visible = plate.visible and fight_sign > 0
-	if not plate.visible:
-		return
-	var lines := 1 if banner_words == "" else 2
-	var longest := maxi(title.length(), banner_words.length())
-	var px := label.pixel_size
-	var size := Vector2((longest * 0.50 + 1.6) * label.font_size * px, (lines * 1.30 + 0.4) * label.font_size * px)
-	(plate.mesh as QuadMesh).size = size
-	plate.position = label.position
-	var cloth: StandardMaterial3D = plate.material_override
-	cloth.albedo_color = Color(fill.darkened(0.45), 0.80)
-	if fight_sign == 0:
-		return
-	if sign_mark == null:
-		sign_mark = Sprite3D.new()
-		sign_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		sign_mark.no_depth_test = true
-		sign_mark.render_priority = 4
-		sign_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(sign_mark)
-	# at the left end of the banner, a little taller than it
-	var tall := size.y * 1.15
-	sign_mark.texture = sign_picture(fight_sign)
-	sign_mark.pixel_size = tall / 64.0
-	sign_mark.offset = Vector2(-(size.x + tall) * 0.5 / sign_mark.pixel_size, 0.0)
-	sign_mark.position = label.position
-	sign_mark.visible = true
-
-
 ## Placeholder signs that a block is fighting: powder smoke along the front of troops firing
 ## small arms, a muzzle flash and a bigger cloud in front of guns. The fire itself, the shells
 ## and a mêlée are drawn by fighting.gd.
@@ -1010,71 +1094,6 @@ func _size_mark(hf: float, v: float, band: float) -> void:
 			_line(u - h * 0.36, v + h * 0.5, u + h * 0.36, v - h * 0.5, w, INK, 0.05)
 		else:
 			_line(u, v - h * 0.5, u, v + h * 0.5, w, INK, 0.05)
-
-
-## A unit standing in a thin line (guns, horse, a deployed battalion) has no room on its top for
-## a sign, so the sign stands over its middle on an upright card: frame, sign, size mark above.
-func _sign_card(thick: float) -> void:
-	var wide := clampf(frontage * 0.3, 1.1, 2.6)
-	var tall := wide * 2.0 / 3.0
-	var post := tall * 0.45
-	var base := terrain.point(center.x, center.y, LIFT + thick)
-	var r2 := right()
-	var across := Vector3(r2.x, 0.0, r2.y)
-	var f2 := forward()
-	var face := Vector3(f2.x, 0.0, f2.y)
-	var paper := fill.lightened(0.25) if fill.get_luminance() < 0.6 else fill
-	paper.a = 1.0
-	var lw := wide * 0.045
-	# the post, then the card, then the ink a hair in front of each face
-	_card_line(base, across, face * 0.0, 0.0, 0.0, 0.0, post, lw, INK)
-	_quad(base + across * (-wide * 0.5) + Vector3.UP * post, base + across * (wide * 0.5) + Vector3.UP * post,
-		base + across * (wide * 0.5) + Vector3.UP * (post + tall), base + across * (-wide * 0.5) + Vector3.UP * (post + tall), paper)
-	for side in [-1.0, 1.0]:
-		var off: Vector3 = face * (0.012 * side)
-		var x := wide * 0.5
-		var y0 := post
-		var y1 := post + tall
-		for edge in [[-x, y0, x, y0], [x, y0, x, y1], [x, y1, -x, y1], [-x, y1, -x, y0]]:
-			_card_line(base, across, off, edge[0], edge[1], edge[2], edge[3], lw, INK)
-		match kind:
-			"infantry":
-				_card_line(base, across, off, -x, y0, x, y1, lw, INK)
-				_card_line(base, across, off, -x, y1, x, y0, lw, INK)
-			"cavalry":
-				_card_line(base, across, off, -x, y0, x, y1, lw, INK)
-			"artillery":
-				var mid := base + off + Vector3.UP * (post + tall * 0.5)
-				var rad := tall * 0.2
-				for i in 14:
-					var a0 := TAU * i / 14.0
-					var a1 := TAU * (i + 1) / 14.0
-					_tri(mid, mid + across * cos(a0) * rad + Vector3.UP * sin(a0) * rad, mid + across * cos(a1) * rad + Vector3.UP * sin(a1) * rad, INK)
-		var mark := size_mark()
-		var h := tall * 0.28
-		var step := h * (0.95 if mark.begins_with("X") else 0.5)
-		var yc := y1 + h * 0.85
-		for i in mark.length():
-			var u := (float(i) - (mark.length() - 1) * 0.5) * step
-			if mark[i] == "X":
-				_card_line(base, across, off, u - h * 0.36, yc - h * 0.5, u + h * 0.36, yc + h * 0.5, lw * 0.9, INK)
-				_card_line(base, across, off, u - h * 0.36, yc + h * 0.5, u + h * 0.36, yc - h * 0.5, lw * 0.9, INK)
-			else:
-				_card_line(base, across, off, u, yc - h * 0.5, u, yc + h * 0.5, lw * 0.9, INK)
-
-
-## A stroke on the upright card: from (x0, y0) to (x1, y1), x across the card and y up it.
-func _card_line(base: Vector3, across: Vector3, off: Vector3, x0: float, y0: float, x1: float, y1: float, width: float, col: Color) -> void:
-	var a := Vector2(x0, y0)
-	var b := Vector2(x1, y1)
-	var dir := (b - a).normalized()
-	a -= dir * width * 0.5
-	b += dir * width * 0.5
-	var n := Vector2(-dir.y, dir.x) * width * 0.5
-	var pts: Array = []
-	for q in [a - n, b - n, b + n, a + n]:
-		pts.append(base + off + across * q.x + Vector3.UP * q.y)
-	_quad(pts[0], pts[1], pts[2], pts[3], col)
 
 
 ## The solid body of the block: four walls, a bevel round the top edge, and the top face with

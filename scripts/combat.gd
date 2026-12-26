@@ -401,14 +401,14 @@ func line_of_sight(p: Vector2, q: Vector2, mark_m: float = EYE_M) -> bool:
 		var t := float(i) / float(steps)
 		var s := p.lerp(q, t)
 		var ground: float = terrain.metres_at(s.x, s.y)
-		var along := t * d
-		if along > END_CLEAR and d - along > END_CLEAR:
-			if _in_wood(s):
-				ground += WOOD_SCREEN_M
-			elif _in_village(s):
-				ground += VILLAGE_SCREEN_M
-		if ground > lerpf(hp, hq, t):
+		var line := lerpf(hp, hq, t)
+		if ground > line:
 			return false
+		var along := t * d
+		if along > END_CLEAR and d - along > END_CLEAR and ground + WOOD_SCREEN_M > line:
+			# only where something as tall as a tree would reach the line is it worth asking what stands there
+			if _in_wood(s) or (ground + VILLAGE_SCREEN_M > line and _in_village(s)):
+				return false
 	return true
 
 
@@ -417,8 +417,14 @@ func sees(a, b) -> bool:
 	var lo: int = mini(a.uid, b.uid)
 	var hi: int = maxi(a.uid, b.uid)
 	var key := lo * 100000 + hi
-	if _los_cache.has(key):
-		return _los_cache[key]
+	if not _los_cache.has(key):
+		_los_cache[key] = looks(a, b)
+	return _los_cache[key]
+
+
+## The same, worked out afresh and not remembered: for the map, which may ask at any moment
+## and must not change what the umpire remembers.
+func looks(a, b) -> bool:
 	# Men line the edge of the ground they hold, so a unit also sees, and is seen, from the
 	# point of its footprint nearest the other unit: a brigade back from a crest still has
 	# its leading battalions and skirmishers looking down the slope.
@@ -427,7 +433,6 @@ func sees(a, b) -> bool:
 		var pa := _edge_towards(a, b.center)
 		var pb := _edge_towards(b, a.center)
 		result = line_of_sight(pa, pb) or line_of_sight(pa, b.center) or line_of_sight(a.center, pb)
-	_los_cache[key] = result
 	return result
 
 
