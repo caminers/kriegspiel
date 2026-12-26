@@ -44,6 +44,7 @@ const HELP_TABLE := [
 		["J", "Gunfire and shell bursts on the map, on or off"],
 		["Z", "Shade the ground and the enemy the picked unit cannot see"],
 		["X", "Side view of the ground from the picked unit to the pointer"],
+		["N", "The bars that show how each fight is going, on or off"],
 		["K", "The day's rain and thick air, or fair weather"],
 		["V", "How steeply the heights are drawn"],
 		["F2", "Put the panels away for a clear view, or bring them back"],
@@ -71,6 +72,7 @@ C: the 3D view, or the flat-on map table.   M: landscape, landscape with contour
 G: close to, show troops as figures or as counters.
 J: gunfire and shell bursts on the map, on or off.
 Z: shade what the picked unit cannot see.   X: side view of the ground to the pointer.
+N: the bars that show how each fight is going, on or off.
 K: the day's rain and thick air, or fair weather.
 F1: close this list."""
 

@@ -168,6 +168,16 @@ Everything can be done with the mouse; the keys are short cuts (F1 lists them).
 
   ![What a unit sees](docs/images/sight-shaded.jpg)
   ![Side view](docs/images/sight-side-view.jpg)
+- **How each fight is going.** A bar at each fight sets your side against the enemy's, with a word:
+  winning, even or losing. It is the last word of the commander on the spot (`scripts/balance.gd`):
+  a division's under Moltke, a corps' under Benedek, a brigade's under an Austrian corps commander. He
+  goes by the losses of the last half hour and the state of the men on both sides, but a bold man sees
+  it brighter than it is, a careful one darker, and a poor staff may be out either way. He writes when
+  the fight begins, when he changes his mind, and otherwise every 15 to 33 minutes, and the rider takes
+  his time: the bar carries the hour it was written and fades as it ages. The mouse over a bar tells
+  whose word it is. Bars that would overlap become one, the worst, with a count. You hear only of
+  fights under your own command. The true view shows every fight as it is now. N turns the bars off.
+  All the weights are first guesses. `res://tests/balance_checks.gd` checks it.
 - **The small map** (bottom) is the whole field with every body you know of and the part on the
   screen; click or drag on it to look there.
 - **Dispatches** (bottom right): reports as they reach you, with the hour each arrived.

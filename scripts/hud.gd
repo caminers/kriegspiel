@@ -189,6 +189,7 @@ func _build_bar() -> void:
 	vm.add_check_item("Gunfire and shells on the map (J)", 7)
 	vm.add_check_item("Shade the ground the picked unit cannot see (Z)", 8)
 	vm.add_check_item("Side view from the picked unit to the pointer (X)", 9)
+	vm.add_check_item("How each fight is going, as last reported (N)", 10)
 	vm.add_separator()
 	vm.add_item("Turn the view left (Q)", 5)
 	vm.add_item("Turn the view right (E)", 6)
@@ -243,6 +244,8 @@ func _view_menu(id: int) -> void:
 			game._on_key(KEY_Z)
 		9:
 			game._on_key(KEY_X)
+		10:
+			game._on_key(KEY_N)
 
 
 ## The play and pause mark, drawn, so that it does not depend on a typeface having the signs.
@@ -913,6 +916,7 @@ func refresh() -> void:
 	vm.set_item_checked(vm.get_item_index(7), game.fighting.shown)
 	vm.set_item_checked(vm.get_item_index(8), game.sight.shade_on)
 	vm.set_item_checked(vm.get_item_index(9), game.sight.cut_on)
+	vm.set_item_checked(vm.get_item_index(10), game.balance.shown)
 	if not on:
 		return
 	_refresh_card()
