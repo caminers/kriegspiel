@@ -88,6 +88,15 @@ var strays := 0                  # stragglers from the present rout, some of who
 var prisoners := 0
 var firing := false
 var fire_at := Vector2.ZERO
+# for the map only (fighting.gd): whom it fires on and with what, and whom it fought hand to hand
+var fire_on = null
+var fire_rifles := false
+var fire_guns := false
+var melee_with = null
+var melee_steel := false         # blades were crossed; false when one side went before that
+var fought_at := Vector2.INF
+var fight_sign := 0              # Fighting.QUIET, UNDER_FIRE, FIRING or HAND_TO_HAND
+var sign_mark: Sprite3D          # the sign beside its banner
 var dirty := false
 var gun_rating := {}             # fire and ranges of the unit's own guns
 var leader := {}                 # the brigade commander: name, traits and any ratings of his own
@@ -446,9 +455,6 @@ func rebuild() -> void:
 	var lw := clampf(minf(frontage, draw_depth()) * 0.07, 0.025, LINE_W)
 	if as_figures:
 		lw = minf(lw, 0.015)                        # under figures only a fine outline is wanted
-	if firing:
-		var aim := to_uv(fire_at)
-		_line(0.0, 0.0, aim.x, aim.y, 0.012 if as_figures else 0.05, Color(1.0, 0.25, 0.1, 0.3 if as_figures else 0.55))
 	var ink: Color = HANDLE if (selected or in_group) else STATE_INK[morale_state]
 	var w := lw * (1.6 if selected else 1.0)
 	if not housed:
@@ -500,16 +506,13 @@ func _draw_handles(hf: float, hd: float, lw: float) -> void:
 	_disc(0.0, hd + hs * 5.0, hs * 1.2, HANDLE)
 
 
-## What lies on the ground while the unit is a card: its march arrow, the line of its fire, and
+## What lies on the ground while the unit is a card: its march arrow, and
 ## for the unit picked the true ground it stands on, heavier along its front.
 func _rebuild_under_tile(hf: float, hd: float) -> void:
 	block.visible = false
 	if troops != null:
 		troops.visible = false
 	var lw := clampf(tile_side * 0.02, 0.03, LINE_W * 2.0)
-	if firing:
-		var aim := to_uv(fire_at)
-		_line(0.0, 0.0, aim.x, aim.y, lw * 0.6, Color(1.0, 0.25, 0.1, 0.55))
 	if selected:
 		_line(-hf, -hd, hf, -hd, lw, HANDLE)
 		_line(hf, -hd, hf, hd, lw, HANDLE)
@@ -554,7 +557,7 @@ func refresh_tile() -> void:
 	if tile == null:
 		_make_tile()
 	tile.visible = true
-	var sig := "%s|%s|%d|%d|%s|%s|%s|%s|%d" % [tile_numbers, tile_named, morale_state, stack.size(), selected, in_group, firing, in_melee, guns]
+	var sig := "%s|%s|%d|%d|%s|%s|%d|%s|%d" % [tile_numbers, tile_named, morale_state, stack.size(), selected, in_group, stack_sign(), tile_own(), guns]
 	if sig != _tile_sig:
 		_tile_sig = sig
 		_draw_tile()
@@ -735,21 +738,17 @@ func _draw_tile() -> void:
 			_stroke(u - mh * 0.36, mv + mh * 0.5, u + mh * 0.36, mv - mh * 0.5, 0.017, INK, y2)
 		else:
 			_stroke(u, mv - mh * 0.5, u, mv + mh * 0.5, 0.017, INK, y2)
-	# fighting: a flash at the upper left while it fires, crossed blades while it is hand to hand
-	if in_melee:
-		_dot(-0.37, 0.37, 0.085, Color.WHITE, y1)
-		_stroke(-0.42, 0.32, -0.32, 0.42, 0.028, MELEE, y2)
-		_stroke(-0.42, 0.42, -0.32, 0.32, 0.028, MELEE, y2)
-	elif firing:
-		_dot(-0.37, 0.37, 0.075, Color(0.95, 0.45, 0.05), y1)
-		_dot(-0.37, 0.37, 0.04, Color(1.0, 0.95, 0.6), y2)
+	# fighting: a tab at the upper left with the weightiest sign of the units under this card
+	var fight := stack_sign()
+	if fight > 0:
+		_sign_tab(fight, top + 0.03)
 	# the lettering
 	var bottom := tile_numbers
 	if kind == "hq":
 		bottom = short_name(str(info.get("name", ""))) if tile_named else ""
 	var ink: Color = STATE_INK[morale_state] if morale_state == 0 else STATE_INK[morale_state].darkened(0.25)
 	_letter("numbers", bottom, Vector3(0.0, y2, 0.27), 0.46 if kind != "hq" else 0.30, 0.88, ink)
-	_letter("left", tile_parent() if tile_named else "", Vector3(-0.36, y2, -0.11), 0.16, 0.44, INK)
+	_letter("left", tile_parent() if tile_named else "", Vector3(-0.36, y2, -0.11 if fight == 0 else -0.03), 0.16, 0.44 if fight == 0 else 0.36, INK)
 	_letter("right", tile_own() if tile_named else "", Vector3(0.355, y2, -0.08 if stack.is_empty() else -0.03), 0.16, 0.48 if stack.is_empty() else 0.36, INK)
 	if stack.is_empty():
 		tile_texts["badge"].visible = false
@@ -765,6 +764,73 @@ func _draw_tile() -> void:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	tile_body.mesh = m
+
+
+## The weightiest sign among the units lying under this card, itself included.
+func stack_sign() -> int:
+	var out := fight_sign
+	for c in stack:
+		if is_instance_valid(c):
+			out = maxi(out, c.fight_sign)
+	return out
+
+
+## The sign on the card: crossed blades on red, hand to hand; a burst on orange, firing; an open
+## burst on paper, under fire and not firing back. Shape and colour both tell them apart.
+func _sign_tab(fight: int, y: float) -> void:
+	var c := Vector2(-0.39, 0.39)
+	var r := 0.15
+	_rect(c.x - r, c.y - r, c.x + r, c.y + r, y, INK)
+	var face: Color = [Color.WHITE, Color(0.96, 0.92, 0.82), Color(0.95, 0.45, 0.05), MELEE][fight]
+	r -= 0.02
+	_rect(c.x - r, c.y - r, c.x + r, c.y + r, y + 0.004, face)
+	if fight == 3:
+		for s in [-1.0, 1.0]:
+			_stroke(c.x - 0.085 * s, c.y - 0.085, c.x + 0.095 * s, c.y + 0.095, 0.034, Color.WHITE, y + 0.008)
+			_stroke(c.x - 0.085 * s, c.y - 0.025, c.x - 0.025 * s, c.y - 0.085, 0.028, Color.WHITE, y + 0.008)
+		return
+	var ray: Color = Color.WHITE if fight == 2 else Color(0.80, 0.30, 0.02)
+	for i in 8:
+		var way := Vector2.from_angle(TAU * i / 8.0 + PI / 8.0)
+		_stroke(c.x + way.x * 0.02, c.y + way.y * 0.02, c.x + way.x * 0.112, c.y + way.y * 0.112, 0.030, ray, y + 0.008)
+	_dot(c.x, c.y, 0.058, ray, y + 0.010)
+	if fight == 1:
+		_dot(c.x, c.y, 0.036, face, y + 0.012)
+
+
+## Called by fighting.gd when what the unit is seen to be doing changes.
+func show_sign(to: int) -> void:
+	if to == fight_sign:
+		return
+	fight_sign = to
+	hang_banner()
+	if as_tiles:
+		(stack_top if stack_top != null and is_instance_valid(stack_top) else self).refresh_tile()
+
+
+## The same three signs as pictures, for the banners.
+static var _sign_pictures := {}
+
+
+static func sign_picture(fight: int) -> Texture2D:
+	if not _sign_pictures.has(fight):
+		var back: String = ["", "#f5ebd1", "#f2730d", "#bf0d0d"][fight]
+		var body := ""
+		if fight == 3:
+			body = '<g stroke="#fff" stroke-width="8" stroke-linecap="round"><path d="M16 48 L50 14 M48 48 L14 14"/><path stroke-width="6" d="M14 36 L28 50 M50 36 L36 50"/></g>'
+		else:
+			var ray: String = "#ffffff" if fight == 2 else "#cc4d05"
+			for i in 8:
+				var w := Vector2.from_angle(TAU * i / 8.0 + PI / 8.0) * 24.0
+				body += '<path stroke="%s" stroke-width="7" d="M32 32 L%.1f %.1f"/>' % [ray, 32.0 + w.x, 32.0 + w.y]
+			body += '<circle cx="32" cy="32" r="13" fill="%s"/>' % ray
+			if fight == 1:
+				body += '<circle cx="32" cy="32" r="8" fill="%s"/>' % back
+		var img := Image.new()
+		img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect x="2" y="2" width="60" height="60" fill="%s" stroke="#14141a" stroke-width="4"/>%s</svg>' % [back, body], 1.0)
+		img.generate_mipmaps()
+		_sign_pictures[fight] = ImageTexture.create_from_image(img)
+	return _sign_pictures[fight]
 
 
 ## Sets one piece of the card's lettering: `tall` is the height of a line, `room` the length it may take.
@@ -846,6 +912,8 @@ func hang_banner() -> void:
 	if label.text != text:
 		label.text = text
 	plate.visible = label.visible
+	if sign_mark != null:
+		sign_mark.visible = plate.visible and fight_sign > 0
 	if not plate.visible:
 		return
 	var lines := 1 if banner_words == "" else 2
@@ -856,11 +924,27 @@ func hang_banner() -> void:
 	plate.position = label.position
 	var cloth: StandardMaterial3D = plate.material_override
 	cloth.albedo_color = Color(fill.darkened(0.45), 0.80)
+	if fight_sign == 0:
+		return
+	if sign_mark == null:
+		sign_mark = Sprite3D.new()
+		sign_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sign_mark.no_depth_test = true
+		sign_mark.render_priority = 4
+		sign_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(sign_mark)
+	# at the left end of the banner, a little taller than it
+	var tall := size.y * 1.15
+	sign_mark.texture = sign_picture(fight_sign)
+	sign_mark.pixel_size = tall / 64.0
+	sign_mark.offset = Vector2(-(size.x + tall) * 0.5 / sign_mark.pixel_size, 0.0)
+	sign_mark.position = label.position
+	sign_mark.visible = true
 
 
-## Placeholder signs that the unit is fighting, until there are proper graphics:
-## powder smoke along the front of troops firing small arms, a muzzle flash and a
-## bigger cloud in front of guns, crossed bayonets over a unit in a mêlée.
+## Placeholder signs that a block is fighting: powder smoke along the front of troops firing
+## small arms, a muzzle flash and a bigger cloud in front of guns. The fire itself, the shells
+## and a mêlée are drawn by fighting.gd.
 func _combat_markers(hf: float, hd: float) -> void:
 	var size := clampf(frontage * 0.12, MARKER_MIN, MARKER_MAX)
 	if firing and not as_figures:                   # as figures, the smoke is real smoke (troops.gd)
@@ -879,14 +963,6 @@ func _combat_markers(hf: float, hd: float) -> void:
 				_flash(u, v, size)
 				_disc(u - size * 0.35, v + size * 1.9, size * 0.6, SMOKE)
 				_disc(u + size * 0.3, v + size * 2.2, size * 0.75, SMOKE)
-	if in_melee:
-		var s := clampf(maxf(frontage, draw_depth()) * 0.22, MARKER_MIN * 2.0, MARKER_MAX * 1.6)
-		_disc(0.0, 0.0, s * 1.05, Color(1.0, 1.0, 1.0, 0.92), 0.09)
-		_line(-s * 0.7, -s * 0.7, s * 0.7, s * 0.7, s * 0.14, MELEE, 0.1)
-		_line(-s * 0.7, s * 0.7, s * 0.7, -s * 0.7, s * 0.14, MELEE, 0.1)
-		# Hilts: a short cross-piece near the lower end of each blade.
-		_line(-s * 0.62, -s * 0.28, -s * 0.28, -s * 0.62, s * 0.11, MELEE, 0.1)
-		_line(s * 0.62, -s * 0.28, s * 0.28, -s * 0.62, s * 0.11, MELEE, 0.1)
 
 
 ## Muzzle flash: a yellow wedge thrown forward from the gun line with a hot core.

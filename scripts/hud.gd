@@ -176,6 +176,7 @@ func _build_bar() -> void:
 	vm.add_item("", 2)                              # relief
 	vm.add_check_item("Close to, troops stand as figures (G)", 3)
 	vm.add_check_item("The day's rain and thick air (K)", 4)
+	vm.add_check_item("Gunfire and shells on the map (J)", 7)
 	vm.add_separator()
 	vm.add_item("Turn the view left (Q)", 5)
 	vm.add_item("Turn the view right (E)", 6)
@@ -224,6 +225,8 @@ func _view_menu(id: int) -> void:
 			game._on_key(KEY_Q)
 		6:
 			game._on_key(KEY_E)
+		7:
+			game._on_key(KEY_J)
 
 
 ## The play and pause mark, drawn, so that it does not depend on a typeface having the signs.
@@ -746,6 +749,7 @@ func refresh() -> void:
 	vm.set_item_text(vm.get_item_index(2), "Relief: heights ×%d (V changes it)" % int(game.terrain.exaggeration))
 	vm.set_item_checked(vm.get_item_index(3), game.figures_wanted)
 	vm.set_item_checked(vm.get_item_index(4), game.weather_shown)
+	vm.set_item_checked(vm.get_item_index(7), game.fighting.shown)
 	if not on:
 		return
 	_refresh_card()

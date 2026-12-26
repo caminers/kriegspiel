@@ -141,6 +141,17 @@ Everything can be done with the mouse; the keys are short cuts (F1 lists them).
   is doing, and a row of buttons for who the order goes to (the brigade, its division, corps or
   army: what Tab steps through). Write an order opens the order form. The enemy gets a kind and a
   rough strength only. In the true view the umpire's figures follow in small type.
+- **The fighting on the map.** A unit in action carries a sign, on the corner of its card seen from
+  afar and beside its banner close to: crossed blades on red, hand to hand; a burst on orange, firing;
+  an open burst on a pale ground, under fire and not firing back. On a stack the sign is the weightiest
+  of the units in it. A line in the firer's colour runs to what he fires on, with rifle fire streaking
+  along it; shells fly over and burst where they fall, on the whole of a village when guns shell one.
+  Where two bodies meet there is dust, and close to, men of both sides mixed together, except in the open,
+  where the rules follow the record that one side went before the bayonets crossed. In the reported view
+  fire from an enemy nobody sees is drawn only for its last 300 m, so you see the shells arrive and not
+  where the battery stands. The pictures keep moving while the clock is stopped. J, or View, turns the
+  fire off; the signs stay. One streak or shell stands for many (`scripts/fighting.gd`, display only;
+  `res://tests/fighting_checks.gd` checks it).
 - **The small map** (bottom) is the whole field with every body you know of and the part on the
   screen; click or drag on it to look there.
 - **Dispatches** (bottom right): reports as they reach you, with the hour each arrived.
