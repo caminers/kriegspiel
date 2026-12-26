@@ -4,6 +4,8 @@ extends RefCounted
 ## this only builds controls on its UI layer and calls begin_battle and end_battle.
 
 const Look := preload("res://scripts/look.gd")
+const Trays := preload("res://scripts/trays.gd")
+const ArmyBoard := preload("res://scripts/army_board.gd")
 
 const PAUSE_RULES := [
 	["limited", "Limited pause: you may stop the clock to look, but it runs while you write an order"],
@@ -19,6 +21,8 @@ const ENEMY_CHOICES := [
 const HELP_TABLE := [
 	["Command", [
 		["Left-click", "Select a formation (or pick it in Your command, on the left)"],
+		["Click a dispatch", "Go to the troops it is about"],
+		["I", "The state of your command, as last reported: one line for each formation"],
 		["Tab", "Address the order to its brigade, division, corps or army"],
 		["O or Enter", "Write an order in your own words; a courier carries it"],
 		["Right-click the map", "Begin an order to go there. With your own headquarters selected: ride there yourself"],
@@ -54,7 +58,7 @@ const HELP_TABLE := [
 
 const HELP := """KEYS
 
-Left-click: select a formation.   Tab: address its brigade, division, corps or army.
+Left-click: select a formation.   Click a dispatch: go to the troops it is about.   I: the state of your command.   Tab: address its brigade, division, corps or army.
 O or Enter: write an order in your own words. It travels by courier.
    While writing: click a place or a unit to put its name in; right-click marks a point.
 Right-click the map: begin an order to go there.
@@ -90,6 +94,13 @@ var reports: RichTextLabel
 var reports_title: Label
 var reports_panel: PanelContainer
 var reports_fold: Button
+var reports_order: Button           # the three trays, or everything by the hour it came in
+var trays: Trays
+var trays_scroll: ScrollContainer
+var by_time := false
+var folded := false
+var writing := false
+var board: ArmyBoard                # the state of the army (I)
 var seat_buttons: Array = []
 var side_buttons: Array = []
 var seat_box: VBoxContainer
@@ -109,6 +120,8 @@ func _init(p_game) -> void:
 	game = p_game
 	layer = game.ui_layer
 	_build_reports()
+	board = ArmyBoard.new(game)
+	layer.add_child(board)
 	_build_help()
 	_build_start()
 	_build_result()
@@ -171,15 +184,21 @@ func _build_reports() -> void:
 	reports_title = Look.kicker("Dispatches")
 	reports_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(reports_title)
+	reports_order = Button.new()
+	reports_order.focus_mode = Control.FOCUS_NONE
+	reports_order.add_theme_font_size_override("font_size", 14)
+	reports_order.pressed.connect(func():
+		by_time = not by_time
+		game._update_hud())
+	head.add_child(reports_order)
 	reports_fold = Button.new()
 	reports_fold.text = "Hide"
 	reports_fold.focus_mode = Control.FOCUS_NONE
 	reports_fold.add_theme_font_size_override("font_size", 14)
 	reports_fold.tooltip_text = "Fold the dispatches away, or open them"
 	reports_fold.pressed.connect(func():
-		reports.visible = not reports.visible
-		reports_fold.text = "Hide" if reports.visible else "Show"
-		panel.reset_size()
+		folded = not folded
+		reports_fold.text = "Show" if folded else "Hide"
 		game._update_hud())
 	head.add_child(reports_fold)
 	reports = RichTextLabel.new()
@@ -187,33 +206,82 @@ func _build_reports() -> void:
 	reports.custom_minimum_size = Vector2(470.0, 214.0)
 	reports.scroll_following = true
 	reports.selection_enabled = false
+	reports.meta_underlined = false                 # a page of underlined text would be hard to read
+	reports.meta_clicked.connect(func(id): game.go_to_report(int(str(id))))
+	reports.meta_hover_started.connect(func(id): reports.tooltip_text = game.report_subject(int(str(id))))
+	reports.meta_hover_ended.connect(func(_id): reports.tooltip_text = "")
 	reports.focus_mode = Control.FOCUS_NONE
 	reports.add_theme_font_size_override("normal_font_size", 16)
 	reports.add_theme_font_size_override("bold_font_size", 16)
 	reports.add_theme_constant_override("line_separation", 1)
 	box.add_child(reports)
+	trays_scroll = ScrollContainer.new()
+	trays_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	trays_scroll.custom_minimum_size = Vector2(470.0, 96.0)
+	box.add_child(trays_scroll)
+	trays = Trays.new(game)
+	var margin := MarginContainer.new()             # room for the scroll bar
+	margin.add_theme_constant_override("margin_right", 8)
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.add_child(trays)
+	trays_scroll.add_child(margin)
+
+
+## Which of the two is up: the trays, or the whole book by time. The umpire's notes stand in the
+## book only, so the true view shows that, and so does the test table, where nobody is in command.
+func _lay_reports() -> void:
+	var sorted: bool = game.battle_on and not game.true_view and not by_time
+	reports_order.visible = game.battle_on and not game.true_view
+	reports_order.text = "All, by time" if sorted else "By urgency"
+	reports_order.tooltip_text = "Every dispatch in the order it came in" if sorted else "What needs you first, then what is worth knowing"
+	reports_title.text = "DISPATCHES" if sorted else (
+		"DISPATCHES AND THE UMPIRE'S NOTES" if game.true_view else "DISPATCHES (NEWEST LAST)")
+	reports.visible = not sorted and not folded
+	trays_scroll.visible = sorted and not folded
+	if sorted and trays.refresh():
+		_fit_trays.call_deferred()
+	reports_panel.reset_size.call_deferred()
+
+
+## The trays are as tall as what is in them, up to half the screen (more with the routine open), or a strip while an order is
+## being written. Run once the text has been laid out, so that its height is known.
+func _fit_trays() -> void:
+	if not is_instance_valid(game) or not game.is_inside_tree():
+		return
+	var view: Vector2 = game.get_viewport().get_visible_rect().size
+	var most := 96.0 if writing else view.y * (0.62 if trays.open else 0.5)
+	trays_scroll.custom_minimum_size.y = minf(trays.get_combined_minimum_size().y, most)
+	reports_panel.reset_size()
 
 
 func show_reports() -> void:
+	_lay_reports()
 	var entries: Array = game.report_entries()
-	var sig := "%d|%s|%s" % [entries.size(), entries[entries.size() - 1]["text"] if entries.size() > 0 else "", str(game.true_view)]
+	var sig := "%d|%d|%s|%s" % [entries.size(), entries[0]["id"] if entries.size() > 0 else -1, entries[entries.size() - 1]["text"] if entries.size() > 0 else "", str(game.true_view)]
 	if sig == _reports_sig:
 		return
 	_reports_sig = sig
-	reports_title.text = "DISPATCHES AND THE UMPIRE'S NOTES" if game.true_view else "DISPATCHES (NEWEST LAST)"
 	var brass := Look.BRASS.lightened(0.3).to_html(false)
 	var faint := Look.FAINT.darkened(0.1).to_html(false)
 	var out := PackedStringArray()
 	for e in entries:
+		var text := _plain(str(e["text"]))
+		if e["goes"]:
+			text = "[url=%d]%s[/url]" % [e["id"], text]      # a click goes to the troops it is about
 		if e["umpire"]:
-			out.append("[color=#%s]Umpire: %s[/color]" % [faint, _plain(str(e["text"]))])
+			out.append("[color=#%s]Umpire: %s[/color]" % [faint, text])
 		else:
-			out.append("[color=#%s][b]%s[/b][/color]  %s" % [brass, e["time"], _plain(str(e["text"]))])
+			out.append("[color=#%s][b]%s[/b][/color]  %s" % [brass, e["time"], text])
 	reports.text = "\n[font_size=6] [/font_size]\n".join(out)
 
 
 ## While an order is being written the dispatches give up some of their height to the form.
-func make_room(writing: bool) -> void:
+func make_room(making: bool) -> void:
+	if making:
+		board.close()
+	if writing != making:
+		writing = making
+		_fit_trays.call_deferred()
 	var tall := 96.0 if writing else 214.0
 	if reports.custom_minimum_size.y != tall:
 		reports.custom_minimum_size.y = tall

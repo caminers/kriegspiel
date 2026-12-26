@@ -440,7 +440,7 @@ func _supports(fighters: Array) -> void:
 				if not _asked.has(s) or combat.pulse - int(_asked[s]) >= ALARM_REPEAT:
 					_asked[s] = combat.pulse
 					combat.events.append({
-						"unit": s, "reaction": "ask",
+						"unit": s, "reaction": "ask", "friend": f,
 						"text": "%s reports %s hard pressed to the %s of %s and asks for orders." % [
 							_who(s), f.info["name"], _compass(s.center, f.center), s.info["name"]]})
 				continue

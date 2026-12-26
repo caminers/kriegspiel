@@ -407,7 +407,7 @@ func _order(hq: Dictionary, b: Dictionary, how: String, at: Vector2, why: String
 func _tell_player(hq: Dictionary, body: String) -> void:
 	# An army commander under the player says what he has decided, as any subordinate reports.
 	if hq["mission"].get("from_player", false):
-		game._send_report(str(hq["cmd"]["name"]), hq["counter"].center, body)
+		game._send_report(str(hq["cmd"]["name"]), hq["counter"].center, body, 0.0, "", game.dispatches.about_unit(hq["counter"]), "own_way")
 
 
 # ------------------------------------------------------------- the loop ----

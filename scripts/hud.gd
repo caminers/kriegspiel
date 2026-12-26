@@ -28,6 +28,7 @@ var weather_label: Label
 var run_button: Button
 var rate_buttons: Array = []
 var true_button: Button
+var state_button: Button            # the state of the army (scripts/army_board.gd)
 var view_menu: MenuButton
 var game_menu: MenuButton
 
@@ -173,7 +174,13 @@ func _build_bar() -> void:
 	right_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(right_gap)
 
-	# Right: how the field is shown.
+	# Right: the state of the army, and how the field is shown.
+	state_button = Button.new()
+	state_button.text = " Summary "
+	state_button.toggle_mode = true
+	_quiet(state_button, "The state of your command, as last reported: one line for each formation (I)")
+	state_button.pressed.connect(func(): game._on_key(KEY_I))
+	row.add_child(state_button)
 	view_menu = MenuButton.new()
 	view_menu.text = " View "
 	view_menu.flat = false
@@ -694,6 +701,7 @@ class Minimap extends Control:
 			go = true
 		if go:
 			accept_event()
+			game.dispatches.stop()
 			game.look_at_point(Vector2(event.position.x / size.x * game.terrain.size.x,
 				event.position.y / size.y * game.terrain.size.y))
 			queue_redraw()
@@ -742,7 +750,7 @@ func _build_cut() -> void:
 ## The side view has changed (sight.gd). An empty cut puts it away.
 func show_cut(cut: Dictionary) -> void:
 	cut_view.cut = cut
-	cut_panel.visible = not cut.is_empty() and bar.visible
+	cut_panel.visible = not cut.is_empty() and bar.visible and not (game.ui != null and game.ui.board != null and game.ui.board.is_open())
 	cut_view.queue_redraw()
 
 
@@ -870,9 +878,11 @@ func refresh() -> void:
 	var on: bool = shown and not covered
 	bar.visible = not covered
 	oob_panel.visible = on
-	card.visible = on
+	# The state of the army takes the room of the unit's card and of the side view while it is open.
+	var board_open: bool = game.ui != null and game.ui.board != null and game.ui.board.is_open() and game.battle_on
+	card.visible = on and not board_open
 	map_panel.visible = on
-	cut_panel.visible = not covered and not cut_view.cut.is_empty()
+	cut_panel.visible = not covered and not board_open and not cut_view.cut.is_empty()
 	if game.ui != null and game.ui.reports_panel != null:
 		game.ui.reports_panel.visible = on
 		# The small map stands to the left of the dispatches.
@@ -907,6 +917,10 @@ func refresh() -> void:
 	for i in rate_buttons.size():
 		rate_buttons[i].button_pressed = i == game.rate_index
 	true_button.button_pressed = game.true_view
+	state_button.visible = game.battle_on
+	if game.ui != null:
+		state_button.button_pressed = game.ui.board.is_open()
+		game.ui.board.refresh(on)
 	var vm := view_menu.get_popup()
 	vm.set_item_checked(vm.get_item_index(0), game.perspective)
 	vm.set_item_text(vm.get_item_index(1), "Ground: %s (M changes it)" % game.terrain.STYLE_NAMES[game.terrain.style])
